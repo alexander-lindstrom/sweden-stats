@@ -3,6 +3,8 @@ WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ .
+# The geodata version goes into the tile URLs (vite.config.ts reads ../data/geodata.lock).
+COPY data/geodata.lock /data/geodata.lock
 RUN npm run build
 
 FROM caddy:2.11-alpine

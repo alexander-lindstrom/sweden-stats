@@ -6,17 +6,11 @@ import TileLayer from "ol/layer/Tile";
 import DoubleClickZoom from "ol/interaction/DoubleClickZoom";
 import XYZ from "ol/source/XYZ";
 import { fromLonLat } from "ol/proj";
-import { extend as extendExtent } from "ol/extent";
-import GeoJSON from "ol/format/GeoJSON";
 import VectorTileSource from "ol/source/VectorTile";
-import type OlVectorTile from "ol/VectorTile";
-import type RenderFeature from "ol/render/Feature";
 import "ol/ol.css";
 
 import { BaseMapKey, baseMaps } from "./BaseMaps";
 import {
-  adminVectorTileLayers,
-  adminWfsLayers,
   baseFillStyle,
   buildCategoricalStyle,
   buildChoroplethStyle,
@@ -36,6 +30,7 @@ import {
   SUB_LEVEL_FILTER_PROP,
   SUB_LEVEL_LABEL_PROP,
 } from "./VectorTiles";
+import { getFeatureExtent, loadExtents } from "./featureExtents";
 import VectorTileLayer from "ol/layer/VectorTile";
 import { MapBrowserEvent } from "ol";
 import { AdminLevel } from "@/datasets/types";
@@ -69,7 +64,7 @@ export interface MapViewProps {
   mapColorFn?: ((code: string) => string) | null;
   /** Pre-formatted tooltip strings keyed by geo code. Overrides the numeric choropleth display. */
   tooltipData?: Record<string, string> | null;
-  /** Display name overrides keyed by geo code. Supplements missing or raw GeoServer labels. */
+  /** Display name overrides keyed by geo code. Supplements missing or raw labels from the tiles. */
   featureLabels?: Record<string, string> | null;
   featureCodeProperty: string;
   featureLabelProperty: string;
@@ -101,55 +96,6 @@ function fitViewToExtent(view: View, map: OlMap, extent: number[], maxZoom: numb
   const padV = Math.round(size[1] * 0.22);
   view.fit(extent, { padding: [padV, padH, padV, padH], maxZoom, duration: 800 });
 }
-
-function zoomToWfsFeature(
-  view: View,
-  map: OlMap,
-  wfsTypeName: string,
-  codeProperty: string,
-  code: string,
-  maxZoom: number,
-  signal?: AbortSignal,
-): void {
-  const params = new URLSearchParams({
-    service:      'WFS',
-    version:      '2.0.0',
-    request:      'GetFeature',
-    typeNames:    wfsTypeName,
-    CQL_FILTER:   `${codeProperty}='${code}'`,
-    outputFormat: 'application/json',
-    srsName:      'EPSG:3857',
-    count:        '1',
-  });
-  fetch(`/geoserver/wfs?${params}`, { signal })
-    .then(r => r.json())
-    .then(geojson => {
-      if (geojson.features?.length > 0) {
-        const features = new GeoJSON().readFeatures(geojson);
-        const extent   = features[0].getGeometry()?.getExtent();
-        if (extent) { fitViewToExtent(view, map, extent, maxZoom); }
-      }
-    })
-    .catch(() => { /* WFS failed — leave map as-is */ });
-}
-
-const makeCacheHandler = (codeProp: string, cache: Map<string, number[]>) =>
-  (rawEvt: unknown) => {
-    const tile = (rawEvt as { tile: OlVectorTile<RenderFeature> }).tile;
-    for (const f of tile.getFeatures()) {
-      const code = String(f.get(codeProp) ?? '');
-      if (!code) { continue; }
-      const geom = f.getGeometry();
-      if (!geom) { continue; }
-      const ext = geom.getExtent();
-      const cached = cache.get(code);
-      if (cached) {
-        extendExtent(cached, ext);
-      } else {
-        cache.set(code, ext.slice());
-      }
-    }
-  };
 
 const MapView: React.FC<MapViewProps> = ({
   adminLevel,
@@ -198,12 +144,6 @@ const MapView: React.FC<MapViewProps> = ({
   const comparisonSelectionLayerRef = useRef<VectorTileLayer | null>(null);
   const hoveredSubCodeRef          = useRef<string | null>(null);
   const subSourceRef               = useRef<VectorTileSource | null>(null);
-  const extentCacheRef    = useRef<Map<string, number[]>>(null!);
-  if (!extentCacheRef.current) { extentCacheRef.current = new Map(); }
-  // Same cache for the one-level-down (sub) source — promoted to extentCacheRef on drill-down.
-  const subExtentCacheRef = useRef<Map<string, number[]>>(null!);
-  if (!subExtentCacheRef.current) { subExtentCacheRef.current = new Map(); }
-
   // Keep latest prop refs so effects/callbacks always see current values
   // without needing them in dependency arrays.
   const subChoroplethDataRef = useRef(subChoroplethData);
@@ -546,9 +486,6 @@ const MapView: React.FC<MapViewProps> = ({
     if (comparisonSelectionLayerRef.current) { map.removeLayer(comparisonSelectionLayerRef.current); comparisonSelectionLayerRef.current = null; }
 
     hoveredCodeRef.current = null;
-    // Promote: sub-level extents become the new level's main extents after drill-down.
-    extentCacheRef.current    = subExtentCacheRef.current;
-    subExtentCacheRef.current = new Map();
 
     // Nationell has no boundary layer, so nothing will load to replace the outgoing ones.
     if (!isMapLevel(adminLevel)) {
@@ -560,16 +497,14 @@ const MapView: React.FC<MapViewProps> = ({
       return;
     }
 
-    const { url } = adminVectorTileLayers[adminLevel];
-    const source = createVectorTileSource(url);
+    const source = createVectorTileSource(adminLevel);
     sourceRef.current = source;
 
-    const subLevel           = SUB_LEVEL[adminLevel];
-    const subCodeProp = SUB_LEVEL_CODE_PROP[adminLevel];
-    const newSubSource       = subLevel
-      ? createVectorTileSource(adminVectorTileLayers[subLevel].url)
-      : null;
-    subSourceRef.current = newSubSource;
+    const subLevel = SUB_LEVEL[adminLevel];
+    subSourceRef.current = subLevel ? createVectorTileSource(subLevel) : null;
+
+    // Have the extents ready by the first selection; a failure is retried then.
+    loadExtents(adminLevel).catch(() => {});
 
     const fillLayer      = createVectorTileLayer(source);
     const boundaryLayer  = createBoundaryLayer(source);
@@ -603,15 +538,8 @@ const MapView: React.FC<MapViewProps> = ({
     };
     source.on('tileloadend', onTileLoad);
 
-    const onCacheTile    = makeCacheHandler(featureCodeProperty, extentCacheRef.current);
-    const onCacheSubTile = subCodeProp ? makeCacheHandler(subCodeProp, subExtentCacheRef.current) : null;
-    source.on('tileloadend', onCacheTile);
-    if (newSubSource && onCacheSubTile) { newSubSource.on('tileloadend', onCacheSubTile); }
-
     return () => {
       source.un('tileloadend', onTileLoad);
-      source.un('tileloadend', onCacheTile);
-      if (newSubSource && onCacheSubTile) { newSubSource.un('tileloadend', onCacheSubTile); }
       // Effect re-ran before tiles arrived — remove outgoing layers now.
       if (!settled) {
         if (outgoingFillLayerRef.current) {
@@ -641,17 +569,13 @@ const MapView: React.FC<MapViewProps> = ({
 
     if (!selectedFeature || !sourceRef.current || !isMapLevel(adminLevel)) {return;}
 
-    // Zoom the view to the selected feature. AbortController in the cleanup
-    // cancels any in-flight WFS request when this effect re-runs or when React
-    // StrictMode unmounts the first mount, so only the live view gets animated.
-    const controller = new AbortController();
-    const view       = map.getView();
-    const cachedExtent = extentCacheRef.current.get(selectedFeature.code);
-    if (cachedExtent) {
-      fitViewToExtent(view, map, cachedExtent, LEVEL_MAX_ZOOM[adminLevel]);
-    } else {
-      zoomToWfsFeature(view, map, adminWfsLayers[adminLevel], featureCodeProperty, selectedFeature.code, LEVEL_MAX_ZOOM[adminLevel], controller.signal);
-    }
+    // Zoom the view to the selected feature. The extent table may still be loading;
+    // `stale` keeps a late answer from moving the view after this effect has re-run
+    // (or after React StrictMode has unmounted the first mount).
+    let stale = false;
+    getFeatureExtent(adminLevel, selectedFeature.code).then(extent => {
+      if (!stale && extent) { fitViewToExtent(map.getView(), map, extent, LEVEL_MAX_ZOOM[adminLevel]); }
+    });
 
     // Selection outline (z=5) — shares source with main layer, no extra tile fetches
     const selLayer = createSelectionLayer(sourceRef.current, featureCodeProperty, selectedCodeRef);
@@ -674,7 +598,7 @@ const MapView: React.FC<MapViewProps> = ({
       subHighlightLayerRef.current = subHighlight;
     }
 
-    return () => controller.abort();
+    return () => { stale = true; };
   }, [selectedFeature, adminLevel, featureCodeProperty]);
 
   // --- Show/update comparison outline when comparisonFeature changes ------

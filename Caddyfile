@@ -23,38 +23,29 @@
         reverse_proxy backend:3001
     }
 
-    # Only what the map uses: WMTS vector tiles and the WFS lookup that zooms to an area.
-    # An allowlist, since Tomcat ignores ";..." path parameters that a blocklist would
-    # match literally (/geoserver/web;x/ got past a /geoserver/web/* block to GeoServer).
-    handle /geoserver/* {
-        @tiles {
-            method GET
-            path /geoserver/gwc/service/wmts
-        }
-        @wfs {
-            method GET
-            path /geoserver/wfs
-        }
-        # Vector tiles are not on Caddy's default list of types to compress (gzip saves ~40%),
-        # and GeoWebCache marks them no-store although they only change with a geodata
-        # release (restore_geodata.sh clears its cache then).
-        handle @tiles {
-            encode zstd gzip {
-                match {
-                    header Content-Type application/vnd.mapbox-vector-tile
-                }
+    # Boundary tiles and area extents: static files from the geodata release
+    # (scripts/restore_geodata.sh), built by processing/tiles.py. The first path segment
+    # is the release's version, there only so that a new release gets new URLs and
+    # everything here can be cached for good.
+    @tiles path_regexp tiles ^/tiles/[^/]+/(.+)$
+    handle @tiles {
+        root * /var/www/data/tiles
+        rewrite * /{re.tiles.1}
+        route {
+            header Cache-Control "public, max-age=31536000, immutable"
+            # No file means no area touches that tile; an empty answer, not an error.
+            @empty {
+                path *.pbf
+                not file
             }
-            reverse_proxy geoserver:8080 {
-                header_down Cache-Control "public, max-age=86400"
-                header_down -Pragma
-                header_down -Expires
+            respond @empty 204
+            # The tiles are gzipped on disk and served as they are.
+            @tile path *.pbf
+            header @tile {
+                Content-Type application/vnd.mapbox-vector-tile
+                Content-Encoding gzip
             }
-        }
-        handle @wfs {
-            reverse_proxy geoserver:8080
-        }
-        handle {
-            respond 404
+            file_server
         }
     }
 

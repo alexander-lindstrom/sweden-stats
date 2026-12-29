@@ -1,15 +1,15 @@
 .claude/
 node_modules/
+__pycache__/
 .env.local
 .env.production
 
-# GeoPackage files — large binaries, built by processing/build_geodata.py and
-# restored on the server from a release by scripts/restore_geodata.sh
+# Boundary data: built by processing/build_geodata.py, and restored on the server from
+# a release by scripts/restore_geodata.sh
+data/tiles/
 data/geopackage/
 data/SCB boundaries/*.gpkg
 dist/
 
 # Raw election source data — large files, obtain from Valmyndigheten
 data/valmyndigheten/
-
-# Raw election source data — large files, obtain from Valmyndigheten (already listed above)

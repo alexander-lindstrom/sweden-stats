@@ -25,8 +25,8 @@ export function stripLanSuffix(label: string): string {
 
 /**
  * Clean a county/region label that may come in either of two forms:
- *   "Norrbottens län"  →  "Norrbotten"  (GeoServer returns full name)
- *   "Norrbottens"      →  "Norrbotten"  (GeoServer already stripped "län")
+ *   "Norrbottens län"  →  "Norrbotten"  (the full name)
+ *   "Norrbottens"      →  "Norrbotten"  ("län" already stripped)
  *   "Kalmar län"       →  "Kalmar"
  *   "Kalmar"           →  "Kalmar"      (no-op)
  *
