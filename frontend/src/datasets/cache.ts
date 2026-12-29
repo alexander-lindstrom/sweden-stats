@@ -72,9 +72,6 @@ export function fetchCached(
       recordFetch({ key, source: 'network', durationMs: performance.now() - t0 });
       return result;
     })
-    .catch(err => {
-      throw err;
-    })
     .finally(() => {
       resultInFlight.delete(key);
     });
@@ -147,18 +144,72 @@ export async function fetchTimeSeriesCached(
   return promise;
 }
 
+/** One result to have ready: what fetchCached takes. */
+export interface WarmTask {
+  descriptor:   DatasetDescriptor;
+  level:        AdminLevel;
+  year:         number;
+  breakdownId?: string;
+}
+
+function isWanted({ descriptor, level, year, breakdownId }: WarmTask): boolean {
+  if (!descriptor.supportedLevels.includes(level)) { return false; }
+  if (descriptor.availableYears.length > 0 && !descriptor.availableYears.includes(year)) { return false; }
+  const key = resultKey(descriptor.id, level, year, breakdownId);
+  return !resultCache.has(key) && !resultInFlight.has(key);
+}
+
 /**
- * Fire-and-forget background preload for the given descriptor + levels.
- * Safe to call at any time — silently skips already-cached or in-flight keys.
+ * Start fetching a result the user is about to ask for, such as the dataset under
+ * the pointer. Does nothing if it is cached, in flight, or not offered.
  */
-export function preload(descriptor: DatasetDescriptor, levels: AdminLevel[], year: number, breakdownId?: string): void {
-  for (const level of levels) {
-    if (!descriptor.supportedLevels.includes(level)) { continue; }
-    if (descriptor.availableYears.length > 0 && !descriptor.availableYears.includes(year)) { continue; }
-    const key = resultKey(descriptor.id, level, year, breakdownId);
-    if (resultCache.has(key) || resultInFlight.has(key)) {continue;}
-    fetchCached(descriptor, level, year, breakdownId).catch(() => { /* ignore background errors */ });
+export function prefetch(task: WarmTask): void {
+  if (!isWanted(task)) { return; }
+  fetchCached(task.descriptor, task.level, task.year, task.breakdownId).catch(() => { /* the real fetch reports it */ });
+}
+
+let warmQueue: WarmTask[] = [];
+let warming = false;
+
+// A pause, then the next idle moment. Without the pause the results arrive back to
+// back whenever SCB answers fast, and handling them is one long stall instead of
+// several short ones. Safari has no requestIdleCallback.
+const WARM_PAUSE_MS = 500;
+function whenIdle(run: () => void): void {
+  setTimeout(() => {
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(run, { timeout: 3000 });
+    } else {
+      run();
+    }
+  }, WARM_PAUSE_MS);
+}
+
+/**
+ * Fetch results the user may ask for next, in the order given: one at a time, each
+ * started when the browser is idle. Fetching them all at once, as this once did,
+ * stalls a slow device for seconds while it parses them, and spends most of SCB's
+ * 30 calls per 10 seconds on a first visit. A new call replaces what is left of the
+ * list before it.
+ */
+export function warmInBackground(tasks: WarmTask[]): void {
+  warmQueue = tasks.slice();
+  if (!warming) {
+    warming = true;
+    whenIdle(warmNext);
   }
+}
+
+function warmNext(): void {
+  let task = warmQueue.shift();
+  while (task && !isWanted(task)) { task = warmQueue.shift(); }
+  if (!task) {
+    warming = false;
+    return;
+  }
+  fetchCached(task.descriptor, task.level, task.year, task.breakdownId)
+    .catch(() => { /* a background failure is nobody's problem */ })
+    .finally(() => whenIdle(warmNext));
 }
 
 /** True if the result for this key is already in cache (instant access). */

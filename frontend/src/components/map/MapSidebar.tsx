@@ -14,6 +14,8 @@ interface MapSidebarProps {
   onLevelChange:      (level: AdminLevel) => void;
   selectedDatasetId:  string | null;
   onDatasetChange:    (id: string) => void;
+  /** The pointer has come to rest on a dataset, or focus has: it may be picked next. */
+  onDatasetIntent?:   (id: string) => void;
   selectedBase:       BaseMapKey;
   onBaseChange:       (base: BaseMapKey) => void;
   onReset:            () => void;
@@ -73,10 +75,33 @@ function SidebarItem({
 
 // ─── Nav item ─────────────────────────────────────────────────────────────────
 
-function NavItem({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+// How long the pointer must rest on an item to count as interest in it, so that a
+// sweep down the list starts no fetches.
+const INTENT_MS = 120;
+let intentTimer: number | undefined;
+
+function intentProps(onIntent: (() => void) | undefined) {
+  if (!onIntent) { return {}; }
+  return {
+    onPointerEnter: () => {
+      window.clearTimeout(intentTimer);
+      intentTimer = window.setTimeout(onIntent, INTENT_MS);
+    },
+    onPointerLeave: () => { window.clearTimeout(intentTimer); },
+    onFocus:        onIntent,
+  };
+}
+
+function NavItem({ active, onClick, onIntent, children }: {
+  active:    boolean;
+  onClick:   () => void;
+  onIntent?: () => void;
+  children:  React.ReactNode;
+}) {
   return (
     <button
       onClick={onClick}
+      {...intentProps(onIntent)}
       className={[
         'w-full text-left py-2 pr-4 pl-3.5 text-sm transition-colors border-l-[3px]',
         active
@@ -112,10 +137,11 @@ function buildGroupOrder(datasets: DatasetDescriptor[]): GroupEntry[] {
   return order;
 }
 
-function SegmentedControl({ items, selectedDatasetId, onDatasetChange }: {
+function SegmentedControl({ items, selectedDatasetId, onDatasetChange, onDatasetIntent }: {
   items: DatasetDescriptor[];
   selectedDatasetId: string | null;
   onDatasetChange: (id: string) => void;
+  onDatasetIntent?: (id: string) => void;
 }) {
   return (
     <div className="flex gap-1">
@@ -123,6 +149,7 @@ function SegmentedControl({ items, selectedDatasetId, onDatasetChange }: {
         <button
           key={ds.id}
           onClick={() => onDatasetChange(ds.id)}
+          {...intentProps(onDatasetIntent && (() => onDatasetIntent(ds.id)))}
           className={[
             'flex-1 text-xs py-1 rounded-md text-center transition-colors font-medium',
             selectedDatasetId === ds.id
@@ -141,12 +168,17 @@ function renderGroupEntry(
   entry: GroupEntry,
   selectedDatasetId: string | null,
   onDatasetChange: (id: string) => void,
+  onDatasetIntent: ((id: string) => void) | undefined,
   categoryLabel: string,
 ) {
   if (entry.kind === 'single') {
     return (
       <li key={entry.ds.id} className="border-b border-slate-100 last:border-0">
-        <NavItem active={selectedDatasetId === entry.ds.id} onClick={() => onDatasetChange(entry.ds.id)}>
+        <NavItem
+          active={selectedDatasetId === entry.ds.id}
+          onClick={() => onDatasetChange(entry.ds.id)}
+          onIntent={onDatasetIntent && (() => onDatasetIntent(entry.ds.id))}
+        >
           {entry.ds.label}
         </NavItem>
       </li>
@@ -156,13 +188,15 @@ function renderGroupEntry(
   const { key, items } = entry;
   const isGroupActive = items.some(d => d.id === selectedDatasetId);
   const groupLabel = items.find(d => d.groupLabel)?.groupLabel ?? key;
+  // What a click on the group's row selects.
+  const groupTarget = (items.find(d => d.id === selectedDatasetId) ?? items[0]).id;
 
   // A group named like its category ("Val" inside VAL) would repeat the header;
   // render its sub-selector directly instead of a redundant nav row.
   if (groupLabel === categoryLabel) {
     return (
       <li key={key} className="border-b border-slate-100 last:border-0 px-3.5 py-2.5">
-        <SegmentedControl items={items} selectedDatasetId={selectedDatasetId} onDatasetChange={onDatasetChange} />
+        <SegmentedControl items={items} selectedDatasetId={selectedDatasetId} onDatasetChange={onDatasetChange} onDatasetIntent={onDatasetIntent} />
       </li>
     );
   }
@@ -171,16 +205,14 @@ function renderGroupEntry(
     <li key={key} className="border-b border-slate-100 last:border-0">
       <NavItem
         active={isGroupActive}
-        onClick={() => {
-          const current = items.find(d => d.id === selectedDatasetId);
-          onDatasetChange((current ?? items[0]).id);
-        }}
+        onClick={() => onDatasetChange(groupTarget)}
+        onIntent={onDatasetIntent && (() => onDatasetIntent(groupTarget))}
       >
         {groupLabel}
       </NavItem>
       {isGroupActive && (
         <div className="px-3.5 pb-2.5 pt-1">
-          <SegmentedControl items={items} selectedDatasetId={selectedDatasetId} onDatasetChange={onDatasetChange} />
+          <SegmentedControl items={items} selectedDatasetId={selectedDatasetId} onDatasetChange={onDatasetChange} onDatasetIntent={onDatasetIntent} />
         </div>
       )}
     </li>
@@ -194,6 +226,7 @@ export function MapSidebar({
   onLevelChange,
   selectedDatasetId,
   onDatasetChange,
+  onDatasetIntent,
   selectedBase,
   onBaseChange,
   onReset,
@@ -306,7 +339,7 @@ export function MapSidebar({
             return (
               <SidebarItem key={cat} value={cat} label={label}>
                 <ul>
-                  {entries.map(entry => renderGroupEntry(entry, selectedDatasetId, onDatasetChange, label))}
+                  {entries.map(entry => renderGroupEntry(entry, selectedDatasetId, onDatasetChange, onDatasetIntent, label))}
                 </ul>
               </SidebarItem>
             );

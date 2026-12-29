@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import type { AdminLevel, DatasetDescriptor, DatasetResult } from '@/datasets/types';
 import { DATASETS } from '@/datasets/registry';
-import { fetchCached, isCached, preload } from '@/datasets/cache';
-import { ADMIN_LEVELS } from '@/datasets/adminLevels';
+import { fetchCached, isCached } from '@/datasets/cache';
 import { PARTY_COLORS } from '@/datasets/parties';
 import { describeFetchError } from '@/datasets/fetchErrors';
 import { showToast } from '@/components/ui/toast';
@@ -155,12 +154,6 @@ export function useDatasetFetch(
         }
 
         setLoading(false);
-
-        // Preload neighbouring levels in the background.
-        const idx        = ADMIN_LEVELS.indexOf(selectedLevel);
-        const neighbours = [ADMIN_LEVELS[idx - 1], ADMIN_LEVELS[idx + 1]]
-          .filter((l): l is AdminLevel => l !== undefined);
-        preload(descriptor, neighbours, selectedYear, activeBreakdownId ?? undefined);
       })
       .catch((err) => {
         if (gen === fetchGenRef.current) {

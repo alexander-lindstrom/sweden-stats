@@ -27,8 +27,8 @@ import {
   type SelectedFeature,
 } from '@/datasets/types';
 import { DATASETS } from '@/datasets/registry';
-import { preload } from '@/datasets/cache';
-import { COUNTY_NAMES, LEVEL_LABELS } from '@/datasets/adminLevels';
+import { prefetch, warmInBackground } from '@/datasets/cache';
+import { ADMIN_LEVELS, COUNTY_NAMES, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { PARTY_CODES, PARTY_LABELS } from '@/datasets/parties';
 import { BaseMapKey } from '@/components/map/BaseMaps';
 import { isMapLevel, type MapLevel } from '@/components/map/VectorTiles';
@@ -292,16 +292,31 @@ export default function MapPage() {
   } = useFilterMode(filterCriteria, selectedLevel, selectedYear, filterEnabled);
   const filterMatchingCount = matchingAreas?.size ?? null;
 
-  // Warm the cache for all filterable datasets at the current level so the
-  // filter panel feels instant when the user opens it.
+  // Once the dataset on screen has arrived, fetch what the user is likely to ask for
+  // next, in the background: the five key figures of the selection panel (the first
+  // five of DATASETS), this dataset at the levels next to this one, then the rest of
+  // what the filter and the scatter plot can pick at this level.
+  const datasetReady = !loading && datasetResult !== null;
   useEffect(() => {
-    const filterable = DATASETS.filter(
-      d => d.group !== 'val' && d.supportedLevels.includes(selectedLevel),
-    );
-    for (const descriptor of filterable) {
-      preload(descriptor, [selectedLevel], selectedYear);
-    }
-  }, [selectedLevel, selectedYear]);
+    if (!datasetReady) { return; }
+    const here = DATASETS
+      .filter(d => d.group !== 'val' && d.id !== activeDescriptor?.id)
+      .map(descriptor => ({ descriptor, level: selectedLevel, year: selectedYear }));
+    const idx        = ADMIN_LEVELS.indexOf(selectedLevel);
+    const neighbours = activeDescriptor
+      ? [ADMIN_LEVELS[idx - 1], ADMIN_LEVELS[idx + 1]]
+        .filter((level): level is AdminLevel => level !== undefined)
+        .map(level => ({ descriptor: activeDescriptor, level, year: selectedYear, breakdownId: activeBreakdownId ?? undefined }))
+      : [];
+    warmInBackground([...here.slice(0, 5), ...neighbours, ...here.slice(5)]);
+  }, [datasetReady, activeDescriptor, selectedLevel, selectedYear, activeBreakdownId]);
+
+  // The pointer resting on a dataset in the sidebar: start fetching it, so the click
+  // that usually follows finds it there or on its way.
+  const handleDatasetIntent = useCallback((id: string) => {
+    const descriptor = allDatasets.find(d => d.id === id);
+    if (descriptor) { prefetch({ descriptor, level: selectedLevel, year: selectedYear }); }
+  }, [allDatasets, selectedLevel, selectedYear]);
 
   const { data: hierarchyData,  loading: hierarchyLoading  } = useHierarchyFetch(activeDescriptor, activeChartType, selectedYear);
 
@@ -492,6 +507,7 @@ export default function MapPage() {
         onLevelChange={(l) => { setSelectedLevel(l); setMobileSidebarOpen(false); }}
         selectedDatasetId={selectedDatasetId}
         onDatasetChange={(id) => { setSelectedDatasetId(id); setMobileSidebarOpen(false); }}
+        onDatasetIntent={handleDatasetIntent}
         selectedBase={selectedBase}
         onBaseChange={setSelectedBase}
         onReset={handleReset}
