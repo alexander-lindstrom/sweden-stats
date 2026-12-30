@@ -1,135 +1,157 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { RadarAxis } from '@/hooks/useAreaStats';
-import { formatNumber } from '@/utils/format';
+import useResizeObserver from '@/hooks/useResizeObserver';
+import { formatNumber, formatWithUnit } from '@/utils/format';
 import { CT } from '@/components/visualizations/chartTokens';
-import { theme } from '@/theme';
+import { ChartTooltip } from '@/components/visualizations/ChartTooltip';
+import { textWidth } from '@/components/visualizations/listChart';
+import { TEXT, theme } from '@/theme';
 
-const RADAR_WEB = [0.25, 0.5, 0.75, 1] as const;
+const RINGS    = [0.25, 0.5, 0.75, 1] as const;
+const R_MAX    = 84;
+const R_MIN    = 36;
+const LABEL_AT = 14;   // from the outer ring to an axis name
+const PAD_Y    = 24;   // above and below the outer ring, for the names there
+
+interface Props {
+  axes:            RadarAxis[];
+  comparisonAxes?: RadarAxis[];
+  /** The areas' names and what they are ranked among ("kommuner"), for the tooltip. */
+  name?:           string;
+  comparisonName?: string;
+  peers?:          string;
+}
 
 /**
- * Spider/radar chart showing percentile scores across multiple axes.
- * Optionally overlays a second set of axes (comparison, in orange).
- * Hover a vertex dot to see the exact value, percentile, and rank.
+ * Where an area stands among its peers on each measure: the distance from the centre
+ * is the percentile (the share of peers with a lower value), the rings are the 25th,
+ * 50th and 75th. A second area is drawn behind the first. Pointing at a corner or at
+ * an axis name gives both areas' values and ranks on that measure.
  */
-export function RadarChart({ axes, comparisonAxes }: { axes: RadarAxis[]; comparisonAxes?: RadarAxis[] }) {
-  const [hovered, setHovered] = useState<number | null>(null);
+export function RadarChart({ axes, comparisonAxes, name, comparisonName, peers }: Props) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const box    = useResizeObserver(boxRef);
+  const [hover, setHover] = useState<{ axis: number; x: number; y: number } | null>(null);
 
-  const N  = axes.length;
-  const CX = 108, CY = 80, R = 52;
-  const H  = 142;
+  const N     = axes.length;
+  const comp  = comparisonAxes && comparisonAxes.length === N ? comparisonAxes : null;
+  const width = box?.width ?? 0;
 
-  const angle = (i: number) => (2 * Math.PI * i / N) - Math.PI / 2;
-  const pt = (v: number, i: number): [number, number] => [
-    CX + R * v * Math.cos(angle(i)),
-    CY + R * v * Math.sin(angle(i)),
+  // The radius the widest side label leaves room for: the names keep their size, the web gives way.
+  const angle  = (i: number) => (2 * Math.PI * i / N) - Math.PI / 2;
+  const labelW = axes.map(a => textWidth(a.label, TEXT.fine, 500));
+  const fit    = axes.reduce((r, _, i) => {
+    const c = Math.abs(Math.cos(angle(i)));
+    return c < 0.1 ? r : Math.min(r, (width / 2 - labelW[i] - LABEL_AT) / c);
+  }, R_MAX);
+  const R  = Math.max(R_MIN, Math.min(R_MAX, Math.floor(fit)));
+  const CX = width / 2;
+  const CY = PAD_Y + R;
+  const H  = 2 * (PAD_Y + R);
+
+  const pt = (v: number, i: number, extra = 0): [number, number] => [
+    CX + (R * v + extra) * Math.cos(angle(i)),
+    CY + (R * v + extra) * Math.sin(angle(i)),
   ];
-  const ring = (v: number) =>
-    axes.map((_, i) => pt(v, i))
-      .map(([x, y], j) => `${j === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`)
-      .join(' ') + 'Z';
+  const polygon = (values: number[]) => values.map((v, i) => pt(v, i).join(',')).join(' ');
 
-  const valuePath = axes
-    .map((a, i) => pt(a.percentile, i))
-    .map(([x, y], j) => `${j === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`)
-    .join(' ') + 'Z';
+  const areas = [
+    ...(comp ? [{ key: 'comparison', name: comparisonName, color: CT.comparison, axes: comp }] : []),
+    { key: 'primary', name, color: theme.brand[500], axes },
+  ];
 
-  const compPath = comparisonAxes && comparisonAxes.length === N
-    ? comparisonAxes
-        .map((a, i) => pt(a.percentile, i))
-        .map(([x, y], j) => `${j === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`)
-        .join(' ') + 'Z'
-    : null;
-
-  // Build tooltip data when a vertex is hovered.
-  const tooltip = hovered !== null ? (() => {
-    const axis = axes[hovered];
-    const [vx, vy] = pt(axis.percentile, hovered);
-    const lines: Array<{ text: string; bold?: boolean }> = [];
-    if (axis.value != null) {
-      lines.push({ text: `${formatNumber(axis.value)} ${axis.unit ?? ''}`.trim(), bold: true });
-    }
-    lines.push({ text: `Percentil: ${Math.round(axis.percentile * 100)}%` });
-    if (axis.rank != null && axis.total != null) {
-      lines.push({ text: `#${axis.rank} av ${axis.total}` });
-    }
-    const lineH = 11, padX = 6, padY = 4, boxW = 94;
-    const boxH = lines.length * lineH + padY * 2;
-    const above = vy >= CY;
-    const tx = Math.max(2, Math.min(CX * 2 - boxW - 2, vx - boxW / 2));
-    const ty = above ? vy - boxH - 7 : vy + 7;
-    return { lines, lineH, padX, padY, boxW, boxH, tx, ty };
-  })() : null;
+  const enter = (axis: number) => (e: React.MouseEvent) => setHover({ axis, x: e.clientX, y: e.clientY });
+  const leave = () => setHover(null);
 
   return (
-    <svg width="100%" viewBox={`0 0 ${CX * 2} ${H}`} className="block overflow-visible">
-      {/* Web grid */}
-      {RADAR_WEB.map(v => (
-        <path key={v} d={ring(v)} fill="none"
-          stroke={v === 0.5 ? theme.neutral[400] : theme.neutral[200]}
-          strokeWidth={v === 0.5 ? 1 : 0.75}
-          strokeDasharray={v === 0.5 ? '3 3' : undefined}
-        />
-      ))}
-      {/* Axis spokes */}
-      {axes.map((_, i) => {
-        const [x2, y2] = pt(1, i);
-        return <line key={i} x1={CX} y1={CY} x2={x2.toFixed(1)} y2={y2.toFixed(1)} stroke={theme.neutral[200]} strokeWidth={0.75} />;
-      })}
-      {/* Comparison polygon (orange, behind primary) */}
-      {compPath && (
-        <>
-          <path d={compPath} fill={CT.comparison} fillOpacity={0.12} stroke={CT.comparison} strokeWidth={1.5} strokeLinejoin="round" />
-          {comparisonAxes!.map((a, i) => {
-            const [cx, cy] = pt(a.percentile, i);
-            return <circle key={`comp-${i}`} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={2.5} fill={CT.comparison} />;
-          })}
-        </>
-      )}
-      {/* Primary value polygon (blue) */}
-      <path d={valuePath} fill={CT.defaultFill} fillOpacity={0.15} stroke={CT.defaultFill} strokeWidth={1.5} strokeLinejoin="round" />
-      {/* Vertex dots */}
-      {axes.map((a, i) => {
-        const [cx, cy] = pt(a.percentile, i);
-        return <circle key={i} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={2.5} fill={CT.defaultFill} />;
-      })}
-      {/* Large transparent hit areas for hover */}
-      {axes.map((a, i) => {
-        const [cx, cy] = pt(a.percentile, i);
-        return (
-          <circle key={`hit-${i}`} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={10}
-            fill="transparent" style={{ cursor: 'default' }}
-            onMouseEnter={() => setHovered(i)}
-            onMouseLeave={() => setHovered(null)}
-          />
-        );
-      })}
-      {/* Axis labels — anchor direction follows which side of centre the label is on */}
-      {axes.map(({ label }, i) => {
-        const [x, y] = pt(1.28, i);
-        const anchor = x < CX - 4 ? 'end' : x > CX + 4 ? 'start' : 'middle';
-        return (
-          <text key={i} x={x.toFixed(1)} y={y.toFixed(1)} textAnchor={anchor} dominantBaseline="middle"
-            fontSize={9} fontWeight={600} fill={hovered === i ? CT.defaultFill : theme.neutral[500]}>
-            {label}
-          </text>
-        );
-      })}
-      <circle cx={CX} cy={CY} r={2} fill={theme.neutral[200]} />
-      {/* Tooltip */}
-      {tooltip && (
-        <g style={{ pointerEvents: 'none' }}>
-          <rect x={tooltip.tx} y={tooltip.ty} width={tooltip.boxW} height={tooltip.boxH}
-            rx={3} fill={theme.background} stroke={theme.neutral[300]} strokeWidth={0.75} />
-          {tooltip.lines.map(({ text, bold }, li) => (
-            <text key={li}
-              x={tooltip.tx + tooltip.padX}
-              y={tooltip.ty + tooltip.padY + li * tooltip.lineH + tooltip.lineH * 0.75}
-              fontSize={8.5} fontWeight={bold ? 600 : 400} fill={theme.neutral[600]}>
-              {text}
-            </text>
+    <div ref={boxRef} className="w-full">
+      {width > 0 && (
+        <svg width={width} height={H} className="block" fontFamily={theme.fontFamily} role="img"
+          aria-label={axes.map(a => `${a.label}: percentil ${formatNumber(a.percentile * 100, 0)}`).join(', ')}
+        >
+          {/* The web: a ring per quartile, the median a step stronger, and a spoke per measure. */}
+          {RINGS.map(v => (
+            <polygon key={v} points={polygon(axes.map(() => v))} fill="none"
+              stroke={v === 0.5 ? theme.neutral[300] : theme.neutral[200]} strokeWidth={1} />
           ))}
-        </g>
+          {axes.map((_, i) => {
+            const [x2, y2] = pt(1, i);
+            return <line key={i} x1={CX} y1={CY} x2={x2} y2={y2} stroke={theme.neutral[200]} strokeWidth={1} />;
+          })}
+
+          {areas.map(area => (
+            <polygon key={area.key} points={polygon(area.axes.map(a => a.percentile))}
+              fill={area.color} fillOpacity={0.12} stroke={area.color} strokeWidth={1.5} strokeLinejoin="round" />
+          ))}
+
+          {/* What the rings are, along the first spoke. */}
+          {RINGS.slice(0, 3).map(v => {
+            const [x, y] = pt(v, 0);
+            return (
+              <text key={v} x={x + 4} y={y} dy="0.35em" fontSize={TEXT.fine} fill={CT.tickText}
+                stroke={CT.surface} strokeWidth={3} paintOrder="stroke" strokeLinejoin="round">
+                {formatNumber(v * 100, 0)}
+              </text>
+            );
+          })}
+
+          {areas.map(area => area.axes.map((a, i) => {
+            const [cx, cy] = pt(a.percentile, i);
+            return (
+              <circle key={`${area.key}-${i}`} cx={cx} cy={cy} r={hover?.axis === i ? 4.5 : 3}
+                fill={area.color} stroke={CT.surface} strokeWidth={1.5} />
+            );
+          }))}
+
+          {/* The names keep their size whatever the card's width. */}
+          {axes.map(({ label }, i) => {
+            const [x, y] = pt(1, i, LABEL_AT);
+            const c = Math.cos(angle(i));
+            const s = Math.sin(angle(i));
+            return (
+              <text key={i} x={x} y={y}
+                textAnchor={c < -0.1 ? 'end' : c > 0.1 ? 'start' : 'middle'}
+                dy={s < -0.9 ? '0' : s > 0.5 ? '0.7em' : '0.35em'}
+                fontSize={TEXT.fine} fontWeight={500} fill={CT.labelText}
+                style={{ cursor: 'default' }}
+                onMouseEnter={enter(i)} onMouseMove={enter(i)} onMouseLeave={leave}
+              >
+                {label}
+              </text>
+            );
+          })}
+
+          {/* Every corner of both areas answers the pointer, with room to hit it. */}
+          {areas.map(area => area.axes.map((a, i) => {
+            const [cx, cy] = pt(a.percentile, i);
+            return (
+              <circle key={`hit-${area.key}-${i}`} cx={cx} cy={cy} r={11} fill="transparent"
+                onMouseEnter={enter(i)} onMouseMove={enter(i)} onMouseLeave={leave} />
+            );
+          }))}
+        </svg>
       )}
-    </svg>
+      {hover && (
+        <ChartTooltip x={hover.x} y={hover.y}>
+          <div className="font-semibold">{axes[hover.axis].label}</div>
+          {areas.slice().reverse().map(area => {
+            const a = area.axes[hover.axis];
+            return (
+              <div key={area.key} className={comp ? 'mt-1' : ''}>
+                <div className="flex items-center gap-1.5 tabular-nums">
+                  {comp && <span className="w-2 h-2 rounded-full flex-shrink-0 ring-1 ring-tooltip-faint" style={{ backgroundColor: area.color }} />}
+                  {comp && <span>{area.name}</span>}
+                  {a.value != null && <span className={comp ? 'ml-auto pl-3' : ''}>{formatWithUnit(a.value, a.unit ?? '')}</span>}
+                </div>
+                <div className={`text-tooltip-muted tabular-nums ${comp ? 'pl-3.5' : ''}`}>
+                  percentil {formatNumber(a.percentile * 100, 0)}{peers ? ` bland ${peers}` : ''}
+                  {a.rank != null && a.total != null && ` · ${formatNumber(a.rank)} av ${formatNumber(a.total)}`}
+                </div>
+              </div>
+            );
+          })}
+        </ChartTooltip>
+      )}
+    </div>
   );
 }

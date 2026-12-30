@@ -7,6 +7,7 @@ export interface ElectionDonutProps {
   topN?:  number;
 }
 
+/** One area's election result as a small ring and a list, largest party first. */
 export function ElectionDonut({ votes, size = 48, topN }: ElectionDonutProps) {
   const items = PARTY_CODES
     .map(p => ({
@@ -15,7 +16,8 @@ export function ElectionDonut({ votes, size = 48, topN }: ElectionDonutProps) {
       value: votes[p] ?? 0,
       color: PARTY_COLORS[p] ?? PARTY_FALLBACK,
     }))
-    .filter(d => d.value > 0);
+    .filter(d => d.value > 0)
+    .sort((a, b) => b.value - a.value);
 
   return (
     <DonutChart
@@ -23,7 +25,7 @@ export function ElectionDonut({ votes, size = 48, topN }: ElectionDonutProps) {
       size={size}
       topN={topN}
       valueIsShare
-      holeRatio={0.35}
+      holeRatio={0.5}
     />
   );
 }

@@ -24,7 +24,7 @@ export function Toaster() {
           {t.action && (
             <Button variant="ghost" size="xs"
               onClick={() => { t.action!.onClick(); dismissToast(t.id); }}
-              className="flex-shrink-0 px-2 font-semibold text-brand-300 hover:text-tooltip-foreground hover:bg-white/10"
+              className="flex-shrink-0 px-2 font-semibold text-tooltip-foreground underline underline-offset-2 hover:text-tooltip-foreground hover:bg-white/10"
             >
               {t.action.label}
             </Button>
@@ -32,7 +32,7 @@ export function Toaster() {
           <Button variant="ghost" size="icon-sm"
             onClick={() => dismissToast(t.id)}
             aria-label="Stäng"
-            className="flex-shrink-0 text-lg leading-none text-neutral-400 hover:text-tooltip-foreground hover:bg-white/10"
+            className="flex-shrink-0 text-lg leading-none text-tooltip-muted hover:text-tooltip-foreground hover:bg-white/10"
           >
             ×
           </Button>

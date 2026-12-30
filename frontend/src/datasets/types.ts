@@ -124,12 +124,19 @@ export interface DatasetDescriptor {
   source: string;
   /** Where the figures come from at a level, where that is not `source`. */
   sourceByLevel?: Partial<Record<AdminLevel, string>>;
-  /** Unit label shown on time series charts (e.g. 'poäng', '%'). */
+  /** The unit of a time series, beside the chart's title and in its tooltip (e.g. 'poäng', '%'). */
   timeSeriesUnit?: string;
-  /** Y-axis label for time series charts. Defaults to descriptor label when absent. */
+  /** The title of the time series chart. Defaults to the descriptor's label. */
   timeSeriesLabel?: string;
   /** Color overrides for time series lines (id → hex color). */
   lineColors?: Record<string, string>;
+  /**
+   * The series a time series chart opens with when it has more series than the
+   * theme has series colours (KPI's thirteen divisions); the reader switches the
+   * others on in the legend. Without it the chart opens with the five whose last
+   * value is highest.
+   */
+  timeSeriesDefaultIds?: string[];
   /** When set, builds a diverging colour scale centred on divergingCenter instead of the default sequential scale. */
   colorScaleType?:  'diverging';
   divergingCenter?: number;

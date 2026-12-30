@@ -51,13 +51,14 @@ export const ink: Theme = {
   text: { fine: 10, tick: 11, label: 12 },
 
   chart: {
+    surface:       zinc[50],
     gridLine:      zinc[200],
     border:        zinc[300],
-    barStroke:     '#ffffff',
     tickText:      zinc[500],
     axisLabel:     zinc[500],
     labelText:     zinc[700],
     onFill:        '#ffffff',
+    onFillDark:    zinc[900],
     selected:      zinc[900],
     comparison:    orange[500],
     divergingLow:  BLUE,

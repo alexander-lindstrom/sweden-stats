@@ -1,47 +1,45 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as d3 from 'd3';
 import { CT } from './chartTokens';
-import { UI } from '@/theme';
+import { ChartTooltip } from './ChartTooltip';
+import { HOVER_BAND, barPath, textWidth } from './listChart';
 import type { PyramidRow } from '@/datasets/scb/population';
 import { useChartBase } from '@/hooks/useChartBase';
-import { formatNumber } from '@/utils/format';
+import { formatNumber, formatPercent } from '@/utils/format';
 import { TEXT, theme } from '@/theme';
 
 export interface PopulationPyramidProps {
   data: PyramidRow[];
+  /**
+   * The rows of an area whose pyramid stands beside this one. Both are then drawn
+   * on one x scale, so a bar of the same length is the same share in both.
+   */
+  scaleWith?: PyramidRow[];
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-interface MergedRow {
-  ageCode:  string;
-  ageLabel: string;
-  men:      number;
-  women:    number;
-}
-
 interface TooltipState {
-  clientX:  number;
-  clientY:  number;
-  ageLabel: string;
-  men:      number;
-  women:    number;
-  total:    number;
+  clientX: number;
+  clientY: number;
+  row:     PyramidRow;
 }
 
-// ── Layout constants ──────────────────────────────────────────────────────────
+// ── Layout ────────────────────────────────────────────────────────────────────
 
-const MARGIN  = { top: 22, right: 6, bottom: 28, left: 6 };
-const LABEL_W = 42;
-const ROW_H   = 18;
-const ROW_PAD = 2;
-const BAR_R   = 2;
-const BAR_OP  = 0.72;
+const MARGIN  = { top: 24, right: 10, bottom: 22, left: 10 };
+const LABEL_W = 48;   // the column of age bands between the two sides
+const BAR_R   = 3;
+const GAP     = 2;    // between two rows, which the card shows through
+
+/** From this width the card has room for the five-year bands as they come. */
+const FIVE_YEAR_MIN = 480;
+const ROW_H = { five: 13, ten: 18 } as const;
 
 // ── Bin merging (5-year → 10-year) ───────────────────────────────────────────
 
-function mergeTo10Year(rows: PyramidRow[]): MergedRow[] {
-  const out: MergedRow[] = [];
+function mergeTo10Year(rows: PyramidRow[]): PyramidRow[] {
+  const out: PyramidRow[] = [];
   for (let i = 0; i + 1 < rows.length; i += 2) {
     const a = rows[i], b = rows[i + 1];
     const [startA] = a.ageLabel.split('–');
@@ -58,13 +56,37 @@ function mergeTo10Year(rows: PyramidRow[]): MergedRow[] {
   return out;
 }
 
+const totalOf = (rows: PyramidRow[]) => rows.reduce((s, r) => s + r.men + r.women, 0) || 1;
+
+/** The largest share of its area's population that one sex has in one band. */
+function maxShare(rows: PyramidRow[]): number {
+  const total = totalOf(rows);
+  return rows.reduce((m, r) => Math.max(m, r.men / total, r.women / total), 0);
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function PopulationPyramid({ data }: PopulationPyramidProps) {
+/**
+ * Men to the left and women to the right of the age bands, each bar the band's share
+ * of the area's whole population. The oldest are on top, as a population pyramid is
+ * read: a wide top is an ageing population.
+ */
+export function PopulationPyramid({ data, scaleWith }: PopulationPyramidProps) {
   const { containerRef, svgRef, dimensions } = useChartBase();
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
-  const rows = useMemo(() => mergeTo10Year(data), [data]);
+  const fiveYear = !!dimensions && dimensions.width >= FIVE_YEAR_MIN;
+  const rows     = useMemo(() => (fiveYear ? data : mergeTo10Year(data)), [data, fiveYear]);
+  const others   = useMemo(
+    () => (scaleWith ? (fiveYear ? scaleWith : mergeTo10Year(scaleWith)) : null),
+    [scaleWith, fiveYear],
+  );
+
+  const rowH   = fiveYear ? ROW_H.five : ROW_H.ten;
+  const pitch  = rowH + GAP;
+  const innerH = rows.length * pitch - GAP;
+  const svgH   = Math.max(innerH, 0) + MARGIN.top + MARGIN.bottom;
+  const total  = totalOf(rows);
 
   useEffect(() => {
     if (!svgRef.current || !dimensions || rows.length === 0) { return; }
@@ -75,14 +97,17 @@ export function PopulationPyramid({ data }: PopulationPyramidProps) {
     if (barColW <= 0) { return; }
 
     const n      = rows.length;
-    const innerH = n * ROW_H + Math.max(n - 1, 0) * ROW_PAD;
-    const svgH   = innerH + MARGIN.top + MARGIN.bottom;
+    const maxPct = Math.max(maxShare(rows), others ? maxShare(others) : 0);
 
-    const total  = rows.reduce((s, r) => s + r.men + r.women, 0) || 1;
-    const maxPct = Math.max(...rows.map(r => Math.max(r.men, r.women) / total));
-
-    const xScale = d3.scaleLinear().domain([0, maxPct * 1.05]).range([0, barColW]);
-    const ticks  = xScale.ticks(Math.max(2, Math.floor(barColW / 45))).filter(t => t > 0);
+    const xScale   = d3.scaleLinear().domain([0, maxPct * 1.05]).range([0, barColW]);
+    // About four ticks a side; fewer where their labels would touch in a narrow card.
+    const fits     = (t: number[]) => t.length < 2 || xScale(t[1]) - xScale(t[0]) >= 30;
+    const ticks    = [4, 2].map(n => xScale.ticks(n)).find(fits)?.filter(t => t > 0) ?? [];
+    // Whole per cent where the ticks are whole; a step of half a per cent says so.
+    const stepPct  = (ticks.length > 1 ? ticks[1] - ticks[0] : ticks[0] ?? 1) * 100;
+    const tickDecs = stepPct >= 1 - 1e-9 ? 0 : 1;
+    const menX     = barColW;             // the men's bars grow left from here
+    const womenX   = barColW + LABEL_W;   // the women's bars grow right from here
 
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
@@ -91,179 +116,110 @@ export function PopulationPyramid({ data }: PopulationPyramidProps) {
 
     const g = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
 
-    // ── Column headers ────────────────────────────────────────────────────────
+    // ── Column headings: the name in the text colour, the side's colour beside it ──
 
+    const heading = (cx: number, text: string, color: string) => {
+      const w = 8 + 5 + textWidth(text, TEXT.tick, 600);
+      g.append('rect')
+        .attr('x', cx - w / 2).attr('y', -19).attr('width', 8).attr('height', 8).attr('rx', 2)
+        .attr('fill', color);
+      g.append('text')
+        .attr('x', cx - w / 2 + 13).attr('y', -11)
+        .attr('font-size', TEXT.tick).attr('font-weight', 600)
+        .attr('fill', CT.labelText).text(text);
+    };
+    heading(barColW / 2, 'Män', CT.men);
+    heading(womenX + barColW / 2, 'Kvinnor', CT.women);
     g.append('text')
-      .attr('x', barColW / 2).attr('y', -7)
-      .attr('text-anchor', 'middle').attr('font-size', TEXT.fine).attr('font-weight', '600')
-      .attr('fill', CT.men).text('Män');
+      .attr('x', barColW + LABEL_W / 2).attr('y', -11)
+      .attr('text-anchor', 'middle').attr('font-size', TEXT.fine)
+      .attr('fill', CT.tickText).text('Ålder');
 
-    g.append('text')
-      .attr('x', barColW + LABEL_W + barColW / 2).attr('y', -7)
-      .attr('text-anchor', 'middle').attr('font-size', TEXT.fine).attr('font-weight', '600')
-      .attr('fill', CT.women).text('Kvinnor');
+    // ── The band behind the row under the pointer ─────────────────────────────
 
-    // ── Vertical grid lines (behind bars) ────────────────────────────────────
+    const band = g.append('rect')
+      .attr('x', 0).attr('width', innerW).attr('height', pitch)
+      .attr('fill', HOVER_BAND).attr('visibility', 'hidden');
+
+    // ── Grid, its ticks, and the two lines the bars stand on ──────────────────
 
     ticks.forEach(t => {
-      for (const x of [barColW - xScale(t), barColW + LABEL_W + xScale(t)]) {
+      for (const x of [menX - xScale(t), womenX + xScale(t)]) {
         g.append('line')
           .attr('x1', x).attr('x2', x).attr('y1', 0).attr('y2', innerH)
-          .attr('stroke', CT.gridLine).attr('stroke-width', 0.5);
+          .attr('stroke', CT.gridLine).attr('stroke-width', 1);
+        g.append('text')
+          .attr('x', x).attr('y', innerH + 14)
+          .attr('text-anchor', 'middle').attr('font-size', TEXT.fine).attr('fill', CT.tickText)
+          .text(formatPercent(t * 100, tickDecs, tickDecs > 0));
       }
     });
-
-    // ── Center dividers ───────────────────────────────────────────────────────
-
-    for (const x of [barColW, barColW + LABEL_W]) {
+    for (const x of [menX, womenX]) {
       g.append('line')
         .attr('x1', x).attr('x2', x).attr('y1', 0).attr('y2', innerH)
-        .attr('stroke', CT.border).attr('stroke-width', 0.5);
+        .attr('stroke', CT.border).attr('stroke-width', 1);
     }
 
-    // ── Rows ──────────────────────────────────────────────────────────────────
+    // ── Rows, oldest on top ───────────────────────────────────────────────────
 
-    // Diff indicator: scale the gender imbalance relative to the most unequal bin.
-    const maxRelDiff = Math.max(
-      ...rows.map(r => Math.abs(r.men - r.women) / (r.men + r.women || 1)),
-    ) || 1;
-    const maxSliverW = LABEL_W / 2 - 4;  // half the label column, minus padding
-    const labelCx    = barColW + LABEL_W / 2;
+    rows.forEach((row, i) => {
+      const y = (n - 1 - i) * pitch;
 
-    const rowGroups = g.selectAll<SVGGElement, MergedRow>('g.row')
-      .data(rows, d => d.ageCode)
-      .join('g').attr('class', 'row');
+      g.append('path')
+        .attr('d', barPath(menX, menX - xScale(row.men / total), y, rowH, BAR_R))
+        .attr('fill', CT.men);
+      g.append('path')
+        .attr('d', barPath(womenX, womenX + xScale(row.women / total), y, rowH, BAR_R))
+        .attr('fill', CT.women);
 
-    // Track the currently hovered row group so we can restore it on leave.
-    let hoveredRg: d3.Selection<SVGGElement, MergedRow, null, undefined> | null = null;
-
-    rowGroups.each(function(row, i) {
-      const rg   = d3.select<SVGGElement, MergedRow>(this);
-      const y    = i * (ROW_H + ROW_PAD);
-      const menW = xScale(row.men   / total);
-      const womW = xScale(row.women / total);
-
-      rg.append('rect').attr('class', 'men-bar')
-        .attr('x', barColW - menW).attr('y', y)
-        .attr('width', menW).attr('height', ROW_H)
-        .attr('rx', BAR_R)
-        .attr('fill', CT.men).attr('fill-opacity', BAR_OP)
-        .attr('stroke', CT.barStroke).attr('stroke-width', 0.5);
-
-      rg.append('rect').attr('class', 'wom-bar')
-        .attr('x', barColW + LABEL_W).attr('y', y)
-        .attr('width', womW).attr('height', ROW_H)
-        .attr('rx', BAR_R)
-        .attr('fill', CT.women).attr('fill-opacity', BAR_OP)
-        .attr('stroke', CT.barStroke).attr('stroke-width', 0.5);
-
-      // Age label — centered in label column, shifted slightly upward to leave
-      // room for the diff sliver at the bottom.
-      rg.append('text')
-        .attr('x', labelCx).attr('y', y + ROW_H / 2 - 1)
-        .attr('text-anchor', 'middle').attr('dominant-baseline', 'middle')
-        .attr('font-size', 8).attr('fill', CT.tickText)
+      g.append('text')
+        .attr('x', barColW + LABEL_W / 2).attr('y', y + rowH / 2).attr('dy', '0.35em')
+        .attr('text-anchor', 'middle')
+        .attr('font-size', TEXT.tick).attr('fill', CT.labelText)
         .text(row.ageLabel);
 
-      // Gender-imbalance sliver — a small pill at the bottom of the label
-      // column, extending toward the dominant side.
-      const relDiff  = (row.men - row.women) / (row.men + row.women || 1);
-      const sliverW  = (Math.abs(relDiff) / maxRelDiff) * maxSliverW;
-      const sliverX  = relDiff > 0 ? labelCx - sliverW : labelCx;
-      const sliverFill = relDiff > 0 ? CT.men : CT.women;
-      rg.append('rect').attr('class', 'diff-sliver')
-        .attr('x', sliverX).attr('y', y + ROW_H - 3.5)
-        .attr('width', sliverW).attr('height', 2.5)
-        .attr('rx', 1)
-        .attr('fill', sliverFill).attr('fill-opacity', 0.6);
-
-      // Transparent hit area on top — covers the full row width.
-      rg.append('rect').attr('class', 'hit')
-        .attr('x', 0).attr('y', y).attr('width', innerW).attr('height', ROW_H)
+      // The whole row answers the pointer, so a short bar is as reachable as a long one.
+      g.append('rect')
+        .attr('x', 0).attr('y', y - GAP / 2).attr('width', innerW).attr('height', pitch)
         .attr('fill', 'transparent')
         .on('mousemove', (event: MouseEvent) => {
-          if (hoveredRg && hoveredRg.node() !== rg.node()) {
-            hoveredRg.selectAll<SVGRectElement, unknown>('.men-bar, .wom-bar')
-              .attr('fill-opacity', BAR_OP);
-          }
-          hoveredRg = rg;
-          rg.selectAll<SVGRectElement, unknown>('.men-bar, .wom-bar')
-            .attr('fill-opacity', BAR_OP * 0.55);
-          setTooltip({
-            clientX: event.clientX, clientY: event.clientY,
-            ageLabel: row.ageLabel, men: row.men, women: row.women, total,
-          });
+          band.attr('y', y - GAP / 2).attr('visibility', 'visible');
+          setTooltip({ clientX: event.clientX, clientY: event.clientY, row });
         });
     });
 
-    // ── Bottom % axis ─────────────────────────────────────────────────────────
-
-    // Baseline — each bar column gets its own segment (label column has no axis).
-    g.append('line')
-      .attr('x1', 0).attr('x2', barColW)
-      .attr('y1', innerH).attr('y2', innerH)
-      .attr('stroke', CT.border).attr('stroke-width', 0.5);
-    g.append('line')
-      .attr('x1', barColW + LABEL_W).attr('x2', innerW)
-      .attr('y1', innerH).attr('y2', innerH)
-      .attr('stroke', CT.border).attr('stroke-width', 0.5);
-
-    const axY = innerH + 5;
-    ticks.forEach(t => {
-      const lbl = `${(t * 100).toFixed(0)}%`;
-      for (const x of [barColW - xScale(t), barColW + LABEL_W + xScale(t)]) {
-        g.append('line')
-          .attr('x1', x).attr('x2', x).attr('y1', innerH).attr('y2', axY + 2)
-          .attr('stroke', CT.tickText).attr('stroke-width', 0.5);
-        g.append('text')
-          .attr('x', x).attr('y', axY + 10)
-          .attr('text-anchor', 'middle').attr('font-size', 7).attr('fill', CT.tickText)
-          .text(lbl);
-      }
-    });
-
-    // ── Clear on SVG mouse-leave ──────────────────────────────────────────────
-
     svg.on('mouseleave', () => {
-      if (hoveredRg) {
-        hoveredRg.selectAll<SVGRectElement, unknown>('.men-bar, .wom-bar')
-          .attr('fill-opacity', BAR_OP);
-        hoveredRg = null;
-      }
+      band.attr('visibility', 'hidden');
       setTooltip(null);
     });
+  }, [rows, others, total, dimensions, svgRef, svgH, innerH, pitch, rowH]);
 
-  }, [rows, dimensions, svgRef]);
-
-  const n      = rows.length;
-  const innerH = n * ROW_H + Math.max(n - 1, 0) * ROW_PAD;
+  const diff = tooltip ? tooltip.row.men - tooltip.row.women : 0;
 
   return (
     <div ref={containerRef} className="relative w-full">
-      <svg ref={svgRef} style={{ height: innerH + MARGIN.top + MARGIN.bottom }} />
+      <svg ref={svgRef} className="block" style={{ height: svgH }} />
       {tooltip && (
-        <div
-          className={UI.tooltip}
-          style={{ left: tooltip.clientX + 14, top: tooltip.clientY - 10 }}
-        >
-          <div className="font-semibold">{tooltip.ageLabel}</div>
-          <div style={{ color: CT.menOnDark }}>
-            Män: {formatNumber(tooltip.men)} ({formatNumber(tooltip.men / tooltip.total * 100, 1)}%)
-          </div>
-          <div style={{ color: CT.womenOnDark }}>
-            Kvinnor: {formatNumber(tooltip.women)} ({formatNumber(tooltip.women / tooltip.total * 100, 1)}%)
-          </div>
-          {(() => {
-            const diff    = tooltip.women - tooltip.men;
-            const diffPct = Math.abs(diff) / (tooltip.men + tooltip.women) * 100;
-            const label   = diff > 0 ? 'fler Kvinnor' : 'fler Män';
-            return (
-              <div className="mt-0.5" style={{ color: diff > 0 ? CT.womenOnDark : CT.menOnDark }}>
-                +{formatNumber(diffPct, 1)}% {label}
+        <ChartTooltip x={tooltip.clientX} y={tooltip.clientY}>
+          <div className="font-semibold">{tooltip.row.ageLabel} år</div>
+          <div className="grid grid-cols-[auto_auto_auto] items-center gap-x-3 tabular-nums">
+            {([['Män', tooltip.row.men, CT.men], ['Kvinnor', tooltip.row.women, CT.women]] as const).map(([name, count, color]) => (
+              <div key={name} className="col-span-3 grid grid-cols-subgrid items-center">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: color }} />
+                  {name}
+                </span>
+                <span className="text-right">{formatNumber(count)}</span>
+                <span className="text-right text-tooltip-muted">{formatPercent(count / total * 100, 1, true)}</span>
               </div>
-            );
-          })()}
-        </div>
+            ))}
+          </div>
+          <div className="mt-0.5 text-tooltip-muted">
+            {diff === 0
+              ? 'Lika många män och kvinnor'
+              : `${formatNumber(Math.abs(diff))} fler ${diff > 0 ? 'män' : 'kvinnor'}`}
+          </div>
+        </ChartTooltip>
       )}
     </div>
   );

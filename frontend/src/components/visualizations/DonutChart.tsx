@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import useResizeObserver from '@/hooks/useResizeObserver';
-import { formatNumber } from '@/utils/format';
-import { theme } from '@/theme';
+import { formatCompact, formatNumber, formatPercent, formatWithUnit } from '@/utils/format';
+import { ChartHeader } from './ChartHeader';
+import { ChartTooltip } from './ChartTooltip';
 
 export interface DonutItem {
   code:  string;
@@ -11,142 +12,166 @@ export interface DonutItem {
   color: string;
 }
 
-interface TooltipState {
-  x:     number;
-  y:     number;
-  item:  DonutItem;
-  share: number;
+interface Props {
+  /** The parts, drawn clockwise from twelve o'clock and listed in the order given. */
+  items:         DonutItem[];
+  /** What the parts are parts of, above the chart. */
+  title?:        string;
+  /** Unit of the values: in the hole under the total, over the value column, in the tooltip. */
+  unit?:         string;
+  /**
+   * Outer radius in px. Without it the chart fills the box it is given, is centred
+   * in it and takes its radius from the space.
+   */
+  size?:         number;
+  /** Radius of the hole as a share of the outer radius. */
+  holeRatio?:    number;
+  /** List only the first N parts; the ring still shows all of them. */
+  topN?:         number;
+  /** The values are shares already (an election result): no value column, no total. */
+  valueIsShare?: boolean;
+  /**
+   * The list as a table: a bar per part, its value and its share in columns, and the
+   * total in the hole. Without it the list is a name and a share, for a small card.
+   */
+  detailed?:     boolean;
 }
 
-interface Props {
-  items:           DonutItem[];
-  centerLabel?:    string;
-  centerSub?:      string;
-  /** Outer radius in px. Default 48 (matches panel usage). */
-  size?:           number;
-  /** Ratio of inner hole to outer radius. Default 27/48 ≈ 0.56. */
-  holeRatio?:      number;
-  /** Limit legend rows to top N items by value. */
-  topN?:           number;
-  /**
-   * When true, `value` is itself a share/percentage — tooltip shows only `share%`
-   * instead of `count (share%)`. Use for election donuts where value is already a %.
-   */
-  valueIsShare?:   boolean;
-  /** Where to place the legend. Default 'below'. */
-  legendPosition?: 'below' | 'right';
-  /** When true, show formatted absolute value alongside % in legend rows. */
-  showCount?:      boolean;
-}
+const GROW      = 4;     // how far the part under the pointer stands out of the ring
+const BAR_MAX   = 120;   // the largest part's bar in the list
+const SIDE_MIN  = 520;   // narrower than this, the list goes under the ring
 
 /**
- * Generic donut chart. Slices are drawn by D3; tooltip and legend are React.
- * Used directly for visualisation-area charts (large size) and as the
- * rendering core of ElectionDonut (small, panel size).
+ * A ring of parts of a whole with its list. The ring gives the picture, the list the
+ * figures: every part's value and share stand in aligned columns, and a bar per row
+ * makes parts comparable that the ring cannot tell apart. Pointing at a part or at
+ * its row marks both.
  */
 export function DonutChart({
   items,
-  centerLabel,
-  centerSub,
-  size            = 48,
-  holeRatio       = 27 / 48,
+  title,
+  unit         = '',
+  size,
+  holeRatio    = 0.62,
   topN,
-  valueIsShare    = false,
-  legendPosition  = 'below',
-  showCount       = false,
+  valueIsShare = false,
+  detailed     = false,
 }: Props) {
-  const svgRef       = useRef<SVGSVGElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [tooltip, setTooltip] = useState<TooltipState | null>(null);
-  const dims = useResizeObserver(containerRef);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const box    = useResizeObserver(boxRef);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
 
-  const DONUT_R    = size;
-  const DONUT_HOLE = Math.round(DONUT_R * holeRatio);
-  const DONUT_SIZE = DONUT_R * 2 + 4;
+  const fills  = size === undefined;
+  const beside = fills && !!box && box.width >= SIDE_MIN;
+  const radius = size ?? (box
+    ? Math.round(Math.max(110, Math.min(box.width * 0.22, (box.height - 80) / 2, 200)))
+    : 0);
+  const side = radius * 2 + GROW * 2 + 2;
 
-  useEffect(() => {
-    const svg = d3.select(svgRef.current);
-    svg.selectAll('*').remove();
+  const visible = useMemo(() => items.filter(i => i.value > 0), [items]);
+  const total   = visible.reduce((s, i) => s + i.value, 0);
 
-    // Sort largest first so the dominant slice starts at 12 o'clock.
-    const visible = items.filter(i => i.value > 0).sort((a, b) => b.value - a.value);
-    if (visible.length === 0) { return; }
+  const arcs = useMemo(() => {
+    if (radius <= 0) { return []; }
+    // A 2 px gap that the ground shows through separates the parts (1 px on a small ring).
+    const gap = radius >= 80 ? 2 : 1;
+    const pie = d3.pie<DonutItem>().sort(null).value(d => d.value).padAngle(gap / radius);
+    const arc = d3.arc<d3.PieArcDatum<DonutItem>>()
+      .innerRadius(radius * holeRatio)
+      .padRadius(radius)
+      .cornerRadius(radius >= 80 ? 2 : 1);
+    return pie(visible).map(d => {
+      // A part thinner than the gap itself would be eaten by it: it is drawn to its
+      // full angle, square, so that it still shows as a line of its colour.
+      const thin = (d.endAngle - d.startAngle - d.padAngle) * radius < gap * 1.5;
+      const path = (outer: number) => (thin
+        ? arc.cornerRadius(0).outerRadius(outer)({ ...d, padAngle: 0 })
+        : arc.cornerRadius(radius >= 80 ? 2 : 1).outerRadius(outer)(d)) ?? '';
+      return { item: d.data, rest: path(radius), out: path(radius + GROW) };
+    });
+  }, [visible, radius, holeRatio]);
 
-    const total = visible.reduce((s, i) => s + i.value, 0);
+  const listed   = topN !== undefined ? visible.slice(0, topN) : visible;
+  const maxValue = Math.max(...visible.map(i => i.value), 0);
+  // One number of decimals for the whole value column.
+  const decimals = maxValue >= 1000 || visible.every(i => Number.isInteger(i.value)) ? 0 : 1;
+  const shareOf  = (item: DonutItem) => (total > 0 ? item.value / total * 100 : 0);
 
-    const pie = d3.pie<DonutItem>().sort(null).value(d => d.value);
-    const arc = d3.arc<d3.PieArcDatum<DonutItem>>().innerRadius(DONUT_HOLE).outerRadius(DONUT_R);
+  const columns = detailed
+    ? (beside ? `auto auto ${BAR_MAX}px auto auto` : 'auto minmax(0,1fr) 56px auto auto')
+    : 'auto minmax(0,1fr) auto';
+  const span = detailed ? 'col-span-5' : 'col-span-3';
 
-    const g = svg
-      .attr('width', DONUT_SIZE).attr('height', DONUT_SIZE)
-      .append('g').attr('transform', `translate(${DONUT_SIZE / 2},${DONUT_SIZE / 2})`);
+  const ring = radius > 0 && (
+    <div className="relative flex-shrink-0" style={{ width: side, height: side }}>
+      <svg
+        width={side} height={side} className="block"
+        role="img" aria-label={title ?? 'Fördelning'}
+        onMouseLeave={() => { setHovered(null); setPointer(null); }}
+      >
+        <g transform={`translate(${side / 2},${side / 2})`}>
+          {arcs.map(({ item, rest, out }) => (
+            <path
+              key={item.code}
+              d={hovered === item.code ? out : rest}
+              fill={item.color}
+              opacity={hovered !== null && hovered !== item.code ? 0.5 : 1}
+              onMouseMove={e => { setHovered(item.code); setPointer({ x: e.clientX, y: e.clientY }); }}
+              onMouseLeave={() => { setHovered(null); setPointer(null); }}
+            />
+          ))}
+        </g>
+      </svg>
+      {detailed && !valueIsShare && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <span
+            className="font-bold tabular-nums tracking-tight text-neutral-900 leading-none"
+            style={{ fontSize: Math.round(Math.max(18, radius * 0.17)) }}
+          >
+            {formatCompact(total)}
+          </span>
+          {unit && <span className="text-xs text-neutral-500 mt-1.5">{unit}</span>}
+        </div>
+      )}
+    </div>
+  );
 
-    g.selectAll('path')
-      .data(pie(visible))
-      .join('path')
-      .attr('d', arc)
-      .attr('fill', d => d.data.color)
-      .attr('stroke', theme.background)
-      .attr('stroke-width', 1)
-      .on('mousemove', function (event: MouseEvent, d) {
-        const container = containerRef.current!.getBoundingClientRect();
-        setTooltip({
-          x:     event.clientX - container.left + 12,
-          y:     event.clientY - container.top  - 8,
-          item:  d.data,
-          share: d.data.value / total * 100,
-        });
-      })
-      .on('mouseleave', () => setTooltip(null));
-
-    // Center text.
-    if (centerLabel) {
-      g.append('text')
-        .attr('text-anchor', 'middle')
-        .attr('dy', centerSub ? '-0.3em' : '0.35em')
-        .attr('font-size', Math.round(size * 13 / 48))
-        .attr('font-weight', 700)
-        .attr('fill', theme.neutral[800])
-        .text(centerLabel);
-    }
-    if (centerSub) {
-      g.append('text')
-        .attr('text-anchor', 'middle').attr('dy', '1.1em')
-        .attr('font-size', Math.round(size * 8 / 48))
-        .attr('font-weight', 400)
-        .attr('fill', theme.neutral[400])
-        .text(centerSub);
-    }
-  }, [items, size, centerLabel, centerSub, DONUT_HOLE, DONUT_R, DONUT_SIZE]);
-
-  const effectiveLegendPos = legendPosition === 'right' && dims && dims.width < DONUT_SIZE + 80
-    ? 'below'
-    : legendPosition;
-
-  const total       = items.reduce((s, i) => s + i.value, 0);
-  const sortedItems = items.filter(i => i.value > 0).sort((a, b) => b.value - a.value);
-  const legendItems = topN !== undefined ? sortedItems.slice(0, topN) : sortedItems;
-
-  const legendEl = (
-    <div className={effectiveLegendPos === 'right' ? 'flex flex-col justify-center space-y-1.5' : 'w-full space-y-1'}>
-      {legendItems.map(item => {
-        const share = total > 0 ? item.value / total * 100 : 0;
+  const list = (
+    <div
+      className={`grid items-center gap-x-3 text-xs ${beside ? 'w-max' : 'w-full'}`}
+      style={{ gridTemplateColumns: columns }}
+    >
+      {detailed && (
+        <div className={`${span} grid grid-cols-subgrid px-2 pb-1 text-2xs text-neutral-500`}>
+          <span className="col-start-4 text-right">{valueIsShare ? '' : unit}</span>
+          <span className="text-right">Andel</span>
+        </div>
+      )}
+      {listed.map(item => {
+        const share = shareOf(item);
         return (
-          <div key={item.code} className="flex items-baseline gap-1.5 text-xs min-w-0">
-            <span className="w-2 h-2 rounded-sm flex-shrink-0 self-center" style={{ backgroundColor: item.color }} />
-            <span className={effectiveLegendPos === 'right' ? 'text-neutral-600 flex-shrink-0' : 'text-neutral-500 truncate flex-1 min-w-0'}>
-              {item.label}
-            </span>
-            {effectiveLegendPos === 'right' && (
-              <span className="flex-1 border-b border-dotted border-neutral-300 min-w-[16px]" />
+          <div
+            key={item.code}
+            className={`${span} grid grid-cols-subgrid items-center rounded px-2 ${detailed ? 'py-1' : 'py-0.5'} ${hovered === item.code ? 'bg-neutral-100' : ''}`}
+            onMouseEnter={() => setHovered(item.code)}
+            onMouseLeave={() => setHovered(null)}
+          >
+            <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: item.color }} />
+            <span className="text-neutral-700 truncate min-w-0" title={item.label}>{item.label}</span>
+            {detailed && (
+              <span
+                className="h-1.5 rounded-r-sm"
+                style={{ width: `${Math.max(maxValue > 0 ? item.value / maxValue * 100 : 0, 1.5)}%`, backgroundColor: item.color }}
+              />
             )}
-            {showCount && (
-              <span className="tabular-nums text-neutral-400 flex-shrink-0">
-                {formatNumber(item.value)}
+            {detailed && (
+              <span className="tabular-nums text-neutral-500 text-right whitespace-nowrap">
+                {valueIsShare ? '' : formatNumber(item.value, decimals, true)}
               </span>
             )}
-            <span className={`tabular-nums text-neutral-700 flex-shrink-0 ${effectiveLegendPos !== 'right' && !showCount ? 'ml-auto' : ''}`}>
-              {formatNumber(share, 1)}%
+            <span className="tabular-nums text-neutral-800 text-right whitespace-nowrap">
+              {formatPercent(share, 1, true)}
             </span>
           </div>
         );
@@ -154,28 +179,29 @@ export function DonutChart({
     </div>
   );
 
-  return (
-    <div ref={containerRef} className="w-full relative">
-      <div
-        className={effectiveLegendPos === 'right' ? 'flex flex-row items-center justify-center gap-8' : 'flex flex-col items-center gap-3'}
-      >
-        <svg ref={svgRef} width={DONUT_SIZE} height={DONUT_SIZE} className="flex-shrink-0" />
-        {legendEl}
-      </div>
+  const hoveredItem = pointer && visible.find(i => i.code === hovered);
 
-      {tooltip && (
-        <div
-          className="pointer-events-none absolute z-20 bg-tooltip text-tooltip-foreground rounded-md shadow-lg px-3 py-2 text-xs"
-          style={{ left: tooltip.x, top: tooltip.y, maxWidth: 240 }}
-        >
-          <div className="font-semibold text-neutral-100">{tooltip.item.label}</div>
-          <div className="text-neutral-300 mt-0.5">
+  return (
+    <div className={fills ? 'w-full h-full flex flex-col' : 'w-full'}>
+      {title && <ChartHeader title={title} />}
+      <div
+        ref={boxRef}
+        className={fills
+          ? `flex-1 min-h-0 overflow-y-auto flex ${beside ? 'flex-row items-center justify-center gap-10' : 'flex-col items-center gap-4'}`
+          : 'flex flex-col items-center gap-3'}
+      >
+        {ring}
+        {radius > 0 && list}
+      </div>
+      {hoveredItem && pointer && (
+        <ChartTooltip x={pointer.x} y={pointer.y}>
+          <div className="font-semibold">{hoveredItem.label}</div>
+          <div className="text-tooltip-muted tabular-nums">
             {valueIsShare
-              ? `${formatNumber(tooltip.share, 1)}%`
-              : `${formatNumber(tooltip.item.value)} (${formatNumber(tooltip.share, 1)}%)`
-            }
+              ? formatPercent(shareOf(hoveredItem), 1, true)
+              : `${formatWithUnit(hoveredItem.value, unit)} · ${formatPercent(shareOf(hoveredItem), 1, true)}`}
           </div>
-        </div>
+        </ChartTooltip>
       )}
     </div>
   );

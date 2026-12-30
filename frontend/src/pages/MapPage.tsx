@@ -363,9 +363,9 @@ export default function MapPage() {
           onYearChange={handleYearChange}
         />
 
-        {/* Main view area */}
-        <div className={`flex-1 flex min-h-0 relative ${contentSized ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`}>
-          <div className={`flex-1 flex flex-col min-h-0 min-w-0 ${contentSized ? '' : 'overflow-hidden'}`}>
+        {/* Main view area. A view that sizes itself scrolls in its own column, so the panel beside it stays put. */}
+        <div className="flex-1 flex min-h-0 relative overflow-hidden">
+          <div className={`flex-1 flex flex-col min-h-0 min-w-0 ${contentSized ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`}>
             <ViewControls
               level={selectedLevel}
               descriptor={activeDescriptor}
@@ -378,8 +378,8 @@ export default function MapPage() {
               onMuniChange={setSelectedMuni}
             />
 
-            {/* The stage: one view at a time */}
-            <div className={`relative min-w-0 bg-neutral-50 ${contentSized ? '' : 'flex-1 overflow-hidden'}`} style={{ isolation: 'isolate' }}>
+            {/* The stage: one view at a time. It fills the column even when its content is short. */}
+            <div className={`relative min-w-0 bg-neutral-50 flex-1 ${contentSized ? '' : 'overflow-hidden'}`} style={{ isolation: 'isolate' }}>
               {activeView === 'map' && (
                 <MapStage
                   data={data}

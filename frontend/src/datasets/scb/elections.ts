@@ -312,7 +312,7 @@ function makeElectionDescriptor(opts: {
     source:          'SCB',
     // DeSO and RegSO are our own projection of Valmyndigheten's results per polling district.
     sourceByLevel:   { DeSO: 'Valmyndigheten', RegSO: 'Valmyndigheten' },
-    timeSeriesUnit:  '%',
+    timeSeriesUnit:  '% av rösterna',
     availableYears: [...ELECTION_YEARS],
     yearsByLevel:   { DeSO: PROJECTED_YEARS, RegSO: PROJECTED_YEARS },
     supportedLevels: ['Country', 'Region', 'Municipality', 'DeSO', 'RegSO'],
