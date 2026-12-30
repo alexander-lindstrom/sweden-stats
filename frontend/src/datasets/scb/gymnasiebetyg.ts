@@ -1,13 +1,10 @@
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult, TimeSeriesNode } from '../types';
-import { buildStrides } from '@/util/jsonstat';
+import { codesOf, queryTable, sumBy } from './table';
 
-// ── TAB5311 ───────────────────────────────────────────────────────────────────
-// "Betygspoäng för elever på gymnasieskolan med slutbetyg efter svensk och
-//  utländsk bakgrund samt föräldrarnas utbildningsnivå. Läsår 2013/14 on"
-// National only. We select totalt for background and parental education and
-// split only on gender to produce two time series lines.
-
-const DATA_URL = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5311/data?outputFormat=json-stat2';
+// TAB5311: "Betygspoäng för elever på gymnasieskolan med slutbetyg efter svensk och
+// utländsk bakgrund samt föräldrarnas utbildningsnivå. Läsår 2013/14 on". The whole
+// country only. Background and parents' education are taken as their totals, so the
+// two lines are the boys' and the girls'.
 
 /** "2013/14" → "2014-01-01" (start of the graduation calendar year). */
 function schoolYearToDate(sy: string): string {
@@ -16,54 +13,23 @@ function schoolYearToDate(sy: string): string {
 }
 
 async function fetchGymnasiebetygTimeSeries(): Promise<TimeSeriesNode[]> {
-  const res = await fetch(DATA_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      selection: [
-        { variableCode: 'ForUtb',        valueCodes: ['40']       }, // totalt
-        { variableCode: 'SvUtlBakgrund', valueCodes: ['SA']       }, // totalt
-        { variableCode: 'Kon',           valueCodes: ['1', '2']   }, // pojkar, flickor
-        { variableCode: 'ContentsCode',  valueCodes: ['000003B9'] },
-        { variableCode: 'Tid',           valueCodes: ['*']        }, // every school year the table has
-      ],
-    }),
+  const data = await queryTable('TAB5311', {
+    ForUtb:        ['40'],        // totalt
+    SvUtlBakgrund: ['SA'],        // totalt
+    Kon:           ['1', '2'],    // pojkar, flickor
+    ContentsCode:  ['000003B9'],
+    Tid:           ['*'],         // every school year the table has
   });
-  if (!res.ok) { throw new Error(`TAB5311 fetch failed: ${res.status}`); }
+  const points      = sumBy(data, 'Kon', 'Tid');
+  const schoolYears = codesOf(data, 'Tid');
 
-  const data = await res.json() as {
-    id: string[];
-    size: number[];
-    value: (number | null)[];
-    dimension: Record<string, { category: { index: Record<string, number>; label: Record<string, string> } }>;
-  };
-
-  const strides = buildStrides(data.size);
-
-  const konDimIdx = data.id.indexOf('Kon');
-  const tidDimIdx = data.id.indexOf('Tid');
-  const konDim    = data.dimension['Kon'].category;
-  const tidDim    = data.dimension['Tid'].category;
-
-  const timeKeys = Object.keys(tidDim.index).sort((a, b) => tidDim.index[a] - tidDim.index[b]);
-
-  return Object.entries(konDim.label).map(([code, _rawLabel]) => {
-    const konIdx = konDim.index[code];
-    const label  = code === '1' ? 'Pojkar' : 'Flickor';
-
-    const points = timeKeys
-      .map(sy => {
-        const tIdx  = tidDim.index[sy];
-        const vIdx  = konIdx * strides[konDimIdx] + tIdx * strides[tidDimIdx];
-        const value = data.value[vIdx];
-        return value != null && Number.isFinite(value)
-          ? { date: schoolYearToDate(sy), value }
-          : null;
-      })
-      .filter((p): p is { date: string; value: number } => p !== null);
-
-    return { id: code, label, points };
-  });
+  return Object.keys(data.dimension['Kon'].category.label).map(code => ({
+    id:     code,
+    label:  code === '1' ? 'Pojkar' : 'Flickor',
+    points: schoolYears
+      .filter(sy => Number.isFinite(points[code]?.[sy]))
+      .map(sy => ({ date: schoolYearToDate(sy), value: points[code][sy] })),
+  }));
 }
 
 const EMPTY_RESULT: ScalarDatasetResult = {

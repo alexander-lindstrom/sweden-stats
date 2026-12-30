@@ -1,10 +1,4 @@
-export interface PopulationQueryArgs {
-  regionCodes?: string[];
-  ages?: string[];
-  sexes?: string[];
-  contentCodes?: string[];
-  month?: string;
-}
+/** SCB's answers are JSON-stat 2.0: the cells in one flat array, row-major over the dimensions in `id`. */
 
 export interface JsonStatCategory {
   index: Record<string, number>;
@@ -23,65 +17,4 @@ export interface JsonStat2Response {
   value: (number | null | string)[]; 
   role?: JsonStatRole;
   note?: string[];
-}
-
-// --- Helper function to build the SCB API query body (ALTERNATIVE STRUCTURE) ---
-const LATEST_KNOWN_MONTH = "2024M12";
-
-// Variable mapping from our args to SCB API's expected variableCode aliases
-const VARIABLE_CODE_MAP = {
-  region: "Region",
-  ages: "Alder",
-  sexes: "Kon",
-  contents: "ContentsCode", // Assuming contentCodes maps to ContentsCode
-  month: "Tid"
-};
-
-// Default values from the /defaultselection endpoint, to be used when "all" is intended
-const DEFAULT_SELECTIONS = {
-  [VARIABLE_CODE_MAP.contents]: { valueCodes: ["000003O5"] }, // Default for "Folkmängd"
-  [VARIABLE_CODE_MAP.month]: { valueCodes: [LATEST_KNOWN_MONTH] },
-  [VARIABLE_CODE_MAP.sexes]: { valueCodes: ["1", "2"] }, // Default for men and women
-  [VARIABLE_CODE_MAP.region]: { codeList: "vs_HelaRiket", valueCodes: ["00"] }, // Default "Hela Riket"
-  [VARIABLE_CODE_MAP.ages]: { codeList: "vs_Ålder1årA", valueCodes: ["1", "2", "3"] } // can use ["1", "2", "3", ...]
-};
-
-interface Selection {
-  variableCode: string;
-  valueCodes: string[];
-}
-
-export function buildScbApiRequestBody(args: PopulationQueryArgs): { selection: Selection[] } {
-  const selections: Selection[] = [];
-
-  if (args.regionCodes?.length) {
-    selections.push({ variableCode: VARIABLE_CODE_MAP.region, valueCodes: args.regionCodes });
-  } else {
-    selections.push({ variableCode: VARIABLE_CODE_MAP.region, ...DEFAULT_SELECTIONS[VARIABLE_CODE_MAP.region] });
-  }
-
-  if (args.ages?.length) {
-    selections.push({ variableCode: VARIABLE_CODE_MAP.ages, valueCodes: args.ages });
-  } else {
-    selections.push({ variableCode: VARIABLE_CODE_MAP.ages, ...DEFAULT_SELECTIONS[VARIABLE_CODE_MAP.ages] });
-  }
-
-  if (args.sexes?.length) {
-    selections.push({ variableCode: VARIABLE_CODE_MAP.sexes, valueCodes: args.sexes });
-  } else {
-    selections.push({ variableCode: VARIABLE_CODE_MAP.sexes, ...DEFAULT_SELECTIONS[VARIABLE_CODE_MAP.sexes] });
-  }
-
-  if (args.contentCodes?.length) {
-    selections.push({ variableCode: VARIABLE_CODE_MAP.contents, valueCodes: args.contentCodes });
-  } else {
-    selections.push({ variableCode: VARIABLE_CODE_MAP.contents, ...DEFAULT_SELECTIONS[VARIABLE_CODE_MAP.contents] });
-  }
-
-  selections.push({
-    variableCode: VARIABLE_CODE_MAP.month,
-    valueCodes: [args.month || LATEST_KNOWN_MONTH]
-  });
-
-  return { selection: selections };
 }

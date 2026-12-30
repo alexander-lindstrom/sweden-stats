@@ -1,179 +1,23 @@
-import { JsonStat2Response } from '@/util/scb';
-import { buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
-import { AdminLevel, DatasetDescriptor, ScalarDatasetResult } from '../types';
-import { getGeoLabels } from '../geoLabels';
-import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, COUNTY_CODES, getMunicipalityNames, SMALL_AREA_YEARS } from './areas';
 import { yearRange } from '../years';
-import { stripCodePrefix } from '@/utils/labelFormatting';
+import { SMALL_AREA_YEARS } from './areas';
+import { percent, scalarDataset } from './scalar';
 
-// ── TAB6571 constants ─────────────────────────────────────────────────────────
-// "Folkmängden per region efter utländsk/svensk bakgrund och kön. År 2010–2024"
-// Covers all admin levels: county (2-digit), municipality (4-digit),
-// RegSO (_RegSO2025 suffix), DeSO (_DeSO2025 suffix).
-// Request UtlBakgrund=[1, SA] to get foreign-background count and total,
-// then compute percentage per region.
+// TAB6571: "Folkmängden per region efter utländsk/svensk bakgrund och kön". Every level
+// in one table. The share is foreign background (1) over foreign and Swedish (2)
+// together; the table's own total, 'SA', fails at some levels.
 
-const DATA_URL =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6571/data?outputFormat=json-stat2';
-
-// ── JSON-stat2 parsing ────────────────────────────────────────────────────────
-
-/**
- * Parse response with Region × UtlBakgrund as the varying dimensions.
- * Requests UtlBakgrund=['1','2'] (utländsk + svensk bakgrund) and computes
- * utländsk / (utländsk + svensk) × 100 per region, avoiding reliance on
- * the 'SA' aggregation code which can fail at some admin levels.
- */
-function computeForeignPct(
-  data: JsonStat2Response,
-): { values: Record<string, number>; labels: Record<string, string> } {
-  const dimIds = data.id;
-  const sizes  = data.size;
-  const strides = buildStrides(sizes);
-
-  const regionDimIdx = dimIds.indexOf('Region');
-  const utlDimIdx    = dimIds.indexOf('UtlBakgrund');
-  if (regionDimIdx === -1 || utlDimIdx === -1) {
-    throw new Error('TAB6571: missing Region or UtlBakgrund dimension');
-  }
-
-  const regionDim = data.dimension['Region'];
-  const utlDim    = data.dimension['UtlBakgrund'];
-  const indexToRegion = buildReverseIndex(regionDim.category);
-
-  const utlIdx = utlDim.category.index['1'] ?? -1;  // utländsk bakgrund
-  const svkIdx = utlDim.category.index['2'] ?? -1;  // svensk bakgrund
-
-  const foreignCount: Record<string, number> = {};
-  const swedishCount: Record<string, number> = {};
-
-  for (let i = 0; i < data.value.length; i++) {
-    const num = parseScbValue(data.value[i]);
-    if (num === null) { continue; }
-
-    const regionIdx = Math.floor(i / strides[regionDimIdx]) % sizes[regionDimIdx];
-    const utl       = Math.floor(i / strides[utlDimIdx])    % sizes[utlDimIdx];
-    const code      = indexToRegion[regionIdx];
-    if (!code) { continue; }
-
-    if (utl === utlIdx) { foreignCount[code] = (foreignCount[code] ?? 0) + num; }
-    if (utl === svkIdx) { swedishCount[code] = (swedishCount[code] ?? 0) + num; }
-  }
-
-  const values: Record<string, number> = {};
-  for (const [code, foreign] of Object.entries(foreignCount)) {
-    const total = foreign + (swedishCount[code] ?? 0);
-    if (total > 0) {
-      values[code] = Math.round((foreign / total) * 1000) / 10; // one decimal %
-    }
-  }
-
-  const rawLabels = regionDim.category.label as Record<string, string>;
-  const labels: Record<string, string> = {};
-  for (const [code, label] of Object.entries(rawLabels)) {
-    labels[code] = stripCodePrefix(label);
-  }
-  return { values, labels };
-}
-
-function stripSuffixes(raw: { values: Record<string, number>; labels: Record<string, string> }) {
-  const values: Record<string, number> = {};
-  const labels: Record<string, string> = {};
-  for (const [code, value] of Object.entries(raw.values)) {
-    values[code.replace(/_(RegSO|DeSO)\d+$/, '')] = value;
-  }
-  for (const [code, label] of Object.entries(raw.labels)) {
-    labels[code.replace(/_(RegSO|DeSO)\d+$/, '')] = label;
-  }
-  return { values, labels };
-}
-
-// ── Data query ────────────────────────────────────────────────────────────────
-
-async function postQuery(codes: string[], year: number): Promise<JsonStat2Response> {
-  return postScbQuery(DATA_URL, [
-    { variableCode: 'Region',       valueCodes: codes              },
-    { variableCode: 'UtlBakgrund',  valueCodes: ['1', '2']         },
-    { variableCode: 'Kon',          valueCodes: ['1+2']            },
-    { variableCode: 'ContentsCode', valueCodes: ['000007Y4']       },
-    { variableCode: 'Tid',          valueCodes: [String(year)]     },
-  ]);
-}
-
-// ── Fetch functions ───────────────────────────────────────────────────────────
-
-async function fetchByRegion(year: number): Promise<ScalarDatasetResult> {
-  const data = await postQuery(COUNTY_CODES, year);
-  const { values, labels } = computeForeignPct(data);
-  return { kind: 'scalar', values, labels, label: 'Utländsk bakgrund', unit: '%' };
-}
-
-async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
-  const data = await postQuery(ALL_MUNICIPALITIES, year);
-  const { values, labels } = computeForeignPct(data);
-  return { kind: 'scalar', values, labels, label: 'Utländsk bakgrund', unit: '%' };
-}
-
-async function fetchByRegso(year: number): Promise<ScalarDatasetResult> {
-  const [data, municipalityLabels, geoLabels] = await Promise.all([
-    postQuery(ALL_REGSO, year),
-    getMunicipalityNames(),
-    getGeoLabels('regso'),
-  ]);
-  const { values, labels } = stripSuffixes(computeForeignPct(data));
-  return {
-    kind: 'scalar', values,
-    labels: { ...labels, ...geoLabels },
-    label: 'Utländsk bakgrund', unit: '%',
-    parentLabels: municipalityLabels,
-  };
-}
-
-async function fetchByDeso(year: number): Promise<ScalarDatasetResult> {
-  const [data, municipalityLabels, geoLabels] = await Promise.all([
-    postQuery(ALL_DESO, year),
-    getMunicipalityNames(),
-    getGeoLabels('deso'),
-  ]);
-  const { values, labels } = stripSuffixes(computeForeignPct(data));
-  return {
-    kind: 'scalar', values,
-    labels: { ...labels, ...geoLabels },
-    label: 'Utländsk bakgrund', unit: '%',
-    parentLabels: municipalityLabels,
-  };
-}
-
-// ── Descriptor ────────────────────────────────────────────────────────────────
-
-async function fetchUtlandskBakgrund(level: AdminLevel, year: number): Promise<ScalarDatasetResult> {
-  switch (level) {
-    case 'Region':       return fetchByRegion(year);
-    case 'Municipality': return fetchByMunicipality(year);
-    case 'RegSO':        return fetchByRegso(year);
-    case 'DeSO':         return fetchByDeso(year);
-    default: throw new Error(`Utländsk bakgrund: unsupported level "${level}"`);
-  }
-}
-
-export const utlandskBakgrund: DatasetDescriptor = {
-  id: 'utlandsk_bakgrund',
-  label: 'Utländsk bakgrund',
-  category: 'befolkning' as const,
-  source: 'SCB',
-  availableYears: yearRange(2010, 2025),
-  yearsByLevel:   { RegSO: SMALL_AREA_YEARS, DeSO: SMALL_AREA_YEARS },
-  supportedLevels: ['Region', 'Municipality', 'RegSO', 'DeSO'],
-  supportedViews: ['map', 'chart', 'table'],
-  supportedViewsByLevel: {
-    RegSO: ['map', 'chart', 'table'],
-    DeSO:  ['map', 'chart', 'table'],
-  },
-  chartTypes: {
-    Region:       ['bar', 'diverging', 'histogram', 'scatter'],
-    Municipality: ['diverging', 'histogram', 'scatter', 'boxplot'],
-    RegSO:        ['diverging', 'histogram', 'scatter', 'boxplot'],
-    DeSO:         ['diverging', 'histogram', 'scatter', 'boxplot'],
-  },
-  fetch: fetchUtlandskBakgrund,
-};
+export const utlandskBakgrund = scalarDataset({
+  id:       'utlandsk_bakgrund',
+  label:    'Utländsk bakgrund',
+  category: 'befolkning',
+  unit:     '%',
+  years:    yearRange(2010, 2025),
+  yearsByLevel: { RegSO: SMALL_AREA_YEARS, DeSO: SMALL_AREA_YEARS },
+  figures: () => ({
+    table:  'TAB6571',
+    select: { UtlBakgrund: ['1', '2'], Kon: ['1+2'], ContentsCode: ['000007Y4'] },
+    across: 'UtlBakgrund',
+    value:  ({ '1': foreign, '2': swedish = 0 }) =>
+      foreign !== undefined && foreign + swedish > 0 ? percent(foreign, foreign + swedish) : undefined,
+  }),
+});

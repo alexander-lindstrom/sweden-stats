@@ -1,26 +1,14 @@
-import { buildReverseIndex, buildStrides, parseScbValue, postScbQuery } from '@/util/jsonstat';
-import { AdminLevel, DatasetDescriptor, DatasetResult, DonutDatasetResult, ScalarDatasetResult, TimeSeriesNode } from '../types';
-import { stripCodePrefix } from '@/utils/labelFormatting';
-import { ALL_MUNICIPALITIES, getMunicipalityNames } from './areas';
+import { AdminLevel, DatasetDescriptor, DatasetResult } from '../types';
 import { CT } from '@/components/visualizations/chartTokens';
 import { theme } from '@/theme';
+import {
+  ENERGY_YEARS, FUEL, USE, fetchEnergyByArea, fetchNationalSplit, toGwh, unsupportedLevel, yearlySeries,
+} from './energy';
 
-// ── TAB3654 ──────────────────────────────────────────────────────────────────
-// "Slutanvändning (MWh), efter län och kommun, förbrukarkategori samt
-//  bränsletyp. År 2009–2024"
-// Source: Energimyndigheten via SCB.
+// TAB3654: "Slutanvändning (MWh), efter län och kommun, förbrukarkategori samt
+// bränsletyp". Source: Energimyndigheten via SCB.
 
-const DATA_URL =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB3654/data?outputFormat=json-stat2';
-
-const REGION_CODES = [
-  '01', '03', '04', '05', '06', '07', '08', '09', '10',
-  '12', '13', '14', '17', '18', '19', '20', '21', '22', '23', '24', '25',
-];
-
-// ── Consumer category (Förbrukarkategori) ────────────────────────────────────
-
-const CONSUMER_CODES = ['911', '921', '931', '941', '951', '98', '97', '964'];
+// ── By who uses it (Förbrukarkategori) ───────────────────────────────────────
 
 const CONSUMER_LABELS: Record<string, string> = {
   '911': 'Jordbruk, skogsbruk, fiske',
@@ -44,7 +32,7 @@ const CONSUMER_COLORS: Record<string, string> = {
   '964': CT.hue.stone,
 };
 
-// ── Fuel / energy type (Bränsletyp) ──────────────────────────────────────────
+// ── By fuel or energy carrier (Bränsletyp) ───────────────────────────────────
 
 const FUEL_CODES = ['905', '910', '915', '920', '925', '930', '14', '16'];
 
@@ -70,217 +58,49 @@ const FUEL_COLORS: Record<string, string> = {
   '16':  CT.hue.blue,
 };
 
-const FIRST_YEAR = 2009;
-const LAST_YEAR  = 2024;
-const AVAILABLE_YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
-
-// ── Shared scalar aggregation ─────────────────────────────────────────────────
-// Fetches all consumer categories + "Totalt" with Bransle=['955'] (fuel total).
-// Uses Totalt when available; falls back to summing individual categories when
-// Totalt is null (SCB redacts the total when publishing it would reveal a
-// redacted component).
-
-async function fetchScalar(
-  regionCodes: string[],
-  year: number,
-  externalLabels?: Record<string, string>,
-): Promise<ScalarDatasetResult> {
-  const data = await postScbQuery(DATA_URL, [
-    { variableCode: 'Region',             valueCodes: regionCodes },
-    { variableCode: 'Forbrukningskategri', valueCodes: [...CONSUMER_CODES, '999'] },
-    { variableCode: 'Bransle',            valueCodes: ['955'] },
-    { variableCode: 'ContentsCode',       valueCodes: ['EN0203AE'] },
-    { variableCode: 'Tid',               valueCodes: [String(year)] },
-  ]);
-
-  const dimIds  = data.id;
-  const sizes   = data.size;
-  const strides = buildStrides(sizes);
-
-  const regionDimIdx = dimIds.indexOf('Region');
-  const catDimIdx    = dimIds.indexOf('Forbrukningskategri');
-  const regionDim    = data.dimension['Region'];
-  const catDim       = data.dimension['Forbrukningskategri'];
-  const indexToRegion = buildReverseIndex(regionDim.category);
-  const indexToCat    = buildReverseIndex(catDim.category);
-
-  const totals:   Record<string, number | null> = {};
-  const partials: Record<string, number> = {};
-  const labels:   Record<string, string> = {};
-
-  for (let i = 0; i < data.value.length; i++) {
-    const regionIdx = Math.floor(i / strides[regionDimIdx]) % sizes[regionDimIdx];
-    const catIdx    = Math.floor(i / strides[catDimIdx])    % sizes[catDimIdx];
-    const code    = indexToRegion[regionIdx];
-    const catCode = indexToCat[catIdx];
-    if (!code || !catCode) { continue; }
-
-    if (!labels[code]) {
-      labels[code] = externalLabels?.[code]
-        ?? stripCodePrefix(regionDim.category.label[code] ?? code);
-    }
-
-    const num = parseScbValue(data.value[i]);
-    if (num === null) {
-      if (catCode === '999' && !(code in totals)) {
-        totals[code] = null;
-      }
-      continue;
-    }
-
-    if (catCode === '999') {
-      totals[code] = num;
-    } else if (typeof totals[code] !== 'number') {
-      partials[code] = (partials[code] ?? 0) + num;
-    }
-  }
-
-  const values: Record<string, number> = {};
-  for (const code of Object.keys(labels)) {
-    const total = totals[code];
-    if (total !== null && total !== undefined) {
-      values[code] = total;
-    } else if (partials[code] !== undefined) {
-      values[code] = partials[code];
-    }
-  }
-
-  const gwh: Record<string, number> = {};
-  for (const [code, mwh] of Object.entries(values)) {
-    gwh[code] = Math.round(mwh / 1000);
-  }
-
-  return { kind: 'scalar', values: gwh, labels, label: 'Energikonsumtion', unit: 'GWh' };
+/** The two ways the country's use is split: by who uses it, and by fuel. */
+function breakdown(id?: string) {
+  return id === 'fuel'
+    ? { by: 'Bransle',             codes: FUEL_CODES, labels: FUEL_LABELS,     colors: FUEL_COLORS,     label: 'Energikonsumtion per bränsle' }
+    : { by: 'Forbrukningskategri', codes: USE.parts,  labels: CONSUMER_LABELS, colors: CONSUMER_COLORS, label: 'Energikonsumtion per förbrukarkategori' };
 }
 
-async function fetchByRegion(year: number): Promise<ScalarDatasetResult> {
-  return fetchScalar(REGION_CODES, year);
-}
-
-async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
-  const labels = await getMunicipalityNames();
-  return fetchScalar(ALL_MUNICIPALITIES, year, labels);
-}
-
-// ── Fetch: Country donut ─────────────────────────────────────────────────────
-
-async function fetchCountryDonut(year: number, breakdownId?: string): Promise<DonutDatasetResult> {
+/** The whole country for the years given, split one of the two ways. */
+function fetchNational(years: number[], breakdownId?: string) {
   const byFuel = breakdownId === 'fuel';
-
-  const data = await postScbQuery(DATA_URL, [
-    { variableCode: 'Region',             valueCodes: ['00'] },
-    { variableCode: 'Forbrukningskategri', valueCodes: byFuel ? ['999'] : CONSUMER_CODES },
-    { variableCode: 'Bransle',            valueCodes: byFuel ? FUEL_CODES : ['955'] },
-    { variableCode: 'ContentsCode',       valueCodes: ['EN0203AE'] },
-    { variableCode: 'Tid',               valueCodes: [String(year)] },
-  ]);
-
-  const dimIds  = data.id;
-  const sizes   = data.size;
-  const strides = buildStrides(sizes);
-
-  const breakDimName = byFuel ? 'Bransle' : 'Forbrukningskategri';
-  const breakDimIdx  = dimIds.indexOf(breakDimName);
-  const indexToBreak = buildReverseIndex(data.dimension[breakDimName].category);
-
-  const codes  = byFuel ? FUEL_CODES  : CONSUMER_CODES;
-  const lbls   = byFuel ? FUEL_LABELS : CONSUMER_LABELS;
-  const colors = byFuel ? FUEL_COLORS : CONSUMER_COLORS;
-
-  const totals: Record<string, number> = {};
-
-  for (let i = 0; i < data.value.length; i++) {
-    const num = parseScbValue(data.value[i]);
-    if (num === null) { continue; }
-
-    const breakIdx = Math.floor(i / strides[breakDimIdx]) % sizes[breakDimIdx];
-    const code = indexToBreak[breakIdx];
-    if (code) { totals[code] = (totals[code] ?? 0) + num; }
-  }
-
-  const items = codes
-    .filter(code => totals[code] !== undefined && totals[code] > 0)
-    .map(code => ({
-      code,
-      label: lbls[code] ?? code,
-      value: Math.round(totals[code] / 1000),
-      color: colors[code] ?? theme.neutral[400],
-    }))
-    .sort((a, b) => b.value - a.value);
-
-  const donutLabel = byFuel
-    ? 'Energikonsumtion per bränsle'
-    : 'Energikonsumtion per förbrukarkategori';
-
-  return { kind: 'donut', items, label: donutLabel, unit: 'GWh' };
+  return fetchNationalSplit(
+    USE,
+    {
+      Forbrukningskategri: byFuel ? [USE.total] : USE.parts,
+      Bransle:             byFuel ? FUEL_CODES : [FUEL.usedTotal],
+    },
+    breakdown(breakdownId).by,
+    years,
+  );
 }
-
-// ── Fetch: Time series ───────────────────────────────────────────────────────
-
-async function fetchKonsumtionTimeSeries(
-  _level: AdminLevel,
-  _featureCode?: string,
-  breakdownId?: string,
-): Promise<TimeSeriesNode[]> {
-  const byFuel = breakdownId === 'fuel';
-  const yearCodes = AVAILABLE_YEARS.map(String);
-
-  const data = await postScbQuery(DATA_URL, [
-    { variableCode: 'Region',             valueCodes: ['00'] },
-    { variableCode: 'Forbrukningskategri', valueCodes: byFuel ? ['999'] : CONSUMER_CODES },
-    { variableCode: 'Bransle',            valueCodes: byFuel ? FUEL_CODES : ['955'] },
-    { variableCode: 'ContentsCode',       valueCodes: ['EN0203AE'] },
-    { variableCode: 'Tid',               valueCodes: yearCodes },
-  ]);
-
-  const dimIds  = data.id;
-  const sizes   = data.size;
-  const strides = buildStrides(sizes);
-
-  const breakDimName = byFuel ? 'Bransle' : 'Forbrukningskategri';
-  const breakDimIdx  = dimIds.indexOf(breakDimName);
-  const tidDimIdx    = dimIds.indexOf('Tid');
-  const indexToBreak = buildReverseIndex(data.dimension[breakDimName].category);
-  const indexToTid   = buildReverseIndex(data.dimension['Tid'].category);
-
-  const codes = byFuel ? FUEL_CODES  : CONSUMER_CODES;
-  const lbls  = byFuel ? FUEL_LABELS : CONSUMER_LABELS;
-
-  const totals: Record<string, Record<string, number>> = {};
-
-  for (let i = 0; i < data.value.length; i++) {
-    const num = parseScbValue(data.value[i]);
-    if (num === null) { continue; }
-
-    const breakCode = indexToBreak[Math.floor(i / strides[breakDimIdx]) % sizes[breakDimIdx]];
-    const tidCode   = indexToTid[Math.floor(i / strides[tidDimIdx]) % sizes[tidDimIdx]];
-    if (!breakCode || !tidCode) { continue; }
-
-    if (!totals[breakCode]) { totals[breakCode] = {}; }
-    totals[breakCode][tidCode] = (totals[breakCode][tidCode] ?? 0) + num;
-  }
-
-  return codes.filter(code => totals[code]).map(code => ({
-    id:    code,
-    label: lbls[code] ?? code,
-    points: yearCodes
-      .filter(y => totals[code][y] !== undefined)
-      .map(y => ({ date: `${y}-01-01`, value: Math.round(totals[code][y] / 1000) })),
-  }));
-}
-
-// ── Main fetch router ────────────────────────────────────────────────────────
 
 async function fetchEnergikonsumtion(level: AdminLevel, year: number, breakdownId?: string): Promise<DatasetResult> {
-  switch (level) {
-    case 'Country':      return fetchCountryDonut(year, breakdownId);
-    case 'Region':       return fetchByRegion(year);
-    case 'Municipality': return fetchByMunicipality(year);
-    default:             throw new Error(`Energikonsumtion: unsupported level "${level}"`);
+  if (level === 'Country') {
+    const { codes, labels, colors, label } = breakdown(breakdownId);
+    const { total } = await fetchNational([year], breakdownId);
+    const items = codes
+      .filter(code => total[code] !== undefined && total[code] > 0)
+      .map(code => ({
+        code,
+        label: labels[code] ?? code,
+        value: toGwh(total[code]),
+        color: colors[code] ?? theme.neutral[400],
+      }))
+      .sort((a, b) => b.value - a.value);
+    return { kind: 'donut', items, label, unit: 'GWh' };
   }
-}
+  if (level !== 'Region' && level !== 'Municipality') { unsupportedLevel('Energikonsumtion', level); }
 
-// ── Descriptor ───────────────────────────────────────────────────────────────
+  const { values, labels } = await fetchEnergyByArea(USE, FUEL.usedTotal, level, year);
+  const gwh: Record<string, number> = {};
+  for (const [code, mwh] of Object.entries(values)) { gwh[code] = toGwh(mwh); }
+  return { kind: 'scalar', values: gwh, labels, label: 'Energikonsumtion', unit: 'GWh' };
+}
 
 export const energikonsumtion: DatasetDescriptor = {
   id:              'energikonsumtion',
@@ -295,7 +115,7 @@ export const energikonsumtion: DatasetDescriptor = {
     { id: 'fuel',     label: 'Bränsle/energislag', timeSeriesLabel: 'Energikonsumtion per bränsle' },
   ],
   defaultBreakdownId: 'consumer',
-  availableYears:  AVAILABLE_YEARS,
+  availableYears:  ENERGY_YEARS,
   supportedLevels: ['Country', 'Region', 'Municipality'],
   supportedViews:  ['map', 'chart', 'table'],
   supportedViewsByLevel: {
@@ -307,5 +127,8 @@ export const energikonsumtion: DatasetDescriptor = {
     Municipality: ['diverging', 'histogram', 'scatter', 'boxplot'],
   },
   fetch:           fetchEnergikonsumtion,
-  fetchTimeSeries: fetchKonsumtionTimeSeries,
+  fetchTimeSeries: async (_level, _featureCode, breakdownId) => {
+    const { codes, labels } = breakdown(breakdownId);
+    return yearlySeries((await fetchNational(ENERGY_YEARS, breakdownId)).perYear, codes, labels);
+  },
 };

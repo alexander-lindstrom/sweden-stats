@@ -1,10 +1,12 @@
 import { JsonStat2Response } from '@/util/scb';
-import { MetadataResponse, buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
+import { MetadataResponse } from '@/util/jsonstat';
 import {
   AdminLevel, DatasetDescriptor, ElectionDatasetResult, TimeSeriesNode,
 } from '../types';
 import { ELECTION_YEARS, PARTY_CODES, PARTY_COLORS, PARTY_LABELS, normalizePartyCode } from '../parties';
 import { COUNTY_NAMES } from '../adminLevels';
+import { COUNTY_CODES } from './areas';
+import { codesOf, forEachCell, queryTable } from './table';
 
 // ── SCB v2beta table IDs ──────────────────────────────────────────────────────
 // All fetched directly from the browser — v2beta has CORS enabled, no proxy needed.
@@ -21,12 +23,6 @@ const COUNT_CODE_KOMMUN  = 'ME0104B1';
 // Party codes as known to SCB. FP is normalised → L via normalizePartyCode.
 const SCB_PARTY_CODES = ['S', 'M', 'SD', 'C', 'V', 'KD', 'MP', 'FP', 'ÖVRIGA'];
 
-// County (2-digit) codes for the 21 Swedish läns.
-const COUNTY_CODES = [
-  '01', '03', '04', '05', '06', '07', '08', '09', '10',
-  '12', '13', '14', '17', '18', '19', '20', '21', '22', '23', '24', '25',
-];
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function nearestElectionYear(year: number): number {
@@ -37,19 +33,18 @@ function nearestElectionYear(year: number): number {
 
 // ── v2beta fetch helpers ──────────────────────────────────────────────────────
 
-function dataUrl(tableId: string): string {
-  return `https://api.scb.se/OV0104/v2beta/api/v2/tables/${tableId}/data?outputFormat=json-stat2`;
-}
-
 function metaUrl(tableId: string): string {
   return `https://api.scb.se/OV0104/v2beta/api/v2/tables/${tableId}/metadata`;
 }
 
-async function postQuery(
-  tableId: string,
-  selection: Array<{ variableCode: string; valueCodes: string[] }>,
-): Promise<JsonStat2Response> {
-  return postScbQuery(dataUrl(tableId), selection);
+/** Votes per municipality and party in a table, for the election years given. */
+function queryVotes(tableId: string, contentCode: string, municipalities: string[], years: number[]): Promise<JsonStat2Response> {
+  return queryTable(tableId, {
+    Region:       municipalities,
+    Partimm:      SCB_PARTY_CODES,
+    ContentsCode: [contentCode],
+    Tid:          years.map(String),
+  });
 }
 
 // ── Municipality code cache (per table) ──────────────────────────────────────
@@ -84,43 +79,16 @@ async function getMuniCodes(
 
 // ── JSON-stat2 parser ─────────────────────────────────────────────────────────
 
-function parseElectionResponse(
-  data: JsonStat2Response,
-): { counts: Record<string, Record<string, number>>; labels: Record<string, string> } {
-  const { id: dimIds, size: sizes, value, dimension } = data;
-  const strides = buildStrides(sizes);
-
-  const regionDimIdx = dimIds.indexOf('Region');
-  const partyDimIdx  = dimIds.indexOf('Partimm');
-  if (regionDimIdx === -1 || partyDimIdx === -1) {
-    throw new Error(`SCB election response missing expected dimensions. Got: ${dimIds.join(', ')}`);
-  }
-
-  const regionDim = dimension['Region'];
-  const partyDim  = dimension['Partimm'];
-  const indexToRegion = buildReverseIndex(regionDim.category);
-
-  const indexToParty: Record<number, string> = {};
-  for (const [code, idx] of Object.entries(partyDim.category.index)) {
-    indexToParty[idx as number] = normalizePartyCode(code);
-  }
-
+/** Votes per area and party, with SCB's party codes as ours (FP is L). */
+function countVotes(data: JsonStat2Response): Record<string, Record<string, number>> {
   const counts: Record<string, Record<string, number>> = {};
-  for (let i = 0; i < value.length; i++) {
-    const num = parseScbValue(value[i]);
-    if (num === null) { continue; }
-
-    const regionIdx  = Math.floor(i / strides[regionDimIdx]) % sizes[regionDimIdx];
-    const partyIdx   = Math.floor(i / strides[partyDimIdx])  % sizes[partyDimIdx];
-    const regionCode = indexToRegion[regionIdx];
-    const partyCode  = indexToParty[partyIdx];
-
-    if (!regionCode || !partyCode) { continue; }
-    if (!counts[regionCode]) { counts[regionCode] = {}; }
-    counts[regionCode][partyCode] = (counts[regionCode][partyCode] ?? 0) + num;
-  }
-
-  return { counts, labels: { ...regionDim.category.label } };
+  forEachCell(data, ['Region', 'Partimm'], (votes, [region, scbParty]) => {
+    if (votes === null) { return; }
+    const party = normalizePartyCode(scbParty);
+    counts[region] ??= {};
+    counts[region][party] = (counts[region][party] ?? 0) + votes;
+  });
+  return counts;
 }
 
 // ── Build ElectionDatasetResult from raw counts ───────────────────────────────
@@ -192,15 +160,8 @@ async function fetchMuniData(
   const electionYear         = nearestElectionYear(year);
   const { codes, labels }    = await getMuniCodes(tableId);
 
-  const raw = await postQuery(tableId, [
-    { variableCode: 'Region',       valueCodes: codes },
-    { variableCode: 'Partimm',      valueCodes: SCB_PARTY_CODES },
-    { variableCode: 'ContentsCode', valueCodes: [contentCode] },
-    { variableCode: 'Tid',          valueCodes: [String(electionYear)] },
-  ]);
-
-  const { counts } = parseElectionResponse(raw);
-  return { counts, labels };
+  const raw = await queryVotes(tableId, contentCode, codes, [electionYear]);
+  return { counts: countVotes(raw), labels };
 }
 
 // ── Fetch by level ────────────────────────────────────────────────────────────
@@ -275,53 +236,19 @@ async function fetchElectionTimeSeries(
 ): Promise<TimeSeriesNode[]> {
   const { codes } = await getMuniCodes(tableId);
 
-  const raw = await postQuery(tableId, [
-    { variableCode: 'Region',       valueCodes: codes },
-    { variableCode: 'Partimm',      valueCodes: SCB_PARTY_CODES },
-    { variableCode: 'ContentsCode', valueCodes: [contentCode] },
-    { variableCode: 'Tid',          valueCodes: ELECTION_YEARS.map(String) },
-  ]);
+  const raw = await queryVotes(tableId, contentCode, codes, [...ELECTION_YEARS]);
 
-  const { id: dimIds, size: sizes, value, dimension } = raw;
-  const strides = buildStrides(sizes);
-
-  const regionDimIdx = dimIds.indexOf('Region');
-  const partyDimIdx  = dimIds.indexOf('Partimm');
-  const yearDimIdx   = dimIds.indexOf('Tid');
-  if (regionDimIdx === -1 || partyDimIdx === -1 || yearDimIdx === -1) {
-    throw new Error(`Time series: missing dimensions. Got: ${dimIds.join(', ')}`);
-  }
-
-  const regionIndexToCode = buildReverseIndex(dimension['Region'].category);
-  const partyIndexToCode: Record<number, string> = {};
-  for (const [code, idx] of Object.entries(dimension['Partimm'].category.index)) {
-    partyIndexToCode[idx as number] = normalizePartyCode(code);
-  }
-  const yearCodes = Object.keys(dimension['Tid'].category.index).sort(
-    (a, b) => dimension['Tid'].category.index[a] - dimension['Tid'].category.index[b],
-  );
-
-  // Accumulate counts: yearCode → partyCode → total
+  // Votes per election year and party, in the area asked for.
   const yearPartyCount: Record<string, Record<string, number>> = {};
-  for (const yr of yearCodes) { yearPartyCount[yr] = {}; }
+  for (const year of codesOf(raw, 'Tid')) { yearPartyCount[year] = {}; }
 
-  for (let i = 0; i < value.length; i++) {
-    const num = parseScbValue(value[i]);
-    if (num === null || num === 0) { continue; }
-
-    const regionIdx  = Math.floor(i / strides[regionDimIdx]) % sizes[regionDimIdx];
-    const partyIdx   = Math.floor(i / strides[partyDimIdx])  % sizes[partyDimIdx];
-    const yearIdx    = Math.floor(i / strides[yearDimIdx])   % sizes[yearDimIdx];
-    const regionCode = regionIndexToCode[regionIdx];
-    const partyCode  = partyIndexToCode[partyIdx];
-    const yearCode   = yearCodes[yearIdx];
-
-    if (!regionCode || !partyCode || !yearCode) { continue; }
-    // Area filter: 2-digit county (prefix) or exact 4-digit municipality
-    if (areaCode && !regionCode.startsWith(areaCode)) { continue; }
-
-    yearPartyCount[yearCode][partyCode] = (yearPartyCount[yearCode][partyCode] ?? 0) + num;
-  }
+  forEachCell(raw, ['Region', 'Partimm', 'Tid'], (votes, [region, scbParty, year]) => {
+    if (votes === null || votes === 0) { return; }
+    // A county is its municipalities (the first two digits); a municipality is itself.
+    if (areaCode && !region.startsWith(areaCode)) { return; }
+    const party = normalizePartyCode(scbParty);
+    yearPartyCount[year][party] = (yearPartyCount[year][party] ?? 0) + votes;
+  });
 
   // Convert counts to shares per year, then build TimeSeriesNode per party.
   const partyPoints: Record<string, Array<{ date: string; value: number }>> = {};
