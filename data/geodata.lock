@@ -1,4 +1,4 @@
 # The boundary tiles the server serves: release geodata-<version> of this repository,
 # put in place by scripts/restore_geodata.sh. Printed by processing/pack_geodata.sh.
-GEODATA_VERSION=2025.1
-GEODATA_SHA256=c874b0d7deda357d191af13cfe4c4a3505eeb1c2012c1d4aff02d461166b751d
+GEODATA_VERSION=2025.2
+GEODATA_SHA256=8ffd758680356dd98f660dfa55c988b1a20bdecb82bbf991742ab76f73013fef
