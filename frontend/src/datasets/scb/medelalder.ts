@@ -2,7 +2,8 @@ import { JsonStat2Response } from '@/util/scb';
 import { buildStrides, buildReverseIndex, parseScbValue } from '@/util/jsonstat';
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult } from '../types';
 import { getGeoLabels } from '../geoLabels';
-import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, getMunicipalityNames } from './areas';
+import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, SMALL_AREA_YEARS, getMunicipalityNames } from './areas';
+import { yearRange } from '../years';
 
 // ── TAB637 constants (Country → Region → Municipality) ────────────────────────
 
@@ -121,9 +122,8 @@ async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
   return { kind: 'scalar', values, labels, label: 'Medelålder', unit: 'år' };
 }
 
-async function fetchBySmallArea(codes: string[]): Promise<ScalarDatasetResult> {
+async function fetchBySmallArea(codes: string[], year: number): Promise<ScalarDatasetResult> {
   // TAB6574 has no pre-computed medelålder — compute as weighted mean from age bands.
-  // Boundary-locked: RegSO/DeSO boundaries are stable only at 2024.
   const res = await fetch(DATA_URL_6574, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -133,7 +133,7 @@ async function fetchBySmallArea(codes: string[]): Promise<ScalarDatasetResult> {
         { variableCode: 'Alder',        valueCodes: AGE_BANDS.map(b => b.code) },
         { variableCode: 'Kon',          valueCodes: ['1+2'] },
         { variableCode: 'ContentsCode', valueCodes: ['000007Y7'] },
-        { variableCode: 'Tid',          valueCodes: ['2024'] },
+        { variableCode: 'Tid',          valueCodes: [String(year)] },
       ],
     }),
   });
@@ -191,18 +191,18 @@ async function fetchBySmallArea(codes: string[]): Promise<ScalarDatasetResult> {
   return { kind: 'scalar', ...stripped, label: 'Medelålder', unit: 'år' };
 }
 
-async function fetchByRegso(): Promise<ScalarDatasetResult> {
+async function fetchByRegso(year: number): Promise<ScalarDatasetResult> {
   const [result, parentLabels, geoLabels] = await Promise.all([
-    fetchBySmallArea(ALL_REGSO),
+    fetchBySmallArea(ALL_REGSO, year),
     getMunicipalityNames(),
     getGeoLabels('regso'),
   ]);
   return { ...result, labels: { ...result.labels, ...geoLabels }, parentLabels };
 }
 
-async function fetchByDeso(): Promise<ScalarDatasetResult> {
+async function fetchByDeso(year: number): Promise<ScalarDatasetResult> {
   const [result, parentLabels, geoLabels] = await Promise.all([
-    fetchBySmallArea(ALL_DESO),
+    fetchBySmallArea(ALL_DESO, year),
     getMunicipalityNames(),
     getGeoLabels('deso'),
   ]);
@@ -215,8 +215,8 @@ async function fetchMedelalder(level: AdminLevel, year: number): Promise<ScalarD
   switch (level) {
     case 'Region':       return fetchByCounty(year);
     case 'Municipality': return fetchByMunicipality(year);
-    case 'RegSO':        return fetchByRegso();
-    case 'DeSO':         return fetchByDeso();
+    case 'RegSO':        return fetchByRegso(year);
+    case 'DeSO':         return fetchByDeso(year);
     default: throw new Error(`Medelålder: unsupported level "${level}"`);
   }
 }
@@ -226,7 +226,8 @@ export const medelalder: DatasetDescriptor = {
   label: 'Medelålder',
   category: 'befolkning' as const,
   source: 'SCB',
-  availableYears: Array.from({ length: 27 }, (_, i) => 1998 + i),
+  availableYears: yearRange(1998, 2025),
+  yearsByLevel:   { RegSO: SMALL_AREA_YEARS, DeSO: SMALL_AREA_YEARS },
   supportedLevels: ['Region', 'Municipality', 'RegSO', 'DeSO'],
   supportedViews: ['map', 'chart', 'table'],
   supportedViewsByLevel: {

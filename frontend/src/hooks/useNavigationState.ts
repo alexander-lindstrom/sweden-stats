@@ -6,7 +6,12 @@ import { getMunicipalityNames } from '@/datasets/scb/areas';
 
 export interface NavigationState {
   selectedLevel: AdminLevel;
-  setSelectedLevel: (l: AdminLevel) => void;
+  /**
+   * Switches level. The selection does not carry over (codes differ per level), so the
+   * area to select at the new level, if any, comes with the call. Level, selection and
+   * comparison change in one render: nothing ever sees the new level with the old area.
+   */
+  goToLevel: (level: AdminLevel, selection?: SelectedFeature | null, comparison?: SelectedFeature | null) => void;
   selectedFeature: SelectedFeature | null;
   setSelectedFeature: (f: SelectedFeature | null) => void;
   selectionLevel: AdminLevel;
@@ -20,7 +25,6 @@ export interface NavigationState {
   selectedMuni: string | null;
   setSelectedMuni: (v: string | null) => void;
   munLabels: Record<string, string> | null;
-  pendingSelectionRef: MutableRefObject<SelectedFeature | null>;
   userDismissedPanel: MutableRefObject<boolean>;
   breadcrumbAncestors: Array<{ code: string; label: string; level: AdminLevel }>;
   handleFeatureSelect: (f: SelectedFeature | null) => void;
@@ -37,6 +41,8 @@ export interface NavigationState {
  *   can open/close the selection panel without the hook knowing about UI layout.
  *   Receives the new feature (or null) and whether the user has dismissed the panel.
  * @param initialValues Optional initial state (e.g. parsed from URL search params).
+ * @param onLevelChange Called from goToLevel, before it returns, so the page can change
+ *   what depends on the level (the dataset, the filters) in the same render.
  */
 export function useNavigationState(
   onSelectionChange?: (feature: SelectedFeature | null, dismissed: boolean) => void,
@@ -45,6 +51,7 @@ export function useNavigationState(
     selectedFeature?:   { code: string; label: string } | null;
     comparisonFeature?: { code: string; label: string } | null;
   },
+  onLevelChange?: (level: AdminLevel) => void,
 ): NavigationState {
   const initLevel = initialValues?.selectedLevel ?? 'Region';
 
@@ -57,7 +64,6 @@ export function useNavigationState(
   const [selectedMuni,      setSelectedMuni]      = useState<string | null>(null);
   const [munLabels,         setMunLabels]         = useState<Record<string, string> | null>(null);
 
-  const pendingSelectionRef  = useRef<SelectedFeature | null>(null);
   const userDismissedPanel   = useRef(false);
   // Refs kept in sync during render so stable callbacks can read current values.
   const selectedFeatureRef   = useRef<SelectedFeature | null>(null);
@@ -72,11 +78,23 @@ export function useNavigationState(
   }, [munLabels]);
 
   // Notify the page when the selected feature changes (for panel open/close).
-  // Also clear comparison when feature is deselected.
   useEffect(() => {
-    if (!selectedFeature) { setComparisonFeature(null); }
     onSelectionChange?.(selectedFeature, userDismissedPanel.current);
   }, [selectedFeature, onSelectionChange]);
+
+  // A comparison needs something to compare with.
+  const selectFeature = useCallback((feature: SelectedFeature | null) => {
+    setSelectedFeature(feature);
+    if (!feature) { setComparisonFeature(null); }
+  }, []);
+
+  const goToLevel = useCallback((level: AdminLevel, selection: SelectedFeature | null = null, comparison: SelectedFeature | null = null) => {
+    setSelectedLevel(level);
+    setSelectionLevel(level);
+    setSelectedFeature(selection);
+    setComparisonFeature(selection ? comparison : null);
+    onLevelChange?.(level);
+  }, [onLevelChange]);
 
   // Extract county/municipality codes from the selected feature's code prefix.
   useEffect(() => {
@@ -112,8 +130,9 @@ export function useNavigationState(
 
   const handleFeatureSelect = useCallback((feature: SelectedFeature | null) => {
     setSelectedFeature(feature);
-    // Regular click exits comparison mode — shift-click is the explicit entry point.
-    if (feature) { setComparisonFeature(null); }
+    // A regular click exits comparison mode (shift-click is the explicit entry point),
+    // and deselecting leaves nothing to compare with.
+    setComparisonFeature(null);
   }, []);
 
   const handleComparisonSelect = useCallback((feature: SelectedFeature | null) => {
@@ -131,9 +150,8 @@ export function useNavigationState(
     if (feat) {
       setDrillStack(s => [...s, { level: currLevel, code: feat.code, label: feat.label }]);
     }
-    pendingSelectionRef.current = { code, label, parentCode };
-    setSelectedLevel(level);
-  }, [pendingSelectionRef]);
+    goToLevel(level, { code, label, parentCode });
+  }, [goToLevel]);
 
   /**
    * Navigate to a geographically-derived ancestor from the breadcrumb.
@@ -141,20 +159,18 @@ export function useNavigationState(
    */
   const handleBreadcrumbGoto = useCallback((code: string, label: string, level: AdminLevel) => {
     setDrillStack([]);
-    pendingSelectionRef.current = { code, label };
-    setSelectedLevel(level);
-  }, [pendingSelectionRef]);
+    goToLevel(level, { code, label });
+  }, [goToLevel]);
 
   return {
-    selectedLevel, setSelectedLevel,
-    selectedFeature, setSelectedFeature,
+    selectedLevel, goToLevel,
+    selectedFeature, setSelectedFeature: selectFeature,
     selectionLevel, setSelectionLevel,
     comparisonFeature, setComparisonFeature,
     drillStack, setDrillStack,
     selectedLan, setSelectedLan,
     selectedMuni, setSelectedMuni,
     munLabels,
-    pendingSelectionRef,
     userDismissedPanel,
     breadcrumbAncestors,
     handleFeatureSelect,

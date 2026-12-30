@@ -3,9 +3,11 @@ import { buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult, GeoHierarchyNode } from '../types';
 import { stripLanSuffix, stripOuterParens, stripCodePrefix } from '@/utils/labelFormatting';
 import { getGeoLabels } from '../geoLabels';
-import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, getMunicipalityNames, scbAreaCode } from './areas';
+import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, SMALL_AREA_YEARS, getMunicipalityNames, scbAreaCode } from './areas';
+import { yearRange } from '../years';
 
 // ── TAB5444 constants (Country → Region, Region → Municipality) ──────────────
+//    Monthly, 2000M01–2024M12, and not continued. Later years come from TAB6574.
 
 const REGION_CODES = [
   '01', '03', '04', '05', '06', '07', '08', '09', '10',
@@ -14,8 +16,11 @@ const REGION_CODES = [
 
 const DATA_URL_5444 =
   'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5444/data?outputFormat=json-stat2';
+const LAST_YEAR_5444 = 2024;
 
-// ── TAB6574 constants (Municipality → RegSO, RegSO/DeSO → DeSO) ─────────────
+// ── TAB6574 constants ────────────────────────────────────────────────────────
+//    Yearly, 31 December, 2010 on. RegSO and DeSO in every year the map's areas
+//    have, and counties and municipalities from 2025.
 
 const DATA_URL_6574 =
   'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6574/data?outputFormat=json-stat2';
@@ -231,13 +236,24 @@ async function postDataQuery5444(
   return postScbQuery(DATA_URL_5444, selection);
 }
 
-async function postDataQuery6574(codes: string[]): Promise<JsonStat2Response> {
+async function postDataQuery6574(codes: string[], year: number): Promise<JsonStat2Response> {
   return postScbQuery(DATA_URL_6574, [
     { variableCode: 'Region',       valueCodes: codes },
     { variableCode: 'Alder',        valueCodes: ['totalt'] },
     { variableCode: 'Kon',          valueCodes: ['1+2'] },
     { variableCode: 'ContentsCode', valueCodes: ['000007Y7'] },
-    { variableCode: 'Tid',          valueCodes: ['2024'] },
+    { variableCode: 'Tid',          valueCodes: [String(year)] },
+  ]);
+}
+
+/** Residents of counties or municipalities on 31 December of `year`. */
+function postCountiesOrMunicipalities(codes: string[], year: number): Promise<JsonStat2Response> {
+  if (year > LAST_YEAR_5444) { return postDataQuery6574(codes, year); }
+  return postDataQuery5444([
+    { variableCode: 'Region',       valueCodes: codes },
+    { variableCode: 'Kon',          valueCodes: ['1', '2'] },
+    { variableCode: 'ContentsCode', valueCodes: ['000003O5'] },
+    { variableCode: 'Tid',          valueCodes: [`${year}M12`] },
   ]);
 }
 
@@ -283,11 +299,11 @@ function parsePyramidResponse(
 }
 
 /**
- * Fetch a population pyramid from TAB6574 (RegSO / DeSO).
+ * Fetch a population pyramid from TAB6574. `scbCode` is the area as the table
+ * names it: a county or municipality code, or scbAreaCode() of a RegSO or DeSO.
  */
 async function fetchPyramidFromTab6574(
-  level: 'RegSO' | 'DeSO',
-  areaCode: string,
+  scbCode: string,
   year: number,
 ): Promise<PyramidRow[]> {
   const res = await fetch(DATA_URL_6574, {
@@ -295,7 +311,7 @@ async function fetchPyramidFromTab6574(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       selection: [
-        { variableCode: 'Region',       valueCodes: [scbAreaCode(level, areaCode)] },
+        { variableCode: 'Region',       valueCodes: [scbCode] },
         { variableCode: 'Alder',        valueCodes: PYRAMID_AGE_CODES },
         { variableCode: 'Kon',          valueCodes: ['1', '2'] },
         { variableCode: 'ContentsCode', valueCodes: ['000007Y7'] },
@@ -363,9 +379,11 @@ export async function fetchAgeGenderBreakdown(
   const promise = (async () => {
     let rows: PyramidRow[];
     if (level === 'Region' || level === 'Municipality') {
-      rows = await fetchPyramidFromTab5444(areaCode, year);
+      rows = year > LAST_YEAR_5444
+        ? await fetchPyramidFromTab6574(areaCode, year)
+        : await fetchPyramidFromTab5444(areaCode, year);
     } else if (level === 'RegSO' || level === 'DeSO') {
-      rows = await fetchPyramidFromTab6574(level, areaCode, year);
+      rows = await fetchPyramidFromTab6574(scbAreaCode(level, areaCode), year);
     } else {
       return [];
     }
@@ -379,30 +397,20 @@ export async function fetchAgeGenderBreakdown(
 }
 
 async function fetchByCounty(year: number): Promise<ScalarDatasetResult> {
-  const data = await postDataQuery5444([
-    { variableCode: 'Region',       valueCodes: REGION_CODES },
-    { variableCode: 'Kon',          valueCodes: ['1', '2'] },
-    { variableCode: 'ContentsCode', valueCodes: ['000003O5'] },
-    { variableCode: 'Tid',          valueCodes: [`${year}M12`] },
-  ]);
+  const data = await postCountiesOrMunicipalities(REGION_CODES, year);
   const { values, labels } = aggregateByRegion(data);
   return { kind: 'scalar', values, labels, label: 'Folkmängd', unit: 'personer' };
 }
 
 async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
-  const data = await postDataQuery5444([
-    { variableCode: 'Region',       valueCodes: ALL_MUNICIPALITIES },
-    { variableCode: 'Kon',          valueCodes: ['1', '2'] },
-    { variableCode: 'ContentsCode', valueCodes: ['000003O5'] },
-    { variableCode: 'Tid',          valueCodes: [`${year}M12`] },
-  ]);
+  const data = await postCountiesOrMunicipalities(ALL_MUNICIPALITIES, year);
   const { values, labels } = aggregateByRegion(data);
   return { kind: 'scalar', values, labels, label: 'Folkmängd', unit: 'personer' };
 }
 
-async function fetchByRegso(): Promise<ScalarDatasetResult> {
+async function fetchByRegso(year: number): Promise<ScalarDatasetResult> {
   const [data, parentLabels, geoLabels] = await Promise.all([
-    postDataQuery6574(ALL_REGSO),
+    postDataQuery6574(ALL_REGSO, year),
     getMunicipalityNames(),
     getGeoLabels('regso'),
   ]);
@@ -410,9 +418,9 @@ async function fetchByRegso(): Promise<ScalarDatasetResult> {
   return { kind: 'scalar', values, labels: { ...labels, ...geoLabels }, label: 'Folkmängd', unit: 'personer', parentLabels };
 }
 
-async function fetchByDeso(): Promise<ScalarDatasetResult> {
+async function fetchByDeso(year: number): Promise<ScalarDatasetResult> {
   const [data, parentLabels, geoLabels] = await Promise.all([
-    postDataQuery6574(ALL_DESO),
+    postDataQuery6574(ALL_DESO, year),
     getMunicipalityNames(),
     getGeoLabels('deso'),
   ]);
@@ -468,8 +476,8 @@ async function fetchPopulation(level: AdminLevel, year: number): Promise<ScalarD
     case 'Country':      return fetchByCounty(year);
     case 'Region':       return fetchByCounty(year);
     case 'Municipality': return fetchByMunicipality(year);
-    case 'RegSO':        return fetchByRegso();
-    case 'DeSO':         return fetchByDeso();
+    case 'RegSO':        return fetchByRegso(year);
+    case 'DeSO':         return fetchByDeso(year);
     default:
       throw new Error(`Population dataset: unsupported level "${level}"`);
   }
@@ -480,7 +488,8 @@ export const population: DatasetDescriptor = {
   label: 'Folkmängd',
   category: 'befolkning' as const,
   source: 'SCB',
-  availableYears: Array.from({ length: 25 }, (_, i) => 2000 + i),
+  availableYears: yearRange(2000, 2025),
+  yearsByLevel:   { RegSO: SMALL_AREA_YEARS, DeSO: SMALL_AREA_YEARS },
   supportedLevels: ['Country', 'Region', 'Municipality', 'RegSO', 'DeSO'],
   supportedViews: ['map', 'chart', 'table'],
   supportedViewsByLevel: {

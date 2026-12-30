@@ -49,6 +49,18 @@ export function formatWithUnit(v: number, unit: string, compact = false): string
   return unit ? `${n} ${unit}` : n;
 }
 
+/**
+ * Tick formatter and unit for an axis whose largest value is `max`. An mnkr axis
+ * that reaches a billion is shown in mdkr (20 · 40 · 60), as `formatWithUnit` does
+ * for single values; anything else gets compact ticks in its own unit.
+ */
+export function axisFormat(max: number, unit: string): { unit: string; tick: (v: number) => string } {
+  if (unit === 'mnkr' && Math.abs(max) >= 1000) {
+    return { unit: 'mdkr', tick: v => formatNumber(v / 1000) };
+  }
+  return { unit, tick: formatCompact };
+}
+
 /** Share with a fixed number of decimals: 34,5 % */
 export function formatPercent(v: number, decimals = 1): string {
   return `${formatNumber(v, decimals)} %`;

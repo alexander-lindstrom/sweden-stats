@@ -6,6 +6,7 @@ import {
   ALL_DESO, ALL_DESO_2018, ALL_MUNICIPALITIES, ALL_REGSO, ALL_REGSO_2020, COUNTY_CODES, getMunicipalityNames,
 } from './areas';
 import { stripCodePrefix } from '@/utils/labelFormatting';
+import { yearRange } from '../years';
 
 // "% with post-secondary education" = SUN2000 levels 5 + 6.
 // "US" (missing classification) is excluded from the denominator.
@@ -13,16 +14,17 @@ const POST_SECONDARY = new Set(['5', '6']);
 
 // ── Data sources ──────────────────────────────────────────────────────────────
 // TAB5956: 2015–2023, RegSO/DeSO codes without year suffix.
-// TAB6534: 2024 only, RegSO/DeSO codes carry _RegSO2025 / _DeSO2025 suffix.
+// TAB6534: 2024 on, RegSO/DeSO codes carry _RegSO2025 / _DeSO2025 suffix.
 
 const TAB5956_DATA = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5956/data?outputFormat=json-stat2';
 
 const TAB6534_DATA = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6534/data?outputFormat=json-stat2';
+const FIRST_YEAR_6534 = 2024;
 
 // ── Data fetch ────────────────────────────────────────────────────────────────
 
 function tableForYear(year: number): { url: string; contents: string } {
-  return year === 2024
+  return year >= FIRST_YEAR_6534
     ? { url: TAB6534_DATA, contents: '000007Z6' }
     : { url: TAB5956_DATA, contents: '000005MO' };
 }
@@ -111,10 +113,10 @@ async function fetchByRegionOrMunicipality(areas: string[], year: number): Promi
 }
 
 async function fetchBySmallArea(level: 'regso' | 'deso', year: number): Promise<ScalarDatasetResult> {
-  // 2024 is in the 2025 areas, with suffixed codes; earlier years are in the areas
+  // 2024 on is in the 2025 areas, with suffixed codes; earlier years are in the areas
   // of their time, with bare codes.
   const { url, contents } = tableForYear(year);
-  const areas = year === 2024
+  const areas = year >= FIRST_YEAR_6534
     ? (level === 'regso' ? ALL_REGSO : ALL_DESO)
     : (level === 'regso' ? ALL_REGSO_2020 : ALL_DESO_2018);
   const [data, municipalityLabels, geoLabels] = await Promise.all([
@@ -149,7 +151,7 @@ export const utbildningsniva: DatasetDescriptor = {
   label: 'Utbildningsnivå',
   category: 'utbildning' as const,
   source: 'SCB',
-  availableYears: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024],
+  availableYears: yearRange(2015, 2025),
   supportedLevels: ['Region', 'Municipality', 'RegSO', 'DeSO'],
   supportedViews: ['map', 'chart', 'table'],
   supportedViewsByLevel: {

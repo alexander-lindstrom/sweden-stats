@@ -3,6 +3,7 @@ import { buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult } from '../types';
 import { getGeoLabels } from '../geoLabels';
 import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, COUNTY_CODES, getMunicipalityNames } from './areas';
+import { yearRange } from '../years';
 import { stripCodePrefix } from '@/utils/labelFormatting';
 
 // ── TAB6679 constants ─────────────────────────────────────────────────────────
@@ -82,10 +83,9 @@ async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
   return { kind: 'scalar', values, labels, label: 'Medianinkomst', unit: 'tkr' };
 }
 
-async function fetchByRegso(): Promise<ScalarDatasetResult> {
-  // Boundary-locked: RegSO boundaries stable only at 2024.
+async function fetchByRegso(year: number): Promise<ScalarDatasetResult> {
   const [data, municipalityLabels, geoLabels] = await Promise.all([
-    postQuery(ALL_REGSO, 2024),
+    postQuery(ALL_REGSO, year),
     getMunicipalityNames(),
     getGeoLabels('regso'),
   ]);
@@ -93,10 +93,9 @@ async function fetchByRegso(): Promise<ScalarDatasetResult> {
   return { kind: 'scalar', values, labels: { ...labels, ...geoLabels }, label: 'Medianinkomst', unit: 'tkr', parentLabels: municipalityLabels };
 }
 
-async function fetchByDeso(): Promise<ScalarDatasetResult> {
-  // Boundary-locked: DeSO boundaries stable only at 2024.
+async function fetchByDeso(year: number): Promise<ScalarDatasetResult> {
   const [data, municipalityLabels, geoLabels] = await Promise.all([
-    postQuery(ALL_DESO, 2024),
+    postQuery(ALL_DESO, year),
     getMunicipalityNames(),
     getGeoLabels('deso'),
   ]);
@@ -110,8 +109,8 @@ async function fetchMedianinkomst(level: AdminLevel, year: number): Promise<Scal
   switch (level) {
     case 'Region':       return fetchByRegion(year);
     case 'Municipality': return fetchByMunicipality(year);
-    case 'RegSO':        return fetchByRegso();
-    case 'DeSO':         return fetchByDeso();
+    case 'RegSO':        return fetchByRegso(year);
+    case 'DeSO':         return fetchByDeso(year);
     default: throw new Error(`Medianinkomst: unsupported level "${level}"`);
   }
 }
@@ -121,7 +120,9 @@ export const medianinkomst: DatasetDescriptor = {
   label: 'Medianinkomst',
   category: 'befolkning' as const,
   source: 'SCB',
-  availableYears: Array.from({ length: 14 }, (_, i) => 2011 + i),
+  availableYears: yearRange(2011, 2024),
+  // The 2025 areas so far have one year of income. A year is added here as SCB publishes it.
+  yearsByLevel:   { RegSO: [2024], DeSO: [2024] },
   supportedLevels: ['Region', 'Municipality', 'RegSO', 'DeSO'],
   supportedViews: ['map', 'chart', 'table'],
   supportedViewsByLevel: {

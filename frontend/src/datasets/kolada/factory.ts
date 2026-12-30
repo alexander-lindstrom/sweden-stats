@@ -1,6 +1,7 @@
 import type { AdminLevel, ChartType, DatasetDescriptor } from '../types';
 import type { KoladaKpiMeta } from './api';
 import { fetchKoladaScalar } from './api';
+import { yearRange } from '../years';
 
 // ── Unit string helpers ───────────────────────────────────────────────────────
 // Kolada KPI titles often encode the unit in a trailing parenthetical, e.g.
@@ -47,7 +48,7 @@ export interface KoladaDescriptorConfig {
 // Default year range applied when exact available years are not known (pinned KPIs
 // from the catalog). Kolada metadata does not expose a year range, so we use a wide
 // window — some years will return empty data silently, which is benign.
-export const DEFAULT_KOLADA_YEARS = Array.from({ length: 25 }, (_, i) => 2000 + i);
+export const DEFAULT_KOLADA_YEARS = yearRange(2000, 2026);
 
 // ── Config builder from catalog metadata ──────────────────────────────────────
 

@@ -3,16 +3,11 @@ import { buildStrides } from '@/util/jsonstat';
 
 // ── TAB5311 ───────────────────────────────────────────────────────────────────
 // "Betygspoäng för elever på gymnasieskolan med slutbetyg efter svensk och
-//  utländsk bakgrund samt föräldrarnas utbildningsnivå. Läsår 2013/14–2023/24"
+//  utländsk bakgrund samt föräldrarnas utbildningsnivå. Läsår 2013/14 on"
 // National only. We select totalt for background and parental education and
 // split only on gender to produce two time series lines.
 
 const DATA_URL = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5311/data?outputFormat=json-stat2';
-
-const SCHOOL_YEARS = [
-  '2013/14', '2014/15', '2015/16', '2016/17', '2017/18',
-  '2018/19', '2019/20', '2020/21', '2021/22', '2022/23', '2023/24',
-];
 
 /** "2013/14" → "2014-01-01" (start of the graduation calendar year). */
 function schoolYearToDate(sy: string): string {
@@ -30,7 +25,7 @@ async function fetchGymnasiebetygTimeSeries(): Promise<TimeSeriesNode[]> {
         { variableCode: 'SvUtlBakgrund', valueCodes: ['SA']       }, // totalt
         { variableCode: 'Kon',           valueCodes: ['1', '2']   }, // pojkar, flickor
         { variableCode: 'ContentsCode',  valueCodes: ['000003B9'] },
-        { variableCode: 'Tid',           valueCodes: SCHOOL_YEARS },
+        { variableCode: 'Tid',           valueCodes: ['*']        }, // every school year the table has
       ],
     }),
   });

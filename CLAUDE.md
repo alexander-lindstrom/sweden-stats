@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Vision
 
-A sleek, interactive data explorer for Sweden. Users browse official public datasets (SCB, ESV, and other government sources) mapped to Swedish administrative boundaries at five levels: country, region (län), municipality (kommun), RegSO, and DeSO.
+A sleek, interactive data explorer for Sweden. Users browse official public datasets (SCB, Statskontoret, and other government sources) mapped to Swedish administrative boundaries at five levels: country, region (län), municipality (kommun), RegSO, and DeSO.
 
 The core UX goal is frictionless navigation: switch datasets, switch boundary levels, see the data update — without losing your place or fighting the interface. Design should be clean and purposeful, letting the data speak rather than the chrome. The map is the primary shell; admin boundaries are the lens through which datasets are explored.
 
@@ -12,7 +12,7 @@ The project is currently in a learning/exploratory phase (MapLibre, React patter
 
 ## Project Overview
 
-Rikskartan (repo: sweden-stats, live at datamedmera.se) — interactive visualizations of public Swedish data (SCB, Kolada, ESV) using a React frontend and a FastAPI backend. Use the name "Rikskartan" in UI copy and docs.
+Rikskartan (repo: sweden-stats, live at datamedmera.se) — interactive visualizations of public Swedish data (SCB, Kolada, Statskontoret) using a React frontend and a FastAPI backend. Use the name "Rikskartan" in UI copy and docs.
 
 ## Development Commands
 
@@ -33,11 +33,11 @@ Requires Python with `fastapi`, `uvicorn`, `httpx` installed.
 
 ### Data Processing (`processing/`)
 ```bash
-python parse_esv_utgifter.py   # Parse ESV expenses CSV → expenses_by_year.json
-python parse_esv_inkomster.py  # Parse ESV revenue CSV
+python parse_esv_utgifter.py   # State expenses CSV → data/economy/state_expenses_<years>.json
+python parse_esv_inkomster.py  # State revenue CSV → data/economy/state_revenue_<years>.json
 python build_geodata.py        # Build the boundaries and their vector tiles into data/tiles/ (README: Geodata)
 ```
-Output JSON files are copied to `data/economy/` for the backend to serve.
+The budget scripts write straight into `data/economy/`, which the backend serves (README: State budget data).
 
 ### Map Tiles
 Vector tile layers (Region, Municipality, RegSO, DeSO) are static files in `data/tiles/`, cut ahead of time by `processing/build_geodata.py` and published as a `geodata-<version>` release; `scripts/restore_geodata.sh` fetches the version pinned in `data/geodata.lock`. The Vite dev server serves them at `/tiles/<version>/…`, Caddy does in production. There is no map server (README: Geodata).
@@ -54,19 +54,19 @@ Vector tile layers (Region, Municipality, RegSO, DeSO) are static files in `data
 
 **Routing** (`frontend/src/App.tsx`):
 - `/` → redirects to `/map`
-- `/map` → `MapPage` — the whole app: sidebar, map / chart / table / profile views, selection panel. State is mirrored to the URL (`hooks/useUrlState.ts`).
+- `/map` → `MapPage` — the whole app: sidebar, map / chart / table / profile views, selection panel. State is mirrored to the URL (`hooks/useUrlState.ts`), which pushes a history entry on a level or dataset change and applies the URL back to the state on Back / Forward.
 
-**Data layer** (`frontend/src/datasets/`): one descriptor per dataset (`registry.ts` lists them, `types.ts` defines `DatasetDescriptor`). A descriptor declares supported levels, views and chart types and fetches its own data — SCB v2beta and Kolada directly from the browser, ESV via the FastAPI backend. Results are cached in memory and IndexedDB (`datasets/cache.ts`); only the dataset on screen is fetched at once, the rest are warmed one at a time when the browser is idle (`warmInBackground`) or when the pointer rests on a dataset in the sidebar (`prefetch`). SCB area selections use wildcards from `datasets/scb/areas.ts`, never a table's metadata document. There is no Redux or RTK Query; `util/scb.ts` and `util/jsonstat.ts` hold the SCB JSON-stat2 types and helpers.
+**Data layer** (`frontend/src/datasets/`): one descriptor per dataset (`registry.ts` lists them, `types.ts` defines `DatasetDescriptor`). A descriptor declares supported levels, views and chart types and fetches its own data — SCB v2beta and Kolada directly from the browser, the state budget via the FastAPI backend. Results are cached in memory and IndexedDB (`datasets/cache.ts`); only the dataset on screen is fetched at once, the rest are warmed one at a time when the browser is idle (`warmInBackground`) or when the pointer rests on a dataset in the sidebar (`prefetch`). SCB area selections use wildcards from `datasets/scb/areas.ts`, never a table's metadata document. A descriptor lists the years it has (`availableYears`, and `yearsByLevel` where a level has fewer; RegSO and DeSO have only the years SCB reports on the 2025 areas, `SMALL_AREA_YEARS`). A year a dataset lacks is never fetched: `datasets/years.ts` resolves it to the nearest one, in `useDatasetState` for the map's dataset and in `fetchCached` for the datasets fetched beside it. There is no Redux or RTK Query; `util/scb.ts` and `util/jsonstat.ts` hold the SCB JSON-stat2 types and helpers.
 
 Path alias `@/` resolves to `frontend/src/`.
 
-**State management**: React state in `MapPage`, split across hooks — `useNavigationState` (level, selection, drill stack), `useDatasetState` (dataset, year, party), `useViewState` (view, chart type, bivariate/scatter), `useDatasetFetch` (data + colour scale).
+**State management**: React state in `MapPage`, split across hooks — `useNavigationState` (level, selection, drill stack; a level change is one call, `goToLevel`), `useDatasetState` (dataset, year, party), `useViewState` (view, chart type, bivariate/scatter), `useDatasetFetch` (data + colour scale).
 
 **Charts** (`frontend/src/components/visualizations/`): D3 charts — ranked bar, histogram, diverging, box plot, scatter, multi-line time series, sunburst + bar (state expenses), share bar, donut, population pyramid. Shared colour tokens in `chartTokens.ts`, frame helper in `chartFrame.ts`.
 
 **Map** (`frontend/src/components/map/`): MapLibre GL map (WebGL) with switchable base layers (Esri raster tiles) and Swedish administrative boundary overlays as static MVT vector tiles. Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO; their tile sets and properties are in `mapLevels.ts`, the map's fixed colours in `mapColors.ts`. `MapView` renders the map: one style built once, levels switched by layer visibility, area colours written as feature state, and the hovered, selected and compared outlines and a selected area's parts filtered on a second copy of each tile source (the header comments explain why). `MapSidebar` is the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`). MapLibre counts zoom on 512 px tiles, one less than the tile zoom in the URLs.
 
-**KPI**: `datasets/scb/kpi.ts` fetches CPI (KPICOI80MN) from SCB v2beta and renders it through the multi-line chart.
+**KPI**: `datasets/scb/kpi.ts` fetches CPI per COICOP division (TAB6597, 2020 = 100) from SCB v2beta and renders it through the multi-line chart.
 
 ### Backend Structure
 
@@ -74,9 +74,9 @@ Path alias `@/` resolves to `frontend/src/`.
 
 ### Data Pipeline
 
-ESV (Ekonomistyrningsverket) CSV files in `processing/data/esv/` → Python parsing scripts → hierarchical JSON structured for D3 sunburst (name/children/value tree) → stored in `data/economy/` → served by backend.
+Statskontoret's annual outcome CSV files (published by ESV, Ekonomistyrningsverket, until it became part of Statskontoret; the folders keep the `esv` name) in `processing/data/esv/` → Python parsing scripts → hierarchical JSON structured for D3 sunburst (name/children/value tree) → stored in `data/economy/` → served by backend.
 
-The processed JSON files (`state_expenses_1997_2024.json`, `state_revenue_2006_2024.json`) are keyed by year.
+The processed JSON files (`state_expenses_1997_2025.json`, `state_revenue_2006_2025.json`) are keyed by year. A new year means new CSV files, and the year in the file names (both scripts, `backend/state_expenses_api.py`) and in `datasets/esv/stateExpenses.ts`; the README lists the steps.
 
 ## UI Patterns
 

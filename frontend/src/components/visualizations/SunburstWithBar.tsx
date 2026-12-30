@@ -5,7 +5,7 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import useResizeObserver from '@/hooks/useResizeObserver';
 import { CT } from './chartTokens';
 import { drawChartFrame } from './chartFrame';
-import { formatCompact, formatWithUnit } from '@/utils/format';
+import { axisFormat, formatWithUnit } from '@/utils/format';
 
 interface Props {
   root: GeoHierarchyNode;
@@ -27,7 +27,8 @@ interface TT {
   value: number;
 }
 
-const BAR_M      = { top: 20, right: 16, bottom: 50, left: 168 };
+// The right margin holds half of the last tick label, which sits on the plot's edge.
+const BAR_M      = { top: 20, right: 24, bottom: 50, left: 168 };
 const MAX_BARS   = 40;
 const MAX_BAR_H  = 20;   // max bar height in px
 const BAR_GAP    = 1;    // gap between bars in px
@@ -264,6 +265,7 @@ export const SunburstWithBar: React.FC<Props> = ({ root, unit, label, onFeatureS
     const xScale = d3.scaleLinear()
       .domain([0, d3.max(sorted, d => d.value) ?? 1])
       .range([0, innerW]).nice();
+    const axis = axisFormat(xScale.domain()[1], unit);
 
     const yScale = d3.scaleBand<string>()
       .domain(sorted.map(d => d.name))
@@ -342,7 +344,7 @@ export const SunburstWithBar: React.FC<Props> = ({ root, unit, label, onFeatureS
     // X-axis.
     g.append('g')
       .attr('transform', `translate(0,${vOffset + effH})`)
-      .call(d3.axisBottom(xScale).ticks(Math.max(2, Math.floor(innerW / 55))).tickFormat(n => formatCompact(n.valueOf())))
+      .call(d3.axisBottom(xScale).ticks(Math.max(2, Math.floor(innerW / 55))).tickFormat(n => axis.tick(n.valueOf())))
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll('line').attr('stroke', CT.gridLine))
       .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', 11));
@@ -353,7 +355,7 @@ export const SunburstWithBar: React.FC<Props> = ({ root, unit, label, onFeatureS
       .attr('y', vOffset + effH + BAR_M.bottom - 10)
       .attr('text-anchor', 'middle')
       .attr('font-size', 11).attr('fill', CT.tickText)
-      .text(`${label}${unit ? ` (${unit})` : ''}`);
+      .text(`${label}${axis.unit ? ` (${axis.unit})` : ''}`);
 
   }, [focus, dims, colorScale, unit, label, drillDown, upgradePrimaryToLeaf]);
 

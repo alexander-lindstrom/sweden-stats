@@ -1,4 +1,5 @@
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult, GeoHierarchyNode } from '../types';
+import { yearRange } from '../years';
 
 const EXPENSES_URL = '/api/expenses';
 
@@ -8,7 +9,7 @@ interface RawNode {
   children?: RawNode[];
 }
 
-/** Recursively maps the ESV tree to GeoHierarchyNode, summing child values for parent nodes. */
+/** Recursively maps the budget tree to GeoHierarchyNode, summing child values for parent nodes. */
 function mapNode(raw: RawNode): GeoHierarchyNode {
   if (raw.children && raw.children.length > 0) {
     const children = raw.children
@@ -27,7 +28,7 @@ async function fetchExpensesHierarchy(year: number): Promise<GeoHierarchyNode> {
     throw new Error(`Expenses API error: ${res.status} ${res.statusText}`);
   }
   const data: RawNode = await res.json();
-  // The ESV file names the root "Total Budget <year>"; the UI is Swedish.
+  // The file names the root "Total Budget <year>"; the UI is Swedish.
   return { ...mapNode(data), name: `Statens utgifter ${year}` };
 }
 
@@ -41,12 +42,13 @@ export const stateExpenses: DatasetDescriptor = {
   id:             'state-expenses',
   label:          'Statens utgifter',
   category:       'ekonomi' as const,
-  source:         'ESV',
-  availableYears: Array.from({ length: 28 }, (_, i) => 1997 + i), // 1997–2024
+  // Ekonomistyrningsverket (ESV) published this until it became part of Statskontoret.
+  source:         'Statskontoret',
+  availableYears: yearRange(1997, 2025),
   supportedLevels: ['Country'],
   supportedViews:  ['chart'],
   chartTypes:      { Country: ['sunburst'] },
-  // No sunburstDepthToLevel — ESV categories are not geographic levels.
+  // No sunburstDepthToLevel — budget categories are not geographic levels.
   fetch:         fetchExpenses,
   fetchHierarchy: fetchExpensesHierarchy,
 };

@@ -1,6 +1,16 @@
+"""Statens utgifter per utgiftsområde och anslag, one tree per year.
+
+Input: "Årsutfall utgifter 1997 - <year>, definitivt" (CSV) from Statskontoret's
+open data (the README says where). Output: data/economy/, read by the backend.
+"""
 import csv
 import json
 from collections import defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE / "data/esv/utgifter_1997_2025.csv"
+TARGET = HERE.parent / "data/economy/state_expenses_1997_2025.json"
 
 def make_sunburst_structure(csv_path):
     data_per_year = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
@@ -42,6 +52,6 @@ def make_sunburst_structure(csv_path):
 
     return sunburst_per_year
 
-output = make_sunburst_structure("data/esv/utgifter_1997_2024.csv")
-with open("expenses_by_year.json", "w", encoding="utf-8") as out:
+output = make_sunburst_structure(SOURCE)
+with open(TARGET, "w", encoding="utf-8") as out:
     json.dump(output, out, ensure_ascii=False, indent=2)

@@ -3,7 +3,8 @@ import { buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult } from '../types';
 import { getGeoLabels } from '../geoLabels';
 import { stripCodePrefix } from '@/utils/labelFormatting';
-import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, COUNTY_CODES, getMunicipalityNames } from './areas';
+import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, COUNTY_CODES, getMunicipalityNames, SMALL_AREA_YEARS } from './areas';
+import { yearRange } from '../years';
 
 // ── TAB2921 — Region / Municipality ──────────────────────────────────────────
 // "Arbetsmarknadsstatus efter region, kön, ålder och födelseregion.
@@ -170,7 +171,8 @@ export const sysselsattning: DatasetDescriptor = {
   label: 'Sysselsättning',
   category: 'befolkning' as const,
   source: 'SCB',
-  availableYears: [2020, 2021, 2022, 2023, 2024],
+  availableYears: yearRange(2020, 2025),
+  yearsByLevel:   { RegSO: SMALL_AREA_YEARS, DeSO: SMALL_AREA_YEARS },
   supportedLevels: ['Region', 'Municipality', 'RegSO', 'DeSO'],
   supportedViews: ['map', 'chart', 'table'],
   supportedViewsByLevel: {

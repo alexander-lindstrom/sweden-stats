@@ -1,6 +1,7 @@
 import * as d3 from 'd3';
 import { buildStrides, buildReverseIndex, parseScbValue } from '@/util/jsonstat';
 import { AdminLevel, CategoryShare, CategoricalShareResult, DatasetDescriptor, DonutDatasetResult, TimeSeriesNode } from '../types';
+import { yearRange } from '../years';
 
 // ── TAB5325 ───────────────────────────────────────────────────────────────────
 // "Studenter i högskoleutbildning på grundnivå och avancerad nivå efter område"
@@ -32,16 +33,13 @@ const FIELD_COLORS: Record<string, string> = Object.fromEntries(
   Object.entries(FIELD_COLOR_INDICES).map(([code, i]) => [code, d3.schemeTableau10[i] as string])
 );
 
-const SCHOOL_YEARS = [
-  '2007/08', '2008/09', '2009/10', '2010/11', '2011/12',
-  '2012/13', '2013/14', '2014/15', '2015/16', '2016/17',
-  '2017/18', '2018/19', '2019/20', '2020/21', '2021/22',
-  '2022/23', '2023/24', '2024/25',
-];
-
 function yearToSchoolYear(year: number): string {
   return `${year - 1}/${String(year).slice(2)}`;
 }
+
+/** A school year goes by the year it ends in: 2026 is 2025/26, the latest TAB5325 has. */
+const YEARS        = yearRange(2008, 2026);
+const SCHOOL_YEARS = YEARS.map(yearToSchoolYear);
 
 function schoolYearToDate(sy: string): string {
   return `${parseInt(sy.split('/')[0], 10) + 1}-01-01`;
@@ -171,7 +169,7 @@ export const hogskolestudenterAntal: DatasetDescriptor = {
   timeSeriesUnit:  'studenter',
   timeSeriesLabel: 'Antal studenter',
   lineColors:      FIELD_COLORS,
-  availableYears:  Array.from({ length: 18 }, (_, i) => 2008 + i), // 2008–2025
+  availableYears:  YEARS,
   supportedLevels: ['Country'],
   supportedViews:  ['chart'],
   chartTypes:      { Country: ['donut', 'multiline'] },
@@ -282,7 +280,7 @@ export const hogskolestudenter: DatasetDescriptor = {
   source:         'SCB',
   timeSeriesUnit:  '%',
   timeSeriesLabel: 'Andel kvinnor',
-  availableYears: Array.from({ length: 18 }, (_, i) => 2008 + i), // 2008–2025
+  availableYears: YEARS,
   supportedLevels: ['Country'],
   supportedViews:  ['chart'],
   chartTypes:      { Country: ['share-bar', 'multiline'] },

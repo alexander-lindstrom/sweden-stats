@@ -13,6 +13,7 @@
 import { AdminLevel, DatasetDescriptor, DatasetResult, GeoHierarchyNode, TimeSeriesNode } from './types';
 import { idbGet, idbSet } from './idbCache';
 import { recordFetch } from './fetchTiming';
+import { yearFor } from './years';
 
 const resultCache      = new Map<string, DatasetResult>();
 const hierarchyCache   = new Map<string, GeoHierarchyNode>();
@@ -39,14 +40,22 @@ function timeSeriesKey(datasetId: string, level: AdminLevel, featureCode?: strin
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
-/** Fetch a DatasetResult, using memory cache → IDB → network. */
+/**
+ * Fetch a DatasetResult, using memory cache → IDB → network.
+ *
+ * A year the dataset does not have at this level gives its nearest year instead: the
+ * map's own dataset is always asked for a year it has, but the datasets fetched beside
+ * it (a scatter axis, filter criteria, an area's parts one level down) need not have
+ * the same years.
+ */
 export function fetchCached(
   descriptor: DatasetDescriptor,
   level: AdminLevel,
-  year: number,
+  wantedYear: number,
   breakdownId?: string,
 ): Promise<DatasetResult> {
-  const key = resultKey(descriptor.id, level, year, breakdownId);
+  const year = yearFor(descriptor, level, wantedYear);
+  const key  = resultKey(descriptor.id, level, year, breakdownId);
   const t0  = performance.now();
 
   const cached = resultCache.get(key);
@@ -154,8 +163,7 @@ export interface WarmTask {
 
 function isWanted({ descriptor, level, year, breakdownId }: WarmTask): boolean {
   if (!descriptor.supportedLevels.includes(level)) { return false; }
-  if (descriptor.availableYears.length > 0 && !descriptor.availableYears.includes(year)) { return false; }
-  const key = resultKey(descriptor.id, level, year, breakdownId);
+  const key = resultKey(descriptor.id, level, yearFor(descriptor, level, year), breakdownId);
   return !resultCache.has(key) && !resultInFlight.has(key);
 }
 

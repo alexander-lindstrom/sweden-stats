@@ -8,6 +8,7 @@
 
 import type { DatasetDescriptor } from '../types';
 import { fetchKoladaScalar } from './api';
+import { yearRange } from '../years';
 
 export const ekonomisktBistand: DatasetDescriptor = {
   id:              'ekonomiskt-bistand',
@@ -15,7 +16,7 @@ export const ekonomisktBistand: DatasetDescriptor = {
   label:           'Ekonomiskt bistånd',
   category:        'valfard',
   source:          'Kolada',
-  availableYears:  Array.from({ length: 24 }, (_, i) => 2000 + i),
+  availableYears:  yearRange(2000, 2025),
   supportedLevels: ['Region', 'Municipality'],
   supportedViews:  ['map', 'chart', 'table'],
   chartTypes: {

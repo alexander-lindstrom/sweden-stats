@@ -206,7 +206,7 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
           </div>
         ) : (
           <div className="flex-1 min-w-0">
-            <h2 className="text-base font-bold text-slate-900 leading-snug truncate">
+            <h2 className="text-base font-bold text-slate-900 leading-snug line-clamp-2 break-words" title={selectedFeature?.label}>
               {selectedFeature?.label ?? <span className="text-slate-400 font-normal italic">Inget valt</span>}
             </h2>
           </div>
@@ -369,10 +369,10 @@ function ComparisonStatRow({
         <div className="min-w-0">
           <div className="flex items-baseline gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0 self-center" />
-            <span className="text-base font-bold text-slate-900 tabular-nums truncate">
+            <span className="text-base font-bold text-slate-900 tabular-nums whitespace-nowrap">
               {a.value !== null ? formatNumber(a.value) : '—'}
             </span>
-            <span className="text-[11px] text-slate-500 flex-shrink-0">{a.unit}</span>
+            <span className="text-[11px] text-slate-500 min-w-0 truncate">{a.unit}</span>
           </div>
           {a.rank !== null && a.total !== null && (
             <div className="text-[11px] text-slate-400 tabular-nums pl-2.5">#{a.rank}/{a.total}</div>
@@ -391,10 +391,10 @@ function ComparisonStatRow({
           ) : b ? (
             <>
               <div className="flex items-baseline gap-1 justify-end">
-                <span className="text-base font-bold text-slate-900 tabular-nums truncate">
+                <span className="text-base font-bold text-slate-900 tabular-nums whitespace-nowrap">
                   {b.value !== null ? formatNumber(b.value) : '—'}
                 </span>
-                <span className="text-[11px] text-slate-500 flex-shrink-0">{b.unit}</span>
+                <span className="text-[11px] text-slate-500 min-w-0 truncate">{b.unit}</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-orange-500 flex-shrink-0 self-center" />
               </div>
               {b.rank !== null && b.total !== null && (
