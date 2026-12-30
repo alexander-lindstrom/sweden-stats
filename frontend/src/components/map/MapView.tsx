@@ -169,6 +169,33 @@ function buildStyle(): StyleSpecification {
   };
 }
 
+/** Moves the view to show an area's whole extent (EPSG:3857), with room around it. */
+function fitToExtent(map: GlMap, level: MapLevel, extent: number[]): void {
+  const { clientWidth: w, clientHeight: h } = map.getContainer();
+  const padH = Math.round(w * 0.22), padV = Math.round(h * 0.22);
+  map.fitBounds(
+    [toLngLat(extent[0], extent[1]), toLngLat(extent[2], extent[3])],
+    { padding: { top: padV, bottom: padV, left: padH, right: padH }, maxZoom: LEVEL_MAX_ZOOM[level], duration: MOVE_MS, linear: true },
+  );
+}
+
+function createMap(container: HTMLElement): GlMap {
+  return new GlMap({
+    container,
+    style:              buildStyle(),
+    center:             SWEDEN_CENTER,
+    zoom:               OVERVIEW_ZOOM,
+    minZoom:            2.5,
+    maxZoom:            17,
+    dragRotate:         false,
+    boxZoom:            false,  // shift is for comparing: shift-click must reach onClick
+    pitchWithRotate:    false,
+    touchPitch:         false,
+    renderWorldCopies:  false,
+    attributionControl: false,
+  });
+}
+
 const R = 6378137;
 /** EPSG:3857 metres to [lng, lat]. */
 const toLngLat = (x: number, y: number): [number, number] =>
@@ -227,6 +254,9 @@ const MapView: React.FC<MapViewProps> = (props) => {
   const tooltipRef   = useRef<HTMLDivElement | null>(null);
   const mapRef       = useRef<GlMap | null>(null);
   const [ready, setReady] = useState(false);
+  const [unsupported, setUnsupported] = useState(false);
+  // Bumped when the GPU context comes back, to colour the areas again.
+  const [repaint, setRepaint] = useState(0);
   const [hoveredFeature, setHoveredFeature] = useState<HoveredFeature | null>(null);
 
   // The handlers are bound once; they read the current props from here.
@@ -242,20 +272,17 @@ const MapView: React.FC<MapViewProps> = (props) => {
   // --- Create the map once ---------------------------------------------------
   useEffect(() => {
     if (!containerRef.current) { return; }
-    const map = new GlMap({
-      container:          containerRef.current,
-      style:              buildStyle(),
-      center:             SWEDEN_CENTER,
-      zoom:               OVERVIEW_ZOOM,
-      minZoom:            2.5,
-      maxZoom:            17,
-      dragRotate:         false,
-      boxZoom:            false,  // shift is for comparing: shift-click must reach onClick
-      pitchWithRotate:    false,
-      touchPitch:         false,
-      renderWorldCopies:  false,
-      attributionControl: false,
-    });
+    let map: GlMap;
+    try {
+      map = createMap(containerRef.current);
+    } catch (error) {
+      // No WebGL2 (old hardware, a blocked GPU, some remote desktops). Without this the
+      // error would unmount the whole app; the other views work without the map.
+      console.error(error);
+      setUnsupported(true);
+      return;
+    }
+
     // The legend has the bottom right corner.
     map.addControl(new AttributionControl({ compact: true }), 'bottom-left');
     map.touchZoomRotate.disableRotation();
@@ -377,7 +404,15 @@ const MapView: React.FC<MapViewProps> = (props) => {
         return;
       }
       const picked = { code: area.code, label: area.label, parentCode: area.parentCode };
-      if (shift) { p.onComparisonSelect?.(picked); } else { p.onFeatureSelect(picked); }
+      if (shift) { p.onComparisonSelect?.(picked); return; }
+      p.onFeatureSelect(picked);
+      // Selecting an area moves the view to it (below). Clicking the one already selected
+      // changes no selection, so the view is moved back to it here.
+      if (area.code === p.selectedFeature?.code) {
+        getFeatureExtent(area.level, area.code).then(extent => {
+          if (extent && mapRef.current === map) { fitToExtent(map, area.level, extent); }
+        });
+      }
     };
 
     const onDblClick = (e: MapMouseEvent) => {
@@ -386,6 +421,9 @@ const MapView: React.FC<MapViewProps> = (props) => {
       if (sub) { p.onDrillDown(sub.level, sub.code, sub.label, p.selectedFeature?.code); }
     };
 
+    // After a lost GPU context (laptop sleep, a backgrounded phone tab) MapLibre reloads
+    // the tiles without their feature state, so every colour has to be written again.
+    map.on('webglcontextrestored', () => { paintedRef.current = {}; setRepaint(n => n + 1); });
     map.on('mousemove', onMove);
     map.on('movestart', clearHover);
     map.on('mouseout', clearHover);
@@ -478,12 +516,7 @@ const MapView: React.FC<MapViewProps> = (props) => {
     let stale = false;
     getFeatureExtent(adminLevel, selectedCode).then(extent => {
       if (stale || !extent) { return; }
-      const { clientWidth: w, clientHeight: h } = map.getContainer();
-      const padH = Math.round(w * 0.22), padV = Math.round(h * 0.22);
-      map.fitBounds(
-        [toLngLat(extent[0], extent[1]), toLngLat(extent[2], extent[3])],
-        { padding: { top: padV, bottom: padV, left: padH, right: padH }, maxZoom: LEVEL_MAX_ZOOM[adminLevel], duration: MOVE_MS, linear: true },
-      );
+      fitToExtent(map, adminLevel, extent);
     });
     return () => { stale = true; };
   }, [ready, adminLevel, selectedCode]);
@@ -502,6 +535,7 @@ const MapView: React.FC<MapViewProps> = (props) => {
     if (!map || !ready || !isMapLevel(adminLevel)) { return; }
     const level = adminLevel;
     let stale = false;
+    let retry = 0;
 
     const paint = (colors: Map<string, string>, fallback: string) => {
       if (stale) { return; }
@@ -528,17 +562,20 @@ const MapView: React.FC<MapViewProps> = (props) => {
       paint(new Map([...matchingAreas].map(code => [code, hasData ? valueColor(code) : FILTER_MATCH])), FILTERED_OUT);
     } else if (mapColorFn) {
       // A category colour exists for any code, so the codes come from the extent table.
-      loadExtents(level).then(
+      // A failed load is tried again: without it the map would keep its old colours
+      // under the new legend.
+      const colourAll = (attempt: number) => loadExtents(level).then(
         table => paint(new Map(Object.keys(table).map(code => [code, mapColorFn(code)])), NO_DATA),
-        () => {},
+        () => { if (!stale && attempt < 5) { retry = window.setTimeout(() => colourAll(attempt + 1), 500 * 2 ** attempt); } },
       );
+      colourAll(0);
     } else if (choroplethData && colorScale) {
       paint(new Map(Object.keys(choroplethData).map(code => [code, valueColor(code)])), NO_DATA);
     } else {
       paint(new Map(), LAND);
     }
-    return () => { stale = true; };
-  }, [ready, adminLevel, choroplethData, colorScale, mapColorFn, matchingAreas]);
+    return () => { stale = true; window.clearTimeout(retry); };
+  }, [ready, repaint, adminLevel, choroplethData, colorScale, mapColorFn, matchingAreas]);
 
   // --- Fill opacity ------------------------------------------------------------
   useEffect(() => {
@@ -566,6 +603,18 @@ const MapView: React.FC<MapViewProps> = (props) => {
   return (
     <div className="relative w-full h-full" style={{ backgroundColor: SEA }}>
       <div ref={containerRef} className="w-full h-full" />
+
+      {unsupported && (
+        <div className="absolute inset-0 flex items-center justify-center p-6">
+          <div className="max-w-sm rounded-lg bg-white/90 px-5 py-4 text-center shadow-sm">
+            <p className="text-sm font-semibold text-slate-800">Kartan kan inte visas</p>
+            <p className="mt-1 text-sm text-slate-600">
+              Webbläsaren saknar stöd för WebGL 2, som kartan ritas med. Diagram, tabell och
+              profil fungerar som vanligt.
+            </p>
+          </div>
+        </div>
+      )}
 
       <Tooltip ref={tooltipRef} visible={hoveredFeature !== null}>
         {hoveredFeature && (
