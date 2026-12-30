@@ -1,15 +1,13 @@
 import { JsonStat2Response } from '@/util/scb';
-import { MetadataResponse, buildStrides, buildReverseIndex, parseScbValue } from '@/util/jsonstat';
+import { buildStrides, buildReverseIndex, parseScbValue } from '@/util/jsonstat';
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult } from '../types';
 import { getGeoLabels } from '../geoLabels';
+import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, getMunicipalityNames } from './areas';
 
 // ── TAB637 constants (Country → Region → Municipality) ────────────────────────
 
 const DATA_URL_637 =
   'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB637/data?outputFormat=json-stat2';
-
-const METADATA_URL_637 =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB637/metadata';
 
 const REGION_CODES = [
   '01', '03', '04', '05', '06', '07', '08', '09', '10',
@@ -20,9 +18,6 @@ const REGION_CODES = [
 
 const DATA_URL_6574 =
   'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6574/data?outputFormat=json-stat2';
-
-const METADATA_URL_6574 =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6574/metadata';
 
 // 5-year bands from TAB6574 and their midpoints for weighted mean calculation.
 // The open-ended 80+ band uses 85 as a reasonable midpoint.
@@ -46,59 +41,10 @@ const AGE_BANDS: { code: string; midpoint: number }[] = [
   { code: '80-',  midpoint: 85.0 },
 ];
 
-// ── Municipality code cache (TAB637) ─────────────────────────────────────────
-
-let municipalityCodeCache637: { codes: string[]; labels: Record<string, string> } | null = null;
-
-async function getMunicipalityCodes637(): Promise<{ codes: string[]; labels: Record<string, string> }> {
-  if (municipalityCodeCache637) {return municipalityCodeCache637;}
-
-  const res = await fetch(METADATA_URL_637);
-  if (!res.ok) {throw new Error(`TAB637 metadata fetch failed: ${res.status}`);}
-
-  const metadata: MetadataResponse = await res.json();
-  const regionCat = metadata.dimension['Region']?.category;
-  if (!regionCat) {throw new Error('TAB637: Region dimension not found');}
-
-  const labels: Record<string, string> = {};
-  for (const [code, label] of Object.entries(regionCat.label)) {
-    if (code.length === 4) {labels[code] = label;}
-  }
-
-  municipalityCodeCache637 = { codes: Object.keys(labels), labels };
-  return municipalityCodeCache637;
-}
-
-// ── RegSO / DeSO code cache (TAB6574) ────────────────────────────────────────
-
-let regsoDesoCache: { regsoCodes: string[]; desoCodes: string[] } | null = null;
-
-async function getRegsoDeso(): Promise<{ regsoCodes: string[]; desoCodes: string[] }> {
-  if (regsoDesoCache) {return regsoDesoCache;}
-
-  const res = await fetch(METADATA_URL_6574);
-  if (!res.ok) {throw new Error(`TAB6574 metadata fetch failed: ${res.status}`);}
-
-  const metadata: MetadataResponse = await res.json();
-  const regionCat = metadata.dimension['Region']?.category;
-  if (!regionCat) {throw new Error('TAB6574: Region dimension not found');}
-
-  const regsoCodes: string[] = [];
-  const desoCodes:  string[] = [];
-  for (const code of Object.keys(regionCat.index)) {
-    if (code.includes('_RegSO')) {regsoCodes.push(code);}
-    else if (code.includes('_DeSO')) {desoCodes.push(code);}
-  }
-
-  regsoDesoCache = { regsoCodes, desoCodes };
-  return regsoDesoCache;
-}
-
 // ── JSON-stat2 helpers ────────────────────────────────────────────────────────
 
 function aggregateByRegion(
   data: JsonStat2Response,
-  externalLabels?: Record<string, string>,
 ): { values: Record<string, number>; labels: Record<string, string> } {
   const dimIds = data.id;
   const sizes  = data.size;
@@ -119,8 +65,7 @@ function aggregateByRegion(
     if (code) {values[code] = (values[code] ?? 0) + num;}
   }
 
-  const responseLabels = { ...regionDim.category.label } as Record<string, string>;
-  const labels = externalLabels ? { ...externalLabels, ...responseLabels } : responseLabels;
+  const labels = { ...regionDim.category.label } as Record<string, string>;
   return { values, labels };
 }
 
@@ -158,13 +103,12 @@ async function fetchByCounty(year: number): Promise<ScalarDatasetResult> {
 }
 
 async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
-  const { codes, labels: metaLabels } = await getMunicipalityCodes637();
   const res = await fetch(DATA_URL_637, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       selection: [
-        { variableCode: 'Region',       valueCodes: codes },
+        { variableCode: 'Region',       valueCodes: ALL_MUNICIPALITIES },
         { variableCode: 'Kon',          valueCodes: ['1+2'] },
         { variableCode: 'ContentsCode', valueCodes: ['BE0101G9'] },
         { variableCode: 'Tid',          valueCodes: [String(year)] },
@@ -173,7 +117,7 @@ async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
   });
   if (!res.ok) {throw new Error(`TAB637 municipality fetch failed: ${res.status}`);}
   const data: JsonStat2Response = await res.json();
-  const { values, labels } = aggregateByRegion(data, metaLabels);
+  const { values, labels } = aggregateByRegion(data);
   return { kind: 'scalar', values, labels, label: 'Medelålder', unit: 'år' };
 }
 
@@ -248,22 +192,20 @@ async function fetchBySmallArea(codes: string[]): Promise<ScalarDatasetResult> {
 }
 
 async function fetchByRegso(): Promise<ScalarDatasetResult> {
-  const [{ regsoCodes }, { labels: parentLabels }, geoLabels] = await Promise.all([
-    getRegsoDeso(),
-    getMunicipalityCodes637(),
+  const [result, parentLabels, geoLabels] = await Promise.all([
+    fetchBySmallArea(ALL_REGSO),
+    getMunicipalityNames(),
     getGeoLabels('regso'),
   ]);
-  const result = await fetchBySmallArea(regsoCodes);
   return { ...result, labels: { ...result.labels, ...geoLabels }, parentLabels };
 }
 
 async function fetchByDeso(): Promise<ScalarDatasetResult> {
-  const [{ desoCodes }, { labels: parentLabels }, geoLabels] = await Promise.all([
-    getRegsoDeso(),
-    getMunicipalityCodes637(),
+  const [result, parentLabels, geoLabels] = await Promise.all([
+    fetchBySmallArea(ALL_DESO),
+    getMunicipalityNames(),
     getGeoLabels('deso'),
   ]);
-  const result = await fetchBySmallArea(desoCodes);
   return { ...result, labels: { ...result.labels, ...geoLabels }, parentLabels };
 }
 

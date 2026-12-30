@@ -1,7 +1,8 @@
 import { JsonStat2Response } from '@/util/scb';
-import { MetadataResponse, buildReverseIndex, buildStrides, parseScbValue, postScbQuery } from '@/util/jsonstat';
+import { buildReverseIndex, buildStrides, parseScbValue, postScbQuery } from '@/util/jsonstat';
 import { AdminLevel, DatasetDescriptor, DatasetResult, ScalarDatasetResult, ViewType } from '../types';
 import { stripCodePrefix } from '@/utils/labelFormatting';
+import { ALL_MUNICIPALITIES, getMunicipalityNames } from './areas';
 
 // ── Elbalans — electricity production (TAB3451) minus electricity consumption
 //    (TAB3654, Bränsle='16') per region ───────────────────────────────────────
@@ -11,9 +12,6 @@ const PRODUCTION_URL =
 
 const CONSUMPTION_URL =
   'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB3654/data?outputFormat=json-stat2';
-
-const PRODUCTION_METADATA_URL =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB3451/metadata';
 
 const REGION_CODES = [
   '01', '03', '04', '05', '06', '07', '08', '09', '10',
@@ -27,33 +25,6 @@ const CONSUMER_CODES = ['911', '921', '931', '941', '951', '98', '97', '964'];
 const FIRST_YEAR = 2009;
 const LAST_YEAR  = 2024;
 const AVAILABLE_YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
-
-// ── Municipality code cache ──────────────────────────────────────────────────
-
-let municipalityCodeCache: { codes: string[]; labels: Record<string, string> } | null = null;
-
-async function getMunicipalityCodes(): Promise<{ codes: string[]; labels: Record<string, string> }> {
-  if (municipalityCodeCache) { return municipalityCodeCache; }
-
-  const res = await fetch(PRODUCTION_METADATA_URL);
-  if (!res.ok) { throw new Error(`TAB3451 metadata fetch failed: ${res.status}`); }
-
-  const metadata: MetadataResponse = await res.json();
-  const regionCat = metadata.dimension['Region']?.category;
-  if (!regionCat) { throw new Error('TAB3451: Region dimension not found'); }
-
-  const labels: Record<string, string> = {};
-  for (const [code, label] of Object.entries(regionCat.label)) {
-    if (code.length === 4) {
-      labels[code] = stripCodePrefix(label);
-    }
-  }
-
-  municipalityCodeCache = { codes: Object.keys(labels), labels };
-  return municipalityCodeCache;
-}
-
-void getMunicipalityCodes();
 
 // ── Shared: extract per-region MWh totals with Totalt-fallback ───────────────
 // Uses the SCB "Totalt" row when available; falls back to summing individual
@@ -183,8 +154,8 @@ async function fetchAbsolut(level: AdminLevel, year: number): Promise<DatasetRes
     case 'Region':
       return fetchBalance(REGION_CODES, year, 'absolute');
     case 'Municipality': {
-      const { codes, labels } = await getMunicipalityCodes();
-      return fetchBalance(codes, year, 'absolute', labels);
+      const labels = await getMunicipalityNames();
+      return fetchBalance(ALL_MUNICIPALITIES, year, 'absolute', labels);
     }
     default:
       throw new Error(`Elbalans: unsupported level "${level}"`);
@@ -196,8 +167,8 @@ async function fetchKvot(level: AdminLevel, year: number): Promise<DatasetResult
     case 'Region':
       return fetchBalance(REGION_CODES, year, 'ratio');
     case 'Municipality': {
-      const { codes, labels } = await getMunicipalityCodes();
-      return fetchBalance(codes, year, 'ratio', labels);
+      const labels = await getMunicipalityNames();
+      return fetchBalance(ALL_MUNICIPALITIES, year, 'ratio', labels);
     }
     default:
       throw new Error(`Elbalans: unsupported level "${level}"`);

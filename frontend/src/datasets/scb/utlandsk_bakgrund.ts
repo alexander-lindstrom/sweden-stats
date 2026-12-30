@@ -1,7 +1,8 @@
 import { JsonStat2Response } from '@/util/scb';
-import { MetadataResponse, buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
+import { buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult } from '../types';
 import { getGeoLabels } from '../geoLabels';
+import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, COUNTY_CODES, getMunicipalityNames } from './areas';
 import { stripCodePrefix } from '@/utils/labelFormatting';
 
 // ── TAB6571 constants ─────────────────────────────────────────────────────────
@@ -13,52 +14,6 @@ import { stripCodePrefix } from '@/utils/labelFormatting';
 
 const DATA_URL =
   'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6571/data?outputFormat=json-stat2';
-
-const METADATA_URL =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6571/metadata';
-
-// ── Code cache ────────────────────────────────────────────────────────────────
-
-interface CodeCache {
-  countyCodes:        string[];
-  municipalityCodes:  string[];
-  regsoCodes:         string[];
-  desoCodes:          string[];
-  municipalityLabels: Record<string, string>;
-}
-
-let codeCache: CodeCache | null = null;
-
-async function getCodesByLevel(): Promise<CodeCache> {
-  if (codeCache) { return codeCache; }
-
-  const res = await fetch(METADATA_URL);
-  if (!res.ok) { throw new Error(`TAB6571 metadata fetch failed: ${res.status}`); }
-
-  const metadata: MetadataResponse = await res.json();
-  const regionCat = metadata.dimension['Region']?.category;
-  if (!regionCat) { throw new Error('TAB6571: Region dimension not found'); }
-
-  const countyCodes:        string[] = [];
-  const municipalityCodes:  string[] = [];
-  const regsoCodes:         string[] = [];
-  const desoCodes:          string[] = [];
-  const municipalityLabels: Record<string, string> = {};
-
-  for (const code of Object.keys(regionCat.index)) {
-    if (code === '00') { continue; }
-    if      (code.includes('_RegSO')) { regsoCodes.push(code); }
-    else if (code.includes('_DeSO'))  { desoCodes.push(code); }
-    else if (code.length === 4) {
-      municipalityCodes.push(code);
-      municipalityLabels[code] = stripCodePrefix(regionCat.label[code] ?? code);
-    }
-    else if (code.length === 2) { countyCodes.push(code); }
-  }
-
-  codeCache = { countyCodes, municipalityCodes, regsoCodes, desoCodes, municipalityLabels };
-  return codeCache;
-}
 
 // ── JSON-stat2 parsing ────────────────────────────────────────────────────────
 
@@ -146,31 +101,25 @@ async function postQuery(codes: string[], year: number): Promise<JsonStat2Respon
 
 // ── Fetch functions ───────────────────────────────────────────────────────────
 
-const EMPTY_SCALAR: ScalarDatasetResult = { kind: 'scalar', values: {}, labels: {}, label: 'Utländsk bakgrund', unit: '%' };
-
 async function fetchByRegion(year: number): Promise<ScalarDatasetResult> {
-  const { countyCodes } = await getCodesByLevel();
-  if (countyCodes.length === 0) { return EMPTY_SCALAR; }
-  const data = await postQuery(countyCodes, year);
+  const data = await postQuery(COUNTY_CODES, year);
   const { values, labels } = computeForeignPct(data);
   return { kind: 'scalar', values, labels, label: 'Utländsk bakgrund', unit: '%' };
 }
 
 async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
-  const { municipalityCodes } = await getCodesByLevel();
-  if (municipalityCodes.length === 0) { return EMPTY_SCALAR; }
-  const data = await postQuery(municipalityCodes, year);
+  const data = await postQuery(ALL_MUNICIPALITIES, year);
   const { values, labels } = computeForeignPct(data);
   return { kind: 'scalar', values, labels, label: 'Utländsk bakgrund', unit: '%' };
 }
 
 async function fetchByRegso(year: number): Promise<ScalarDatasetResult> {
-  const [{ regsoCodes, municipalityLabels }, geoLabels] = await Promise.all([
-    getCodesByLevel(),
+  // Boundary-locked: RegSO boundaries stable only at 2024 under _RegSO2025 codes.
+  const [data, municipalityLabels, geoLabels] = await Promise.all([
+    postQuery(ALL_REGSO, Math.min(year, 2024)),
+    getMunicipalityNames(),
     getGeoLabels('regso'),
   ]);
-  // Boundary-locked: RegSO boundaries stable only at 2024 under _RegSO2025 codes.
-  const data = await postQuery(regsoCodes, Math.min(year, 2024));
   const { values, labels } = stripSuffixes(computeForeignPct(data));
   return {
     kind: 'scalar', values,
@@ -181,12 +130,12 @@ async function fetchByRegso(year: number): Promise<ScalarDatasetResult> {
 }
 
 async function fetchByDeso(year: number): Promise<ScalarDatasetResult> {
-  const [{ desoCodes, municipalityLabels }, geoLabels] = await Promise.all([
-    getCodesByLevel(),
+  // Boundary-locked: DeSO boundaries stable only at 2024 under _DeSO2025 codes.
+  const [data, municipalityLabels, geoLabels] = await Promise.all([
+    postQuery(ALL_DESO, Math.min(year, 2024)),
+    getMunicipalityNames(),
     getGeoLabels('deso'),
   ]);
-  // Boundary-locked: DeSO boundaries stable only at 2024 under _DeSO2025 codes.
-  const data = await postQuery(desoCodes, Math.min(year, 2024));
   const { values, labels } = stripSuffixes(computeForeignPct(data));
   return {
     kind: 'scalar', values,

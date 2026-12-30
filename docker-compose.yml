@@ -10,9 +10,13 @@ services:
       edge:
         aliases:
           - sweden-stats-web
+    volumes:
+      # Boundary tiles, in data/tiles. The directory above them is mounted because a
+      # new geodata release replaces data/tiles, and a mount of that directory itself
+      # would keep showing the old one.
+      - ./data:/var/www/data:ro
     depends_on:
       - backend
-      - geoserver
     restart: unless-stopped
 
   backend:
@@ -25,30 +29,7 @@ services:
       - DATA_DIR=/app/data
     restart: unless-stopped
 
-  geoserver:
-    # kartoza/geoserver with the catalog in geoserver/data_dir (README: Deployment)
-    build:
-      context: .
-      dockerfile: Dockerfile.geoserver
-    environment:
-      # The image defaults to a 2-4 GB heap; GeoServer uses about 150 MB of it, and
-      # 0.9 GB in all.
-      - INITIAL_MEMORY=256M
-      - MAXIMUM_MEMORY=1G
-    volumes:
-      - geoserver_data:/opt/geoserver/data_dir
-      - ./data/geopackage:/opt/geopackage:ro
-    env_file:
-      - .env.production
-      # GEODATA_VERSION: a new version recreates the container, and its start clears
-      # the tiles cut from the old GeoPackages (geoserver/apply-config.sh).
-      - data/geodata.lock
-    restart: unless-stopped
-
 networks:
   # Created by the server repo's compose; start that first.
   edge:
     external: true
-
-volumes:
-  geoserver_data:

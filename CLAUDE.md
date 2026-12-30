@@ -8,7 +8,7 @@ A sleek, interactive data explorer for Sweden. Users browse official public data
 
 The core UX goal is frictionless navigation: switch datasets, switch boundary levels, see the data update — without losing your place or fighting the interface. Design should be clean and purposeful, letting the data speak rather than the chrome. The map is the primary shell; admin boundaries are the lens through which datasets are explored.
 
-The project is currently in a learning/exploratory phase (OpenLayers, GeoServer, React patterns). New work should push toward this vision.
+The project is currently in a learning/exploratory phase (OpenLayers, React patterns). New work should push toward this vision.
 
 ## Project Overview
 
@@ -35,12 +35,12 @@ Requires Python with `fastapi`, `uvicorn`, `httpx` installed.
 ```bash
 python parse_esv_utgifter.py   # Parse ESV expenses CSV → expenses_by_year.json
 python parse_esv_inkomster.py  # Parse ESV revenue CSV
-python build_geodata.py        # Build the boundary GeoPackages GeoServer serves (README: Geodata)
+python build_geodata.py        # Build the boundaries and their vector tiles into data/tiles/ (README: Geodata)
 ```
 Output JSON files are copied to `data/economy/` for the backend to serve.
 
 ### Map Tiles
-Vector tile layers (Region, Municipality, RegSO, DeSO) are served by a local GeoServer instance at `http://localhost:8080`. GeoServer's catalog (workspace, stores, layers, tile settings) is versioned in `geoserver/data_dir/` and applied at every start (README: Deployment).
+Vector tile layers (Region, Municipality, RegSO, DeSO) are static files in `data/tiles/`, cut ahead of time by `processing/build_geodata.py` and published as a `geodata-<version>` release; `scripts/restore_geodata.sh` fetches the version pinned in `data/geodata.lock`. The Vite dev server serves them at `/tiles/<version>/…`, Caddy does in production. There is no map server (README: Geodata).
 
 ## Architecture
 
@@ -49,7 +49,6 @@ Vector tile layers (Region, Municipality, RegSO, DeSO) are served by a local Geo
 |---|---|
 | Frontend (Vite) | 5173 |
 | Backend (FastAPI) | 3001 |
-| GeoServer (vector tiles) | 8080 |
 
 ### Frontend Structure
 
@@ -57,7 +56,7 @@ Vector tile layers (Region, Municipality, RegSO, DeSO) are served by a local Geo
 - `/` → redirects to `/map`
 - `/map` → `MapPage` — the whole app: sidebar, map / chart / table / profile views, selection panel. State is mirrored to the URL (`hooks/useUrlState.ts`).
 
-**Data layer** (`frontend/src/datasets/`): one descriptor per dataset (`registry.ts` lists them, `types.ts` defines `DatasetDescriptor`). A descriptor declares supported levels, views and chart types and fetches its own data — SCB v2beta and Kolada directly from the browser, ESV via the FastAPI backend. Results are cached in memory and IndexedDB (`datasets/cache.ts`). There is no Redux or RTK Query; `util/scb.ts` and `util/jsonstat.ts` hold the SCB JSON-stat2 types and helpers.
+**Data layer** (`frontend/src/datasets/`): one descriptor per dataset (`registry.ts` lists them, `types.ts` defines `DatasetDescriptor`). A descriptor declares supported levels, views and chart types and fetches its own data — SCB v2beta and Kolada directly from the browser, ESV via the FastAPI backend. Results are cached in memory and IndexedDB (`datasets/cache.ts`); only the dataset on screen is fetched at once, the rest are warmed one at a time when the browser is idle (`warmInBackground`) or when the pointer rests on a dataset in the sidebar (`prefetch`). SCB area selections use wildcards from `datasets/scb/areas.ts`, never a table's metadata document. There is no Redux or RTK Query; `util/scb.ts` and `util/jsonstat.ts` hold the SCB JSON-stat2 types and helpers.
 
 Path alias `@/` resolves to `frontend/src/`.
 
@@ -65,7 +64,7 @@ Path alias `@/` resolves to `frontend/src/`.
 
 **Charts** (`frontend/src/components/visualizations/`): D3 charts — ranked bar, histogram, diverging, box plot, scatter, multi-line time series, sunburst + bar (state expenses), share bar, donut, population pyramid. Shared colour tokens in `chartTokens.ts`, frame helper in `chartFrame.ts`.
 
-**Map** (`frontend/src/components/map/`): OpenLayers map with switchable base layers (Esri tiles) and Swedish administrative boundary overlays as MVT vector tiles from GeoServer. Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO. `MapView` renders the map, `MapSidebar` the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel.
+**Map** (`frontend/src/components/map/`): OpenLayers map with switchable base layers (Esri tiles) and Swedish administrative boundary overlays as static MVT vector tiles (`VectorTiles.ts`). Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO. `MapView` renders the map, `MapSidebar` the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`).
 
 **KPI**: `datasets/scb/kpi.ts` fetches CPI (KPICOI80MN) from SCB v2beta and renders it through the multi-line chart.
 

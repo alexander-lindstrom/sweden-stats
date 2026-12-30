@@ -36,12 +36,31 @@ const noDataFillStyle = new Style({
   fill: new Fill({ color: 'rgba(200, 193, 182, 0.9)' }),
 });
 
-export function createVectorTileSource(urlTemplate: string): VectorTileSource {
+// Static tiles, cut by processing/tiles.py and served as plain files. The version in
+// the path is the geodata release (data/geodata.lock), so a tile can be cached for good.
+// maxZoom is the deepest zoom the build cuts for the level (LEVELS in tiles.py); the
+// map overzooms those tiles further in.
+const TILE_ROOT = `/tiles/${__GEODATA_VERSION__}`;
+
+const TILE_SETS: Record<MapLevel, { name: string; maxZoom: number }> = {
+  Region:       { name: 'lan',      maxZoom: 9 },
+  Municipality: { name: 'kommuner', maxZoom: 10 },
+  RegSO:        { name: 'regso',    maxZoom: 11 },
+  DeSO:         { name: 'deso',     maxZoom: 11 },
+};
+
+export function createVectorTileSource(level: MapLevel): VectorTileSource {
+  const { name, maxZoom } = TILE_SETS[level];
   return new VectorTileSource({
     format: new MVT(),
-    url: urlTemplate,
-    maxZoom: 14,
+    url: `${TILE_ROOT}/${name}/{z}/{x}/{y}.pbf`,
+    maxZoom,
   });
+}
+
+/** URL of the table of every area's extent at a level, in the map's projection. */
+export function extentTableUrl(level: MapLevel): string {
+  return `${TILE_ROOT}/bbox/${TILE_SETS[level].name}.json`;
 }
 
 export function createVectorTileLayer(
@@ -63,19 +82,6 @@ export function createBoundaryLayer(source: VectorTileSource): VectorTileLayer {
     extent: SWEDEN_EXTENT,
     declutter: true,
     style: boundaryOnlyStyle,
-  });
-}
-
-export function createChoroplethLayer(
-  source: VectorTileSource,
-  styleFunction: (feature: FeatureLike) => Style,
-): VectorTileLayer {
-  return new VectorTileLayer({
-    source,
-    extent: SWEDEN_EXTENT,
-    declutter: true,
-    visible: true,
-    style: styleFunction,
   });
 }
 
@@ -228,35 +234,6 @@ export type MapLevel = Exclude<AdminLevel, 'Country'>;
 export function isMapLevel(level: AdminLevel): level is MapLevel {
   return level !== 'Country';
 }
-
-export const adminVectorTileLayers: Record<MapLevel, { id: string; url: string }> = {
-  Region: {
-    id: "region_mvt",
-    url: "/geoserver/gwc/service/wmts?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&LAYER=sweden:lan&STYLE=&TILEMATRIXSET=EPSG:900913&FORMAT=application/vnd.mapbox-vector-tile&TILEMATRIX=EPSG:900913:{z}&TILECOL={x}&TILEROW={y}"
-  },
-  Municipality: {
-    id: "municipality_mvt",
-    url: "/geoserver/gwc/service/wmts?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&LAYER=sweden:kommuner&STYLE=&TILEMATRIXSET=EPSG:900913&FORMAT=application/vnd.mapbox-vector-tile&TILEMATRIX=EPSG:900913:{z}&TILECOL={x}&TILEROW={y}"
-  },
-
-  RegSO: {
-    id: "regso_mvt",
-    url: "/geoserver/gwc/service/wmts?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&LAYER=sweden:regso&STYLE=&TILEMATRIXSET=EPSG:900913&FORMAT=application/vnd.mapbox-vector-tile&TILEMATRIX=EPSG:900913:{z}&TILECOL={x}&TILEROW={y}"
-  },
-
-  DeSO: {
-    id: "deso_mvt",
-    url: "/geoserver/gwc/service/wmts?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&LAYER=sweden:deso&STYLE=&TILEMATRIXSET=EPSG:900913&FORMAT=application/vnd.mapbox-vector-tile&TILEMATRIX=EPSG:900913:{z}&TILECOL={x}&TILEROW={y}"
-  }
-};
-
-// WFS layer names per admin level — used to fetch full feature geometry for true centroid.
-export const adminWfsLayers: Record<MapLevel, string> = {
-  Region:       'sweden:lan',
-  Municipality: 'sweden:kommuner',
-  RegSO:        'sweden:regso',
-  DeSO:         'sweden:deso',
-};
 
 // Administrative hierarchy for sub-boundary rendering.
 // Conceptual nesting is Region → Municipality → RegSO → DeSO, but the

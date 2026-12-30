@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type 
 import type { AdminLevel, SelectedFeature } from '@/datasets/types';
 import type { DrillStackEntry } from '@/hooks/useMapKeyboardNavigation';
 import { COUNTY_NAMES } from '@/datasets/adminLevels';
-import { getMunicipalityLabels, ensureMunicipalityLabels } from '@/datasets/scb/population';
+import { getMunicipalityNames } from '@/datasets/scb/areas';
 
 export interface NavigationState {
   selectedLevel: AdminLevel;
@@ -55,7 +55,7 @@ export function useNavigationState(
   const [drillStack,        setDrillStack]        = useState<DrillStackEntry[]>([]);
   const [selectedLan,       setSelectedLan]       = useState<string | null>(null);
   const [selectedMuni,      setSelectedMuni]      = useState<string | null>(null);
-  const [munLabels,         setMunLabels]         = useState<Record<string, string> | null>(() => getMunicipalityLabels());
+  const [munLabels,         setMunLabels]         = useState<Record<string, string> | null>(null);
 
   const pendingSelectionRef  = useRef<SelectedFeature | null>(null);
   const userDismissedPanel   = useRef(false);
@@ -68,7 +68,7 @@ export function useNavigationState(
   // Async-load municipality labels if not available from cache.
   useEffect(() => {
     if (munLabels) { return; }
-    ensureMunicipalityLabels().then(setMunLabels).catch(() => {});
+    getMunicipalityNames().then(setMunLabels).catch(() => {});
   }, [munLabels]);
 
   // Notify the page when the selected feature changes (for panel open/close).

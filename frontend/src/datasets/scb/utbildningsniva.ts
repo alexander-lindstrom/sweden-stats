@@ -1,7 +1,10 @@
 import { JsonStat2Response } from '@/util/scb';
-import { MetadataResponse, buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
+import { buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult } from '../types';
 import { getGeoLabels } from '../geoLabels';
+import {
+  ALL_DESO, ALL_DESO_2018, ALL_MUNICIPALITIES, ALL_REGSO, ALL_REGSO_2020, COUNTY_CODES, getMunicipalityNames,
+} from './areas';
 import { stripCodePrefix } from '@/utils/labelFormatting';
 
 // "% with post-secondary education" = SUN2000 levels 5 + 6.
@@ -13,71 +16,8 @@ const POST_SECONDARY = new Set(['5', '6']);
 // TAB6534: 2024 only, RegSO/DeSO codes carry _RegSO2025 / _DeSO2025 suffix.
 
 const TAB5956_DATA = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5956/data?outputFormat=json-stat2';
-const TAB5956_META = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5956/metadata';
 
 const TAB6534_DATA = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6534/data?outputFormat=json-stat2';
-const TAB6534_META = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6534/metadata';
-
-// ── Code caches ───────────────────────────────────────────────────────────────
-
-interface CodeCache {
-  countyCodes:        string[];
-  municipalityCodes:  string[];
-  regsoCodes:         string[];
-  desoCodes:          string[];
-  municipalityLabels: Record<string, string>;
-}
-
-let cache5956: CodeCache | null = null;
-let cache6534: Pick<CodeCache, 'regsoCodes' | 'desoCodes'> | null = null;
-
-async function getCodes5956(): Promise<CodeCache> {
-  if (cache5956) { return cache5956; }
-
-  const res = await fetch(TAB5956_META);
-  if (!res.ok) { throw new Error(`TAB5956 metadata fetch failed: ${res.status}`); }
-  const meta: MetadataResponse = await res.json();
-  const cat = meta.dimension['Region']?.category;
-  if (!cat) { throw new Error('TAB5956: Region dimension not found'); }
-
-  const countyCodes:        string[] = [];
-  const municipalityCodes:  string[] = [];
-  const regsoCodes:         string[] = [];
-  const desoCodes:          string[] = [];
-  const municipalityLabels: Record<string, string> = {};
-
-  for (const code of Object.keys(cat.index)) {
-    if (code === '00') { continue; }
-    if      (/^\d{2}$/.test(code))    { countyCodes.push(code); }
-    else if (/^\d{4}$/.test(code))    { municipalityCodes.push(code); municipalityLabels[code] = stripCodePrefix(cat.label[code] ?? code); }
-    else if (/^\d{4}R\d+$/.test(code)){ regsoCodes.push(code); }
-    else if (/^\d{4}A\d+$/.test(code)){ desoCodes.push(code); }
-  }
-
-  cache5956 = { countyCodes, municipalityCodes, regsoCodes, desoCodes, municipalityLabels };
-  return cache5956;
-}
-
-async function getCodes6534(): Promise<Pick<CodeCache, 'regsoCodes' | 'desoCodes'>> {
-  if (cache6534) { return cache6534; }
-
-  const res = await fetch(TAB6534_META);
-  if (!res.ok) { throw new Error(`TAB6534 metadata fetch failed: ${res.status}`); }
-  const meta: MetadataResponse = await res.json();
-  const cat = meta.dimension['Region']?.category;
-  if (!cat) { throw new Error('TAB6534: Region dimension not found'); }
-
-  const regsoCodes: string[] = [];
-  const desoCodes:  string[] = [];
-
-  for (const code of Object.keys(cat.index)) {
-    if      (code.includes('_RegSO')) { regsoCodes.push(code); }
-    else if (code.includes('_DeSO'))  { desoCodes.push(code); }
-  }
-
-  cache6534 = { regsoCodes, desoCodes };
-  return cache6534;
-}
 
 // ── Data fetch ────────────────────────────────────────────────────────────────
 
@@ -163,65 +103,26 @@ function stripSuffixes(raw: { values: Record<string, number>; labels: Record<str
 
 // ── Fetch functions ───────────────────────────────────────────────────────────
 
-async function fetchByRegion(year: number): Promise<ScalarDatasetResult> {
-  const { countyCodes } = await getCodes5956();
+async function fetchByRegionOrMunicipality(areas: string[], year: number): Promise<ScalarDatasetResult> {
   const { url, contents } = tableForYear(year);
-  const data = await postQuery(url, countyCodes, contents, year);
+  const data = await postQuery(url, areas, contents, year);
   const { values, labels } = computePct(data);
   return { kind: 'scalar', values, labels, label: 'Eftergymnasial utbildning', unit: '%' };
 }
 
-async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
-  const { municipalityCodes, municipalityLabels } = await getCodes5956();
+async function fetchBySmallArea(level: 'regso' | 'deso', year: number): Promise<ScalarDatasetResult> {
+  // 2024 is in the 2025 areas, with suffixed codes; earlier years are in the areas
+  // of their time, with bare codes.
   const { url, contents } = tableForYear(year);
-  const data = await postQuery(url, municipalityCodes, contents, year);
-  const { values, labels } = computePct(data);
-  return { kind: 'scalar', values, labels: { ...municipalityLabels, ...labels }, label: 'Eftergymnasial utbildning', unit: '%' };
-}
-
-async function fetchByRegso(year: number): Promise<ScalarDatasetResult> {
-  const [{ municipalityLabels }, geoLabels] = await Promise.all([
-    getCodes5956(),
-    getGeoLabels('regso'),
+  const areas = year === 2024
+    ? (level === 'regso' ? ALL_REGSO : ALL_DESO)
+    : (level === 'regso' ? ALL_REGSO_2020 : ALL_DESO_2018);
+  const [data, municipalityLabels, geoLabels] = await Promise.all([
+    postQuery(url, areas, contents, year),
+    getMunicipalityNames(),
+    getGeoLabels(level),
   ]);
-
-  let result: { values: Record<string, number>; labels: Record<string, string> };
-  if (year === 2024) {
-    const { regsoCodes } = await getCodes6534();
-    const data = await postQuery(TAB6534_DATA, regsoCodes, '000007Z6', 2024);
-    result = stripSuffixes(computePct(data));
-  } else {
-    const { regsoCodes } = await getCodes5956();
-    const data = await postQuery(TAB5956_DATA, regsoCodes, '000005MO', year);
-    result = computePct(data);
-  }
-
-  return {
-    kind: 'scalar',
-    values: result.values,
-    labels: { ...result.labels, ...geoLabels },
-    label: 'Eftergymnasial utbildning', unit: '%',
-    parentLabels: municipalityLabels,
-  };
-}
-
-async function fetchByDeso(year: number): Promise<ScalarDatasetResult> {
-  const [{ municipalityLabels }, geoLabels] = await Promise.all([
-    getCodes5956(),
-    getGeoLabels('deso'),
-  ]);
-
-  let result: { values: Record<string, number>; labels: Record<string, string> };
-  if (year === 2024) {
-    const { desoCodes } = await getCodes6534();
-    const data = await postQuery(TAB6534_DATA, desoCodes, '000007Z6', 2024);
-    result = stripSuffixes(computePct(data));
-  } else {
-    const { desoCodes } = await getCodes5956();
-    const data = await postQuery(TAB5956_DATA, desoCodes, '000005MO', year);
-    result = computePct(data);
-  }
-
+  const result = stripSuffixes(computePct(data));
   return {
     kind: 'scalar',
     values: result.values,
@@ -235,10 +136,10 @@ async function fetchByDeso(year: number): Promise<ScalarDatasetResult> {
 
 async function fetchUtbildningsniva(level: AdminLevel, year: number): Promise<ScalarDatasetResult> {
   switch (level) {
-    case 'Region':       return fetchByRegion(year);
-    case 'Municipality': return fetchByMunicipality(year);
-    case 'RegSO':        return fetchByRegso(year);
-    case 'DeSO':         return fetchByDeso(year);
+    case 'Region':       return fetchByRegionOrMunicipality(COUNTY_CODES, year);
+    case 'Municipality': return fetchByRegionOrMunicipality(ALL_MUNICIPALITIES, year);
+    case 'RegSO':        return fetchBySmallArea('regso', year);
+    case 'DeSO':         return fetchBySmallArea('deso', year);
     default: throw new Error(`Utbildningsnivå: unsupported level "${level}"`);
   }
 }

@@ -1,8 +1,9 @@
 import { JsonStat2Response } from '@/util/scb';
-import { MetadataResponse, buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
+import { buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult, GeoHierarchyNode } from '../types';
 import { stripLanSuffix, stripOuterParens, stripCodePrefix } from '@/utils/labelFormatting';
 import { getGeoLabels } from '../geoLabels';
+import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, getMunicipalityNames, scbAreaCode } from './areas';
 
 // ── TAB5444 constants (Country → Region, Region → Municipality) ──────────────
 
@@ -14,16 +15,10 @@ const REGION_CODES = [
 const DATA_URL_5444 =
   'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5444/data?outputFormat=json-stat2';
 
-const METADATA_URL_5444 =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5444/metadata';
-
 // ── TAB6574 constants (Municipality → RegSO, RegSO/DeSO → DeSO) ─────────────
 
 const DATA_URL_6574 =
   'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6574/data?outputFormat=json-stat2';
-
-const METADATA_URL_6574 =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6574/metadata';
 
 // ── Shared types ─────────────────────────────────────────────────────────────
 
@@ -32,76 +27,6 @@ export interface PyramidRow {
   ageLabel: string;  // display: '0–4', '5–9', ..., '80+'
   men:   number;     // absolute count
   women: number;
-}
-
-// ── Municipality code cache ───────────────────────────────────────────────────
-
-// Cached after the first fetch — municipality codes are stable across the session.
-let municipalityCodeCache: { codes: string[]; labels: Record<string, string> } | null = null;
-
-async function getMunicipalityCodes(): Promise<{ codes: string[]; labels: Record<string, string> }> {
-  if (municipalityCodeCache) {
-    return municipalityCodeCache;
-  }
-
-  const res = await fetch(METADATA_URL_5444);
-  if (!res.ok) {
-    throw new Error(`SCB metadata fetch failed: ${res.status} ${res.statusText}`);
-  }
-
-  const metadata: MetadataResponse = await res.json();
-  const regionCat = metadata.dimension['Region']?.category;
-  if (!regionCat) {
-    throw new Error('SCB metadata: Region dimension not found');
-  }
-
-  // Municipality codes are 4 digits; county codes are 2 digits; "00" is Riket.
-  const labels: Record<string, string> = {};
-  for (const [code, label] of Object.entries(regionCat.label)) {
-    if (code.length === 4) {
-      labels[code] = stripCodePrefix(label);
-    }
-  }
-
-  municipalityCodeCache = { codes: Object.keys(labels), labels };
-  return municipalityCodeCache;
-}
-
-// ── RegSO / DeSO code cache ──────────────────────────────────────────────────
-
-// SCB codes carry a vintage suffix (_RegSO2025, _DeSO2025) but GeoServer
-// feature properties use bare codes (e.g. 0114R001, 0114A0010).
-// We cache the full (suffixed) SCB codes for querying and strip them for lookup.
-let regsoDesoCache: { regsoCodes: string[]; desoCodes: string[] } | null = null;
-
-async function getRegsoDeso(): Promise<{ regsoCodes: string[]; desoCodes: string[] }> {
-  if (regsoDesoCache) {
-    return regsoDesoCache;
-  }
-
-  const res = await fetch(METADATA_URL_6574);
-  if (!res.ok) {
-    throw new Error(`SCB TAB6574 metadata fetch failed: ${res.status} ${res.statusText}`);
-  }
-
-  const metadata: MetadataResponse = await res.json();
-  const regionCat = metadata.dimension['Region']?.category;
-  if (!regionCat) {
-    throw new Error('SCB TAB6574: Region dimension not found');
-  }
-
-  const regsoCodes: string[] = [];
-  const desoCodes:  string[] = [];
-  for (const code of Object.keys(regionCat.index)) {
-    if (code.includes('_RegSO')) {
-      regsoCodes.push(code);
-    } else if (code.includes('_DeSO')) {
-      desoCodes.push(code);
-    }
-  }
-
-  regsoDesoCache = { regsoCodes, desoCodes };
-  return regsoDesoCache;
 }
 
 // ── JSON-stat2 aggregation ───────────────────────────────────────────────────
@@ -113,14 +38,9 @@ interface AggregatedData {
 
 /**
  * Aggregate JSON-stat2 values by the "Region" dimension, summing all other
- * dimensions (age, sex, …).  Labels come from the response category metadata
- * and are merged with any externally supplied labels (used for municipalities
- * where labels are fetched separately from the metadata endpoint).
+ * dimensions (age, sex, …).  Labels are the response's own.
  */
-function aggregateByRegion(
-  data: JsonStat2Response,
-  externalLabels?: Record<string, string>,
-): AggregatedData {
+function aggregateByRegion(data: JsonStat2Response): AggregatedData {
   const dimIds = data.id;
   const sizes  = data.size;
   const strides = buildStrides(sizes);
@@ -144,11 +64,10 @@ function aggregateByRegion(
     }
   }
 
-  const responseLabels: Record<string, string> = {};
+  const labels: Record<string, string> = {};
   for (const [code, label] of Object.entries(regionDim.category.label as Record<string, string>)) {
-    responseLabels[code] = stripCodePrefix(label);
+    labels[code] = stripCodePrefix(label);
   }
-  const labels = externalLabels ? { ...externalLabels, ...responseLabels } : responseLabels;
 
   return { values, labels };
 }
@@ -246,17 +165,6 @@ const pyramidInflight = new Map<string, Promise<PyramidRow[]>>();
  * in a single SCB API call.  Results are session-cached (module-level Map) and
  * in-flight requests are de-duplicated.
  */
-/** Returns the cached municipality code→label map, or null if not yet fetched. */
-export function getMunicipalityLabels(): Record<string, string> | null {
-  return municipalityCodeCache?.labels ?? null;
-}
-
-/** Ensures the municipality label cache is populated and returns the labels. */
-export async function ensureMunicipalityLabels(): Promise<Record<string, string>> {
-  const { labels } = await getMunicipalityCodes();
-  return labels;
-}
-
 export async function fetchPopulationMultiYear(
   level: 'Country' | 'Region' | 'Municipality',
   years: number[],
@@ -274,9 +182,8 @@ export async function fetchPopulationMultiYear(
     let data: JsonStat2Response;
 
     if (level === 'Municipality') {
-      const { codes } = await getMunicipalityCodes();
       data = await postDataQuery5444([
-        { variableCode: 'Region',       valueCodes: codes },
+        { variableCode: 'Region',       valueCodes: ALL_MUNICIPALITIES },
         { variableCode: 'Kon',          valueCodes: ['1', '2'] },
         { variableCode: 'ContentsCode', valueCodes: ['000003O5'] },
         { variableCode: 'Tid',          valueCodes: tidCodes },
@@ -302,7 +209,7 @@ export async function fetchPopulationMultiYear(
 
 /**
  * Strip the SCB vintage suffix (_RegSO2025, _DeSO2025, …) from region codes
- * so they match the bare codes stored in GeoServer feature properties.
+ * so they match the bare codes the map tiles carry.
  */
 function stripSuffixes(raw: AggregatedData): AggregatedData {
   const values: Record<string, number> = {};
@@ -383,16 +290,12 @@ async function fetchPyramidFromTab6574(
   areaCode: string,
   year: number,
 ): Promise<PyramidRow[]> {
-  const { regsoCodes, desoCodes } = await getRegsoDeso();
-  const allCodes = level === 'RegSO' ? regsoCodes : desoCodes;
-  const fullCode = allCodes.find(c => c.startsWith(areaCode)) ?? areaCode;
-
   const res = await fetch(DATA_URL_6574, {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       selection: [
-        { variableCode: 'Region',       valueCodes: [fullCode] },
+        { variableCode: 'Region',       valueCodes: [scbAreaCode(level, areaCode)] },
         { variableCode: 'Alder',        valueCodes: PYRAMID_AGE_CODES },
         { variableCode: 'Kon',          valueCodes: ['1', '2'] },
         { variableCode: 'ContentsCode', valueCodes: ['000007Y7'] },
@@ -487,35 +390,32 @@ async function fetchByCounty(year: number): Promise<ScalarDatasetResult> {
 }
 
 async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
-  const { codes, labels: metaLabels } = await getMunicipalityCodes();
   const data = await postDataQuery5444([
-    { variableCode: 'Region',       valueCodes: codes },
+    { variableCode: 'Region',       valueCodes: ALL_MUNICIPALITIES },
     { variableCode: 'Kon',          valueCodes: ['1', '2'] },
     { variableCode: 'ContentsCode', valueCodes: ['000003O5'] },
     { variableCode: 'Tid',          valueCodes: [`${year}M12`] },
   ]);
-  const { values, labels } = aggregateByRegion(data, metaLabels);
+  const { values, labels } = aggregateByRegion(data);
   return { kind: 'scalar', values, labels, label: 'Folkmängd', unit: 'personer' };
 }
 
 async function fetchByRegso(): Promise<ScalarDatasetResult> {
-  const [{ regsoCodes }, { labels: parentLabels }, geoLabels] = await Promise.all([
-    getRegsoDeso(),
-    getMunicipalityCodes(),
+  const [data, parentLabels, geoLabels] = await Promise.all([
+    postDataQuery6574(ALL_REGSO),
+    getMunicipalityNames(),
     getGeoLabels('regso'),
   ]);
-  const data = await postDataQuery6574(regsoCodes);
   const { values, labels } = stripSuffixes(aggregateByRegion(data));
   return { kind: 'scalar', values, labels: { ...labels, ...geoLabels }, label: 'Folkmängd', unit: 'personer', parentLabels };
 }
 
 async function fetchByDeso(): Promise<ScalarDatasetResult> {
-  const [{ desoCodes }, { labels: parentLabels }, geoLabels] = await Promise.all([
-    getRegsoDeso(),
-    getMunicipalityCodes(),
+  const [data, parentLabels, geoLabels] = await Promise.all([
+    postDataQuery6574(ALL_DESO),
+    getMunicipalityNames(),
     getGeoLabels('deso'),
   ]);
-  const data = await postDataQuery6574(desoCodes);
   const { values, labels } = stripSuffixes(aggregateByRegion(data));
   return { kind: 'scalar', values, labels: { ...labels, ...geoLabels }, label: 'Folkmängd', unit: 'personer', parentLabels };
 }

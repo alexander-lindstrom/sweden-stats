@@ -1,7 +1,8 @@
 import { JsonStat2Response } from '@/util/scb';
-import { MetadataResponse, buildReverseIndex, buildStrides, parseScbValue, postScbQuery } from '@/util/jsonstat';
+import { buildReverseIndex, buildStrides, parseScbValue, postScbQuery } from '@/util/jsonstat';
 import { AdminLevel, DatasetDescriptor, DatasetResult, DonutDatasetResult, ScalarDatasetResult, TimeSeriesNode } from '../types';
 import { stripCodePrefix } from '@/utils/labelFormatting';
+import { ALL_MUNICIPALITIES, getMunicipalityNames } from './areas';
 
 // ── TAB3451 ──────────────────────────────────────────────────────────────────
 // "Elproduktion och bränsleanvändning (MWh), efter län och kommun,
@@ -10,9 +11,6 @@ import { stripCodePrefix } from '@/utils/labelFormatting';
 
 const DATA_URL =
   'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB3451/data?outputFormat=json-stat2';
-
-const METADATA_URL =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB3451/metadata';
 
 const REGION_CODES = [
   '01', '03', '04', '05', '06', '07', '08', '09', '10',
@@ -40,33 +38,6 @@ const PRODUCTION_COLORS: Record<string, string> = {
 const FIRST_YEAR = 2009;
 const LAST_YEAR  = 2024;
 const AVAILABLE_YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
-
-// ── Municipality code cache ──────────────────────────────────────────────────
-
-let municipalityCodeCache: { codes: string[]; labels: Record<string, string> } | null = null;
-
-async function getMunicipalityCodes(): Promise<{ codes: string[]; labels: Record<string, string> }> {
-  if (municipalityCodeCache) { return municipalityCodeCache; }
-
-  const res = await fetch(METADATA_URL);
-  if (!res.ok) { throw new Error(`TAB3451 metadata fetch failed: ${res.status}`); }
-
-  const metadata: MetadataResponse = await res.json();
-  const regionCat = metadata.dimension['Region']?.category;
-  if (!regionCat) { throw new Error('TAB3451: Region dimension not found'); }
-
-  const labels: Record<string, string> = {};
-  for (const [code, label] of Object.entries(regionCat.label)) {
-    if (code.length === 4) {
-      labels[code] = stripCodePrefix(label);
-    }
-  }
-
-  municipalityCodeCache = { codes: Object.keys(labels), labels };
-  return municipalityCodeCache;
-}
-
-void getMunicipalityCodes();
 
 // ── Shared scalar aggregation ─────────────────────────────────────────────────
 // Uses the SCB "Totalt" row when available; falls back to summing individual
@@ -159,8 +130,8 @@ async function fetchByRegion(year: number): Promise<ScalarDatasetResult> {
 }
 
 async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
-  const { codes, labels } = await getMunicipalityCodes();
-  return fetchScalar(codes, year, labels);
+  const labels = await getMunicipalityNames();
+  return fetchScalar(ALL_MUNICIPALITIES, year, labels);
 }
 
 // ── Fetch: Country donut (breakdown by production type) ──────────────────────

@@ -132,6 +132,8 @@ export interface DatasetDescriptor {
   colorScaleType?:  'diverging';
   divergingCenter?: number;
   availableYears: number[];
+  /** Years offered at a level, where they are fewer than availableYears. */
+  yearsByLevel?: Partial<Record<AdminLevel, number[]>>;
   supportedLevels: AdminLevel[];
   supportedViews: ViewType[];
   supportedViewsByLevel?: Partial<Record<AdminLevel, ViewType[]>>;

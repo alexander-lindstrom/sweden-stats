@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AdminLevel, DatasetDescriptor } from '@/datasets/types';
 import { DATASETS, getDatasetsForLevel } from '@/datasets/registry';
 
+/** The years a dataset offers at a level. */
+export function yearsAt(descriptor: DatasetDescriptor, level?: AdminLevel): number[] {
+  return (level && descriptor.yearsByLevel?.[level]) ?? descriptor.availableYears;
+}
+
 export interface DatasetState {
   selectedDatasetId: string | null;
   setSelectedDatasetId: (id: string | null) => void;
@@ -25,6 +30,7 @@ export interface DatasetState {
  * @param initialValues Optional initial state (e.g. parsed from URL search params).
  * @param allDatasets   Complete merged dataset list (static registry + any extras).
  *                      Defaults to the static DATASETS registry when omitted.
+ * @param level         Current admin level; a dataset may offer fewer years at some levels.
  */
 export function useDatasetState(
   initialValues?: {
@@ -33,6 +39,7 @@ export function useDatasetState(
     activeParty?:       string | null;
   },
   allDatasets?: DatasetDescriptor[],
+  level?: AdminLevel,
 ): DatasetState {
   const initYear = initialValues?.selectedYear ?? 2024;
 
@@ -50,15 +57,17 @@ export function useDatasetState(
     [datasets, selectedDatasetId],
   );
 
-  // When dataset or year changes: clamp year to available years, clear party on non-election.
+  // When dataset, level or year changes: clamp year to the years on offer, clear party on non-election.
   useEffect(() => {
     if (!selectedDatasetId) { return; }
     const descriptor = datasets.find(d => d.id === selectedDatasetId);
     if (!descriptor) { return; }
 
-    if (descriptor.availableYears.length > 0 && !descriptor.availableYears.includes(selectedYear)) {
-      const nearest = descriptor.availableYears.reduce((prev, curr) =>
-        Math.abs(curr - selectedYear) < Math.abs(prev - selectedYear) ? curr : prev,
+    const years = yearsAt(descriptor, level);
+    if (years.length > 0 && !years.includes(selectedYear)) {
+      // The nearest year, and the later one when two are equally near.
+      const nearest = years.reduce((prev, curr) =>
+        Math.abs(curr - selectedYear) <= Math.abs(prev - selectedYear) ? curr : prev,
       );
       setSelectedYear(nearest);
       setDisplayYear(nearest);
@@ -67,7 +76,7 @@ export function useDatasetState(
     if (descriptor.group !== 'val') {
       setActiveParty(null);
     }
-  }, [datasets, selectedDatasetId, selectedYear]);
+  }, [datasets, selectedDatasetId, selectedYear, level]);
 
   const handleYearChange = (y: number) => {
     setDisplayYear(y);

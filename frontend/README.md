@@ -8,10 +8,9 @@ npm run build     # type-check + production build
 npm run lint
 ```
 
-Expects the FastAPI backend on port 3001 and a GeoServer on port 8080. To run
-against the production services instead, create a local Vite config that
-proxies `/api` and `/geoserver` to `https://datamedmera.se` and start with
-`npx vite --config <that-config>`.
+Expects the FastAPI backend on port 3001 and the boundary tiles in `../data/tiles/`
+(`scripts/restore_geodata.sh` fetches them); the dev and preview servers serve the
+tiles themselves, as `vite.config.ts` shows.
 
 Where things live is documented in the repository `CLAUDE.md` (Frontend
 Structure). Every on-screen number goes through `src/utils/format.ts`.

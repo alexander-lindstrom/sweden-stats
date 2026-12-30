@@ -159,16 +159,19 @@ function buildElectionResult(
 
 const BACKEND = '';
 
+/** Elections projected from polling districts onto DeSO and RegSO (processing/process_election_geodata.py). */
+const PROJECTED_YEARS = [2022, 2026];
+
 async function fetchDesoRegsoLevel(
   electionId:   string,
   level:        'DeSO' | 'RegSO',
   year:         number,
 ): Promise<ElectionDatasetResult> {
-  // Only 2022 data exists; snap to nearest supported year (2022) when more are added.
-  const supportedYear = 2022;
-  void year; // year parameter reserved for future multi-year support
+  if (!PROJECTED_YEARS.includes(year)) {
+    throw new Error(`Election "${electionId}": no ${level} results for ${year}`);
+  }
   const levelParam = level === 'DeSO' ? 'deso' : 'regso';
-  const url = `${BACKEND}/api/election-geodata/${electionId}/${supportedYear}/${levelParam}`;
+  const url = `${BACKEND}/api/election-geodata/${electionId}/${year}/${levelParam}`;
   const res = await fetch(url);
   if (!res.ok) { throw new Error(`Election geodata ${url}: ${res.status} ${res.statusText}`); }
   const raw = await res.json() as Omit<ElectionDatasetResult, 'kind'>;
@@ -382,6 +385,7 @@ function makeElectionDescriptor(opts: {
     source:          'SCB',
     timeSeriesUnit:  '%',
     availableYears: [...ELECTION_YEARS],
+    yearsByLevel:   { DeSO: PROJECTED_YEARS, RegSO: PROJECTED_YEARS },
     supportedLevels: ['Country', 'Region', 'Municipality', 'DeSO', 'RegSO'],
     supportedViews:  ['map', 'chart', 'table'],
     supportedViewsByLevel: {
