@@ -55,13 +55,18 @@ export interface Theme {
   text: { fine: number; tick: number; label: number };
 
   chart: {
+    /**
+     * The ground the charts are drawn on (the stage and the cards, `bg-neutral-50`).
+     * A ring round a dot or a halo behind a label is this colour, not the page's.
+     */
+    surface: string;
     gridLine: string;       // grid lines and row separators
     border: string;         // frame borders and the shelf line
-    barStroke: string;      // bar outlines
     tickText: string;       // axis tick labels
     axisLabel: string;      // axis titles
     labelText: string;      // row and item labels
     onFill: string;         // text set on a coloured mark
+    onFillDark: string;     // the same on a mark too light for it (a yellow, a pale tint)
     selected: string;       // the selected area
     comparison: string;     // the compared area
     divergingLow: string;   // below the average

@@ -3,7 +3,7 @@ import type { AdminLevel, DatasetResult } from '@/datasets/types';
 import type { ColorLegendSpec } from '@/hooks/useDatasetFetch';
 import { PARTY_CODES, PARTY_COLORS, PARTY_LABELS } from '@/datasets/parties';
 import { SectionLabel } from '@/components/ui/SectionLabel';
-import { formatCompact, formatNumber } from '@/utils/format';
+import { axisFormat, formatNumber } from '@/utils/format';
 import { loadExtents } from './featureExtents';
 import { isMapLevel } from './mapLevels';
 import { NO_DATA } from './mapColors';
@@ -20,8 +20,7 @@ const BAR_WIDTH       = 14;
 const GRADIENT_HEIGHT = 96;
 const STOPS           = 12;
 
-/** Legend numbers: compact for large counts, decimals kept for small values. */
-const fmt = (n: number) => (Math.abs(n) >= 10_000 ? formatCompact(n) : formatNumber(n));
+type Format = (value: number) => string;
 
 /** What the colours show, then what qualifies it (unit, year), each part once. */
 function LegendTitle({ label, detail }: { label: string; detail: (string | number | undefined)[] }) {
@@ -71,7 +70,7 @@ function NoDataRow({ count, size = BAR_WIDTH }: { count: number; size?: number }
  * The classes as one stepped bar, highest on top, with each boundary labelled once
  * where two classes meet and the data's extremes at the ends.
  */
-function ClassedLegend({ breaks, colors, extent }: { breaks: number[]; colors: string[]; extent: [number, number] }) {
+function ClassedLegend({ breaks, colors, extent, fmt }: { breaks: number[]; colors: string[]; extent: [number, number]; fmt: Format }) {
   const k = colors.length;
   // Top to bottom: the maximum, the class boundaries from the highest down, the minimum.
   const ticks = [extent[1], ...breaks.slice().reverse(), extent[0]];
@@ -89,7 +88,7 @@ function ClassedLegend({ breaks, colors, extent }: { breaks: number[]; colors: s
           return (
             <span
               key={i}
-              className={`absolute left-0 text-2xs leading-none tabular-nums whitespace-nowrap ${end ? 'text-neutral-400' : 'text-neutral-700'}`}
+              className={`absolute left-0 text-2xs leading-none tabular-nums whitespace-nowrap ${end ? 'text-neutral-500' : 'text-neutral-700'}`}
               style={{ top: i * STEP_HEIGHT, transform: 'translateY(-50%)' }}
             >
               {fmt(value)}
@@ -101,11 +100,20 @@ function ClassedLegend({ breaks, colors, extent }: { breaks: number[]; colors: s
   );
 }
 
-/** Continuous bar for diverging and per-party scales. The centre label sits at the centre value. */
-function GradientLegend({ domain, center, scale }: {
+const TICK       = 4;    // the centre's mark, out from the bar
+const LABEL_ROOM = 12;   // between the centre's label and the nearer end's
+
+/**
+ * Continuous bar for diverging and per-party scales, with both ends and the centre
+ * labelled. A tick marks where on the bar the centre is; its label keeps clear of an
+ * end label it would run into, and the tick then leans to it, so a scale with its
+ * centre near one end still shows that end's value.
+ */
+function GradientLegend({ domain, center, scale, fmt }: {
   domain: [number, number];
   center?: number;
   scale:  (value: number) => string;
+  fmt:    Format;
 }) {
   const [minVal, maxVal] = domain;
   const stops = Array.from({ length: STOPS }, (_, i) => {
@@ -114,18 +122,16 @@ function GradientLegend({ domain, center, scale }: {
     return { offset: `${t * 100}%`, color: scale(value) };
   });
 
-  const span      = maxVal - minVal || 1;
-  const midVal    = center ?? (minVal + maxVal) / 2;
-  const midPct    = (1 - (midVal - minVal) / span) * 100;
-  // The centre is the reference reader of a diverging scale, so it always
-  // shows; an end label that would collide with it is dropped instead.
-  const showMax   = midPct > 14;
-  const showMin   = midPct < 86;
+  const span   = maxVal - minVal || 1;
+  const midVal = center ?? (minVal + maxVal) / 2;
+  const midY   = Math.max(0, Math.min(1, 1 - (midVal - minVal) / span)) * GRADIENT_HEIGHT;
+  const labelY = Math.max(LABEL_ROOM, Math.min(GRADIENT_HEIGHT - LABEL_ROOM, midY));
   const gradientId = 'legend-gradient';
+  const end = 'absolute left-0 text-2xs leading-none text-neutral-500 tabular-nums whitespace-nowrap';
 
   return (
-    <div className="flex items-stretch gap-2 my-1.5">
-      <svg width={BAR_WIDTH} height={GRADIENT_HEIGHT} className="flex-shrink-0">
+    <div className="flex items-stretch gap-1 my-1.5">
+      <svg width={BAR_WIDTH + TICK} height={GRADIENT_HEIGHT} className="flex-shrink-0 overflow-visible">
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             {stops.map((s) => (
@@ -134,24 +140,18 @@ function GradientLegend({ domain, center, scale }: {
           </linearGradient>
         </defs>
         <rect x={0} y={0} width={BAR_WIDTH} height={GRADIENT_HEIGHT} fill={`url(#${gradientId})`} rx={2} />
+        {/* From the centre's place on the bar to its label, which may have moved. */}
+        <line x1={BAR_WIDTH} x2={BAR_WIDTH + TICK} y1={midY} y2={labelY} stroke="currentColor" strokeWidth={1} className="text-neutral-500" />
       </svg>
       <div className="relative" style={{ height: GRADIENT_HEIGHT, minWidth: '2.5rem' }}>
-        {showMax && (
-          <span className="absolute top-0 left-0 -translate-y-1/2 text-2xs leading-none text-neutral-700 tabular-nums whitespace-nowrap">
-            {fmt(maxVal)}
-          </span>
-        )}
+        <span className={`${end} top-0 -translate-y-1/2`}>{fmt(maxVal)}</span>
         <span
-          className={`absolute left-0 -translate-y-1/2 text-2xs leading-none tabular-nums whitespace-nowrap ${center !== undefined ? 'font-medium text-neutral-700' : 'text-neutral-500'}`}
-          style={{ top: `${midPct}%` }}
+          className="absolute left-0 -translate-y-1/2 text-2xs leading-none font-medium text-neutral-700 tabular-nums whitespace-nowrap"
+          style={{ top: labelY }}
         >
           {fmt(midVal)}
         </span>
-        {showMin && (
-          <span className="absolute bottom-0 left-0 translate-y-1/2 text-2xs leading-none text-neutral-700 tabular-nums whitespace-nowrap">
-            {fmt(minVal)}
-          </span>
-        )}
+        <span className={`${end} bottom-0 translate-y-1/2`}>{fmt(minVal)}</span>
       </div>
     </div>
   );
@@ -162,7 +162,9 @@ function WinnerLegend({ winnerByGeo }: { winnerByGeo: Record<string, string> }) 
   const rows = useMemo(() => {
     const won = new Map<string, number>();
     for (const party of Object.values(winnerByGeo)) { won.set(party, (won.get(party) ?? 0) + 1); }
-    return PARTY_CODES.filter(p => won.has(p)).map(p => ({ party: p, areas: won.get(p)! }));
+    // Most areas first; the parties' own order settles a tie.
+    return PARTY_CODES.filter(p => won.has(p)).map(p => ({ party: p, areas: won.get(p)! }))
+      .sort((a, b) => b.areas - a.areas);
   }, [winnerByGeo]);
   return (
     <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1">
@@ -199,7 +201,7 @@ export const MapLegend: React.FC<MapLegendProps> = ({ data, legend, level, year 
   // ── Election, largest party: one swatch a party ────────────────────────────
   if (data.kind === 'election') {
     return (
-      <div className="flex flex-col gap-2 w-max">
+      <div className={`flex flex-col gap-2 w-max`}>
         <LegendTitle label={data.label} detail={['Största parti, antal områden', year]} />
         <WinnerLegend winnerByGeo={data.winnerByGeo} />
         <NoDataRow count={missing} size={10} />
@@ -209,13 +211,17 @@ export const MapLegend: React.FC<MapLegendProps> = ({ data, legend, level, year 
 
   if (!legend) { return <EmptyLegend />; }
 
+  // One notation for every number of the legend, from the largest of them.
+  const ends = legend.kind === 'gradient' ? legend.domain : extent ?? [0, 0];
+  const { unit, tick } = axisFormat(Math.max(Math.abs(ends[0]), Math.abs(ends[1])), data.unit);
+
   return (
-    <div className="flex flex-col gap-2.5 w-max max-w-[13rem]">
-      <LegendTitle label={data.label} detail={[data.unit, year]} />
+    <div className={`flex flex-col gap-2.5 w-max max-w-[13rem]`}>
+      <LegendTitle label={data.label} detail={[unit, year]} />
       {legend.kind === 'classes' && extent
-        ? <ClassedLegend breaks={legend.breaks} colors={legend.colors} extent={extent} />
+        ? <ClassedLegend breaks={legend.breaks} colors={legend.colors} extent={extent} fmt={tick} />
         : legend.kind === 'gradient'
-          ? <GradientLegend domain={legend.domain} center={legend.center} scale={legend.scale} />
+          ? <GradientLegend domain={legend.domain} center={legend.center} scale={legend.scale} fmt={tick} />
           : null}
       <NoDataRow count={missing} />
     </div>

@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ScalarDatasetResult } from '@/datasets/types';
 import { stripLanSuffix } from '@/utils/labelFormatting';
-import { useTableSort, tableRowClass, TH } from '@/hooks/useTableSort';
+import { useTableSort, tableRowClass, keepShiftClickFromSelecting, TH } from '@/hooks/useTableSort';
 import { SortIndicator } from '@/components/ui/SortIndicator';
-import { formatNumber } from '@/utils/format';
+import { autoDecimals, formatNumber } from '@/utils/format';
 
 interface DatasetTableProps {
   data: ScalarDatasetResult;
@@ -47,7 +47,9 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
 
   const summary = useMemo(() => {
     const vals = rows.map(r => r.value).filter(Number.isFinite).sort((a, b) => a - b);
-    return { count: vals.length, median: median(vals) };
+    // One number of decimals for the column, so its figures align on the decimal sign.
+    const decimals = vals.reduce((d, v) => Math.max(d, autoDecimals(v)), 0);
+    return { count: vals.length, median: median(vals), decimals };
   }, [rows]);
 
   const sorted = useMemo(() => [...rows].sort((a, b) => {
@@ -92,7 +94,8 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
 
   return (
     <div ref={parentRef} className="w-full h-full overflow-auto">
-      <table className="w-full text-sm border-collapse">
+      {/* No wider than a name and its value can be read across. */}
+      <table className="w-full max-w-3xl text-sm border-collapse">
         <thead className="sticky top-0 bg-background z-10">
           <tr className="border-b border-neutral-200">
             <th className="w-12 text-right pr-4 py-2 font-medium text-neutral-500 text-xs uppercase tracking-wide" title="Placering efter värde">
@@ -123,6 +126,7 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
             return (
               <tr
                 key={row.code}
+                onMouseDown={keepShiftClickFromSelecting}
                 onClick={(e) => {
                   if (e.shiftKey) {
                     onComparisonSelect?.(isComparison ? null : { code: row.code, label: row.name });
@@ -140,7 +144,7 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
                 <td className="py-2 text-neutral-800">{row.name}</td>
                 {hasParent && <td className="py-2 text-neutral-500">{row.parent}</td>}
                 <td className="text-right pr-4 py-2 text-neutral-700 tabular-nums">
-                  {formatNumber(row.value)}
+                  {Number.isFinite(row.value) ? formatNumber(row.value, summary.decimals, true) : '—'}
                 </td>
               </tr>
             );

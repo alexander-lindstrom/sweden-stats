@@ -25,7 +25,7 @@ const FEATURE_PARENT_PROP: Partial<Record<AdminLevel, string>> = {
   DeSO:  'regsokod',
 };
 
-const LEGEND_BOX = 'absolute bottom-4 right-4 z-10 bg-background/90 backdrop-blur-sm rounded-lg shadow-sm border border-neutral-200/60 p-2.5 pointer-events-none';
+const LEGEND_BOX = 'absolute bottom-4 right-4 z-10 bg-background rounded-lg shadow-sm border border-neutral-200/60 p-2.5 pointer-events-none';
 
 interface Props {
   data:                 PageData;

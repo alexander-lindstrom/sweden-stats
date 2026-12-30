@@ -122,7 +122,7 @@ export const energikonsumtion: DatasetDescriptor = {
     Country: ['chart'],
   },
   chartTypes: {
-    Country:      ['donut', 'multiline'],
+    Country:      ['donut'],
     Region:       ['bar', 'diverging', 'histogram', 'scatter'],
     Municipality: ['diverging', 'histogram', 'scatter', 'boxplot'],
   },

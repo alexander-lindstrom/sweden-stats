@@ -50,13 +50,14 @@ export const night: Theme = {
   text: { fine: 10, tick: 11, label: 12 },
 
   chart: {
+    surface:       gray[50],
     gridLine:      gray[200],
     border:        gray[300],
-    barStroke:     BACKGROUND,
     tickText:      gray[500],
     axisLabel:     gray[500],
     labelText:     gray[700],
     onFill:        '#ffffff',
+    onFillDark:    '#18181b',
     selected:      gray[950],
     comparison:    orange[500],
     divergingLow:  '#338ced',

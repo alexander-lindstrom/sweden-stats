@@ -124,9 +124,9 @@ export interface DatasetDescriptor {
   source: string;
   /** Where the figures come from at a level, where that is not `source`. */
   sourceByLevel?: Partial<Record<AdminLevel, string>>;
-  /** Unit label shown on time series charts (e.g. 'poäng', '%'). */
+  /** The unit of a time series, beside the chart's title and in its tooltip (e.g. 'poäng', '%'). */
   timeSeriesUnit?: string;
-  /** Y-axis label for time series charts. Defaults to descriptor label when absent. */
+  /** The title of the time series chart. Defaults to the descriptor's label. */
   timeSeriesLabel?: string;
   /** Color overrides for time series lines (id → hex color). */
   lineColors?: Record<string, string>;

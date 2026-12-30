@@ -41,7 +41,8 @@ export const kpi: DatasetDescriptor = {
   label:           'KPI',
   category:        'ekonomi' as const,
   source:          'SCB',
-  timeSeriesLabel: 'KPI, index 2020 = 100',
+  timeSeriesLabel: 'KPI per varu- och tjänstegrupp',
+  timeSeriesUnit:  'index 2020 = 100',
   availableYears:  [],         // no year slider — always fetches full time series
   supportedLevels: ['Country'],
   supportedViews:  ['chart'],

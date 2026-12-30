@@ -1,200 +1,204 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import * as d3 from 'd3';
 import { CategoricalShareResult } from '@/datasets/types';
 import { useChartBase } from '@/hooks/useChartBase';
 import { CT } from './chartTokens';
-import { formatNumber } from '@/utils/format';
+import { drawChartFrame, drawRowBands, drawRowHits } from './chartFrame';
+import { STACKED_ROW, barY, drawRowLabel, labelColumn, rowMark, textWidth } from './listChart';
+import { ChartHeader } from './ChartHeader';
+import { ChartTooltip } from './ChartTooltip';
+import { formatPercent } from '@/utils/format';
 import { TEXT, theme } from '@/theme';
+import { contrast } from '@/theme/contrast';
+
+type Row = CategoricalShareResult['rows'][number];
 
 interface Props {
   data:          CategoricalShareResult;
   selectedCode?: string | null;
+  comparedCode?: string | null;
   onSelect?:     (row: { code: string; label: string } | null) => void;
+  /** Shift-click, where the rows can be compared. */
+  onCompare?:    (row: { code: string; label: string } | null) => void;
   /**
    * 'last-desc' (default): sort rows by last category share descending.
    * 'none': use row order as supplied — caller is responsible for sorting.
    */
   sort?: 'last-desc' | 'none';
+  /** A few words after the unit on how to read the list, such as the order of its rows. */
+  note?: string;
 }
 
-const MARGIN  = { top: 8, right: 16, bottom: 44, left: 210 };
-const BAR_H   = 24;
-const BAR_GAP = 5;
+const TOP       = 4;    // above the first row
+const HALF_ROOM = 14;   // the 50 % line's label, above the first row
+const BOTTOM    = 4;
+const GAP       = 1;    // between two segments: the ground shows through
+const TEXT_PAD  = 4;    // on each side of a share written in its segment
+
+/** The colour of text on `fill`: the light one where it can be read, else the dark. */
+const inkOn = (fill: string): string => contrast(CT.onFill, fill) >= 3 ? CT.onFill : CT.onFillDark;
 
 interface TooltipState {
   x: number;
   y: number;
-  rowCode: string;
+  rowCode:  string;
+  /** The category whose segment is under the pointer, if one is. */
+  category: string | null;
 }
 
 /**
  * Stacked 100% horizontal bar chart with generic categories.
- * One row per item (e.g. field of study). Category legend at the bottom.
+ * One row per item (e.g. field of study), the categories' legend in the header.
  * Hovering shows a breakdown tooltip; clicking selects a row when onSelect is provided.
  */
 export const ShareBarChart: React.FC<Props> = ({
   data,
   selectedCode = null,
+  comparedCode = null,
   onSelect,
+  onCompare,
   sort = 'last-desc',
+  note,
 }) => {
   const { containerRef, svgRef, dimensions: dims } = useChartBase();
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
+  const { categories } = data;
+  const sorted = useMemo(() => {
+    if (sort !== 'last-desc') { return data.rows; }
+    const last = data.categories[data.categories.length - 1];
+    return [...data.rows].sort((a, b) => (b.shares[last.code] ?? 0) - (a.shares[last.code] ?? 0));
+  }, [data.rows, data.categories, sort]);
+
+  // Two categories split each row in two: where the halves would meet is marked.
+  const showHalf  = categories.length === 2;
+  const top       = TOP + (showHalf ? HALF_ROOM : 0);
+  const svgHeight = sorted.length * STACKED_ROW.height + top + BOTTOM;
+
   useEffect(() => {
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
-    if (!dims || data.rows.length === 0) { return; }
+    if (!dims || sorted.length === 0) { return; }
 
-    const { categories } = data;
+    const column = labelColumn(sorted.map(r => r.label), dims.width);
+    const innerW = Math.floor(dims.width - column);
+    const innerH = sorted.length * STACKED_ROW.height;
+    if (innerW <= 0) { return; }
 
-    const sorted = sort === 'last-desc'
-      ? [...data.rows].sort((a, b) => {
-          const lastCat = categories[categories.length - 1];
-          return (b.shares[lastCat.code] ?? 0) - (a.shares[lastCat.code] ?? 0);
-        })
-      : data.rows;
+    svg.attr('width', dims.width).attr('height', svgHeight).attr('font-family', theme.fontFamily);
+    const g = svg.append('g').attr('transform', `translate(${column},${top})`);
 
-    const leftMargin  = dims.width < 480 ? 110 : MARGIN.left;
-    const innerW      = dims.width - leftMargin - MARGIN.right;
-    const innerH      = sorted.length * (BAR_H + BAR_GAP);
-    const itemW       = dims.width < 480 ? 55 : 90;
-    const itemsPerRow = Math.max(1, Math.floor(innerW / itemW));
-    const legendRows  = Math.ceil(categories.length / itemsPerRow);
-    const ROW_H       = 16;
-    const totalH      = innerH + MARGIN.top + 14 + legendRows * ROW_H + 14;
+    const marks    = sorted.map(r => rowMark(r.code, selectedCode, comparedCode));
+    const rowBox   = { count: sorted.length, rowHeight: STACKED_ROW.height, x: -column, width: dims.width };
+    const setHover = drawRowBands(g, rowBox, i => marks[i]);
 
-    svg.attr('width', dims.width).attr('height', totalH);
-    const g = svg.append('g').attr('transform', `translate(${leftMargin},${MARGIN.top})`);
+    // The shelf the names end at, in the pixel column left of the bars.
+    drawChartFrame(g.append('g').attr('transform', 'translate(-0.5,0)'), innerW, innerH, { top: false, bottom: false });
+
+    // Where each row's segments lie, for finding the one under the pointer.
+    const segments: Array<Array<{ code: string; x0: number; x1: number }>> = [];
+    const bars = g.append('g').attr('pointer-events', 'none');
 
     sorted.forEach((row, i) => {
-      const y          = i * (BAR_H + BAR_GAP);
-      const isSelected = selectedCode === row.code;
+      const y       = barY(i, STACKED_ROW);
+      const visible = categories.filter(cat => (row.shares[cat.code] ?? 0) > 0);
+      const placed: typeof segments[number] = [];
+      let offset = 0;
 
-      // Determine visible (non-zero) categories for this row.
-      const visibleCats = categories.filter(cat => (row.shares[cat.code] ?? 0) > 0);
-      let xOffset = 0;
+      visible.forEach((cat, k) => {
+        const share = row.shares[cat.code] ?? 0;
+        const x0    = Math.round(offset);
+        offset     += (share / 100) * innerW;
+        // The last segment ends at the edge whatever the shares add up to; every
+        // other one ends a pixel short of the next, and that pixel is the gap.
+        const x1 = k === visible.length - 1 ? innerW : Math.round(offset) - GAP;
+        placed.push({ code: cat.code, x0, x1: Math.max(x0, x1) });
+        const w = x1 - x0;
+        if (w <= 0) { return; }
 
-      visibleCats.forEach((cat, catIdx) => {
-        const share       = row.shares[cat.code] ?? 0;
-        const isLast      = catIdx === visibleCats.length - 1;
-        // Fill the last segment to the edge to avoid floating-point trailing gaps.
-        const theoreticalW = (share / 100) * innerW;
-        const w            = isLast ? Math.max(0, innerW - xOffset) : theoreticalW;
+        bars.append('rect')
+          .attr('x', x0).attr('y', y)
+          .attr('width', w).attr('height', STACKED_ROW.bar)
+          .attr('fill', cat.color);
 
-        g.append('rect')
-          .attr('x', xOffset).attr('y', y)
-          .attr('width', w).attr('height', BAR_H)
-          .attr('fill', cat.color)
-          .attr('opacity', isSelected ? 1 : 0.85);
-
-        // % label inside segment if wide enough.
-        if (w > 36) {
-          g.append('text')
-            .attr('x', xOffset + w / 2).attr('y', y + BAR_H / 2)
+        // The share, where the segment has room for it.
+        const text = formatPercent(share, 0);
+        if (textWidth(text, TEXT.tick) + 2 * TEXT_PAD <= w) {
+          bars.append('text')
+            .attr('x', x0 + w / 2).attr('y', y + STACKED_ROW.bar / 2)
             .attr('dy', '0.35em').attr('text-anchor', 'middle')
-            .attr('font-size', TEXT.tick).attr('fill', CT.onFill).attr('fill-opacity', 0.92)
-            .attr('pointer-events', 'none')
-            .text(`${share.toFixed(0)}%`);
+            .attr('font-size', TEXT.tick).attr('fill', inkOn(cat.color))
+            .style('font-variant-numeric', 'tabular-nums')
+            .text(text);
         }
-
-        xOffset += theoreticalW;
       });
+      segments.push(placed);
 
-      // Bar outline (thicker blue when selected).
-      g.append('rect')
-        .attr('x', 0).attr('y', y)
-        .attr('width', innerW).attr('height', BAR_H)
-        .attr('fill', 'none')
-        .attr('stroke', isSelected ? CT.selected : CT.barStroke)
-        .attr('stroke-width', isSelected ? 1.5 : 0.5)
+      drawRowLabel(g, { y: i * STACKED_ROW.height + STACKED_ROW.height / 2, text: row.label, column, mark: marks[i] });
+    });
+
+    if (showHalf) {
+      const half = Math.round(innerW / 2) + 0.5;
+      g.append('line')
+        .attr('x1', half).attr('x2', half)
+        .attr('y1', 0).attr('y2', innerH)
+        .attr('stroke', CT.surface).attr('stroke-width', 1)
         .attr('pointer-events', 'none');
-
-      // Transparent hit target.
-      g.append('rect')
-        .attr('x', 0).attr('y', y)
-        .attr('width', innerW).attr('height', BAR_H)
-        .attr('fill', 'transparent')
-        .attr('cursor', onSelect ? 'pointer' : 'default')
-        .on('click', () => {
-          if (!onSelect) { return; }
-          onSelect(isSelected ? null : { code: row.code, label: row.label });
-        })
-        .on('mousemove', (event: MouseEvent) => {
-          const container = containerRef.current!.getBoundingClientRect();
-          setTooltip({
-            x: event.clientX - container.left + 12,
-            y: event.clientY - container.top - 8,
-            rowCode: row.code,
-          });
-        })
-        .on('mouseleave', () => setTooltip(null));
-
-      // Row label (left).
-      const maxLabelW = leftMargin - 16;
       g.append('text')
-        .attr('x', -8).attr('y', y + BAR_H / 2)
-        .attr('dy', '0.35em').attr('text-anchor', 'end')
-        .attr('font-size', TEXT.label)
-        .attr('fill', isSelected ? CT.selected : theme.neutral[600])
-        .attr('font-weight', isSelected ? 600 : 400)
-        .attr('pointer-events', 'none')
-        .text(row.label)
-        .each(function() {
-          const el = this as SVGTextElement;
-          if (el.getComputedTextLength() <= maxLabelW) { return; }
-          let t = el.textContent ?? '';
-          while (t.length > 2 && el.getComputedTextLength() > maxLabelW) {
-            t = t.slice(0, -1);
-            el.textContent = t + '…';
-          }
-        });
+        .attr('x', half).attr('y', -6)
+        .attr('text-anchor', 'middle')
+        .attr('font-size', TEXT.tick).attr('fill', CT.tickText)
+        .text(formatPercent(50, 0));
+    }
+
+    const pick = (click: ((row: { code: string; label: string } | null) => void) | undefined, row: Row, current: string | null) =>
+      click?.(row.code === current ? null : { code: row.code, label: row.label });
+
+    drawRowHits<Row>(g, sorted, rowBox, {
+      move: (event, row, i) => {
+        setHover(i);
+        const [px] = d3.pointer(event, g.node());
+        const under = segments[i].find(s => px >= s.x0 && px <= s.x1 + GAP);
+        setTooltip({ x: event.clientX, y: event.clientY, rowCode: row.code, category: under?.code ?? null });
+      },
+      leave: () => { setHover(null); setTooltip(null); },
+      click: onSelect && ((event, row) => {
+        if (event.shiftKey && onCompare) { pick(onCompare, row, comparedCode); }
+        else { pick(onSelect, row, selectedCode); }
+      }),
     });
+  }, [sorted, categories, selectedCode, comparedCode, onSelect, onCompare, dims, top, svgHeight, showHalf, svgRef]);
 
-    // Legend at bottom — wraps to multiple rows when items don't fit.
-    const legendX = Math.max(0, (innerW - Math.min(categories.length, itemsPerRow) * itemW) / 2);
-    const legend  = g.append('g').attr('transform', `translate(${legendX},${innerH + 14})`);
-
-    categories.forEach((cat, i) => {
-      const col = i % itemsPerRow;
-      const row = Math.floor(i / itemsPerRow);
-      const x   = col * itemW;
-      const y   = row * ROW_H;
-      legend.append('rect').attr('x', x).attr('y', y).attr('width', 12).attr('height', 12)
-        .attr('fill', cat.color).attr('rx', 2);
-      legend.append('text').attr('x', x + 16).attr('y', y + 6).attr('dy', '0.35em')
-        .attr('font-size', TEXT.tick).attr('fill', CT.axisLabel)
-        .text(cat.label);
-    });
-
-  }, [data, selectedCode, onSelect, sort, dims, containerRef, svgRef]);
-
-  const tooltipRowData = tooltip
-    ? data.rows.find(r => r.code === tooltip.rowCode)
-    : null;
+  const tooltipRow = tooltip ? sorted.find(r => r.code === tooltip.rowCode) : null;
 
   return (
-    <div ref={containerRef} className="relative w-full">
-      <svg ref={svgRef} className="w-full" />
+    <div ref={containerRef} className="w-full">
+      <ChartHeader title={data.label} unit={[data.unit, note].filter(Boolean).join(' · ')} sticky>
+        {categories.map(cat => (
+          <span key={cat.code} className="inline-flex items-center gap-1 text-neutral-600">
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: cat.color }} />
+            {cat.label}
+          </span>
+        ))}
+      </ChartHeader>
+      <svg ref={svgRef} className="block" />
 
-      {tooltip && tooltipRowData && (
-        <div
-          className="pointer-events-none absolute z-20 bg-tooltip text-tooltip-foreground rounded-md shadow-lg px-3 py-2 text-xs"
-          style={{ left: tooltip.x, top: tooltip.y, maxWidth: 220 }}
-        >
-          <div className="font-semibold mb-1.5 text-neutral-100">{tooltipRowData.label}</div>
-          <div className="space-y-0.5">
-            {data.categories.map(cat => (
-              <div key={cat.code} className="flex items-center gap-2">
+      {tooltip && tooltipRow && (
+        <ChartTooltip x={tooltip.x} y={tooltip.y}>
+          <div className="font-semibold mb-1">{tooltipRow.label}</div>
+          {categories.map(cat => {
+            const under = cat.code === tooltip.category;
+            return (
+              <div key={cat.code} className={`flex items-center gap-2 whitespace-nowrap ${under ? 'font-semibold' : ''}`}>
                 <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ backgroundColor: cat.color }} />
-                <span className="text-neutral-300">{cat.tooltipLabel ?? cat.label}</span>
-                <span className="ml-auto tabular-nums text-neutral-100 pl-3">
-                  {formatNumber(tooltipRowData.shares[cat.code] ?? 0, 1)}%
+                <span className={under ? '' : 'text-tooltip-muted'}>{cat.tooltipLabel ?? cat.label}</span>
+                <span className="ml-auto pl-3 tabular-nums">
+                  {formatPercent(tooltipRow.shares[cat.code] ?? 0, 1, true)}
                 </span>
               </div>
-            ))}
-          </div>
-        </div>
+            );
+          })}
+        </ChartTooltip>
       )}
     </div>
   );

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { GitCompareArrows, LayoutDashboard } from 'lucide-react';
 import { AdminLevel, ScalarDatasetResult } from '@/datasets/types';
 import { LEVEL_LABELS, LEVEL_BADGE } from '@/datasets/adminLevels';
@@ -7,7 +6,7 @@ import { SectionLabel } from '@/components/ui/SectionLabel';
 import { FeatureSearch, FeatureSearchItem } from '@/components/ui/FeatureSearch';
 import { ProfileSection } from '@/components/profile/ProfileSection';
 import { useAreaStats, AREA_STATS_YEAR, toStat, toPanelStats, type StatData } from '@/hooks/useAreaStats';
-import { formatNumber, formatSigned } from '@/utils/format';
+import { autoDecimals, differenceUnit, formatNumber, formatSigned } from '@/utils/format';
 import { Button } from '@/components/ui/button';
 
 const STAT_YEAR = AREA_STATS_YEAR;
@@ -15,38 +14,25 @@ const STAT_YEAR = AREA_STATS_YEAR;
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 /**
- * Thin horizontal bar showing where a value sits relative to all peers.
- * The vertical tick marks the median (50th percentile).
- * Hover to see the rank and exact percentile.
+ * Where a value stands among all peers: the track is the peers from lowest to
+ * highest, the dot the area, the tick the median. The tick is drawn over the fill
+ * and reaches past the track, so it shows on either side of the dot.
  */
-function PercentileBar({ percentile, rank, total }: { percentile: number; rank?: number | null; total?: number | null }) {
-  const [showTip, setShowTip] = useState(false);
+function PercentileBar({ percentile }: { percentile: number }) {
   const pct = Math.max(0, Math.min(1, percentile)) * 100;
   return (
-    <div
-      className="py-2 relative cursor-default select-none"
-      onMouseEnter={() => setShowTip(true)}
-      onMouseLeave={() => setShowTip(false)}
-    >
+    <div className="py-2 select-none">
       <div className="relative h-1.5 rounded-full bg-neutral-100">
-        {/* Fill */}
         <div
           className="absolute inset-y-0 left-0 rounded-full bg-brand-200"
           style={{ width: `${pct}%` }}
         />
-        {/* Median tick */}
-        <div className="absolute top-0 bottom-0 w-px bg-neutral-300" style={{ left: '50%' }} />
-        {/* Position dot */}
+        <div className="absolute -top-0.5 -bottom-0.5 w-px bg-neutral-500" style={{ left: '50%' }} />
         <div
           className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-brand-500 ring-2 ring-background shadow-sm"
           style={{ left: `${pct}%` }}
         />
       </div>
-      {showTip && rank != null && total != null && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-0.5 px-2 py-1 bg-tooltip text-tooltip-foreground text-2xs rounded whitespace-nowrap pointer-events-none z-10 shadow-md">
-          #{rank} av {total}
-        </div>
-      )}
     </div>
   );
 }
@@ -64,10 +50,14 @@ function StatRow({ label, stat, accent = false }: { label: string; stat: StatDat
               {formatNumber(stat.value)}
             </span>
             <span className="text-xs text-neutral-500 font-medium">{stat.unit}</span>
+            {/* The rank says what the bar under it is a scale of. */}
+            {stat.rank !== null && stat.total !== null && (
+              <span className="ml-auto pl-1 text-2xs text-neutral-400 tabular-nums whitespace-nowrap">
+                {formatNumber(stat.rank)} av {formatNumber(stat.total)}
+              </span>
+            )}
           </div>
-          {stat.percentile !== null && (
-            <PercentileBar percentile={stat.percentile} rank={stat.rank} total={stat.total} />
-          )}
+          {stat.percentile !== null && <PercentileBar percentile={stat.percentile} />}
         </>
       )}
     </div>
@@ -255,7 +245,11 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
         <div className="flex items-center gap-2 px-4 py-2 bg-compare-50 border-b border-compare-100 text-xs text-compare-700 flex-shrink-0">
           <span className="w-2 h-2 rounded-full bg-compare-500 flex-shrink-0" />
           <span className="flex-1">Klicka på ett annat område, eller sök nedan, för att jämföra.</span>
-          <button onClick={onCancelCompare} className="font-semibold hover:underline">Avbryt</button>
+          <Button variant="ghost" size="xs" onClick={onCancelCompare}
+            className="font-semibold text-compare-700 hover:text-compare-700 hover:bg-compare-100"
+          >
+            Avbryt
+          </Button>
         </div>
       )}
 
@@ -347,38 +341,35 @@ function ComparisonStatRow({
   compLoading: boolean;
   accent?: boolean;
 }) {
-  const delta = a.value !== null && b?.value !== null && b?.value !== undefined
-    ? a.value - b.value
-    : null;
+  const bValue = b?.value ?? null;
+  const delta  = a.value !== null && bValue !== null ? a.value - bValue : null;
 
-  const fmtVal = (v: number | null, unit: string) =>
-    v !== null ? `${formatNumber(v)} ${unit}`.trim() : '—';
+  // Both values keep the same number of decimals, so 82,0 stands opposite 78,4.
+  const decimals = Math.max(a.value !== null ? autoDecimals(a.value) : 0, bValue !== null ? autoDecimals(bValue) : 0);
+  const value    = (v: number | null) => (v !== null ? formatNumber(v, decimals, true) : '—');
+  const rank     = (s: StatData) => (s.rank !== null && s.total !== null ? `${formatNumber(s.rank)} av ${formatNumber(s.total)}` : null);
 
-  const fmtDelta = (d: number | null, unit: string) => {
-    if (d === null) { return null; }
-    return `${formatSigned(d)} ${unit}`.trim();
-  };
-
-  const deltaStr = fmtDelta(delta, a.unit);
+  // The unit stands once, beside the label. The difference names its own only where
+  // it is another: two percentages differ by percentage points.
+  const deltaUnit = differenceUnit(a.unit) !== a.unit ? differenceUnit(a.unit) : '';
+  const deltaStr  = delta !== null ? `${formatSigned(delta, decimals, true)} ${deltaUnit}`.trim() : null;
   const deltaColor = delta === null ? '' : delta > 0 ? 'text-brand-600' : delta < 0 ? 'text-compare-600' : 'text-neutral-400';
 
   return (
     <div className={accent ? 'rounded-lg bg-brand-50/70 border border-brand-100 px-2.5 py-2' : undefined}>
-      <SectionLabel className={`mb-1 block ${accent ? 'text-brand-600' : ''}`}>{label}</SectionLabel>
+      <div className="mb-1 flex flex-wrap items-baseline gap-x-1.5">
+        <SectionLabel className={accent ? 'text-brand-600' : ''}>{label}</SectionLabel>
+        {a.unit && <span className="text-2xs text-neutral-500">{a.unit}</span>}
+      </div>
       {/* sm: 2-column (A | B); lg: 3-column (A | delta | B) */}
       <div className="grid grid-cols-2 lg:grid-cols-[1fr_auto_1fr] gap-x-2 items-start lg:items-baseline">
         {/* Area A */}
         <div className="min-w-0">
           <div className="flex items-baseline gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-500 flex-shrink-0 self-center" />
-            <span className="text-base font-bold text-neutral-900 tabular-nums whitespace-nowrap">
-              {a.value !== null ? formatNumber(a.value) : '—'}
-            </span>
-            <span className="text-2xs text-neutral-500 min-w-0 truncate">{a.unit}</span>
+            <span className="text-base font-bold text-neutral-900 tabular-nums whitespace-nowrap">{value(a.value)}</span>
           </div>
-          {a.rank !== null && a.total !== null && (
-            <div className="text-2xs text-neutral-400 tabular-nums pl-2.5">#{a.rank}/{a.total}</div>
-          )}
+          {rank(a) && <div className="text-2xs text-neutral-400 tabular-nums pl-2.5">{rank(a)}</div>}
         </div>
 
         {/* Delta — center column at lg+, hidden in grid at sm */}
@@ -393,18 +384,13 @@ function ComparisonStatRow({
           ) : b ? (
             <>
               <div className="flex items-baseline gap-1 justify-end">
-                <span className="text-base font-bold text-neutral-900 tabular-nums whitespace-nowrap">
-                  {b.value !== null ? formatNumber(b.value) : '—'}
-                </span>
-                <span className="text-2xs text-neutral-500 min-w-0 truncate">{b.unit}</span>
+                <span className="text-base font-bold text-neutral-900 tabular-nums whitespace-nowrap">{value(b.value)}</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-compare-500 flex-shrink-0 self-center" />
               </div>
-              {b.rank !== null && b.total !== null && (
-                <div className="text-2xs text-neutral-400 tabular-nums pr-2.5">#{b.rank}/{b.total}</div>
-              )}
+              {rank(b) && <div className="text-2xs text-neutral-400 tabular-nums pr-2.5">{rank(b)}</div>}
             </>
           ) : (
-            <span className="text-xs text-neutral-400">{fmtVal(null, '')}</span>
+            <span className="text-xs text-neutral-400">—</span>
           )}
         </div>
       </div>

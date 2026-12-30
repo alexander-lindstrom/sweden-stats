@@ -180,11 +180,11 @@ export interface RadarAxis {
 export function buildRadarAxes(stats: PanelStats | null): RadarAxis[] {
   if (!stats) { return []; }
   const entries: Array<[string, StatData | null]> = [
-    ['Befolkning', stats.population],
-    ['Inkomst',    stats.income],
-    ['Ålder',      stats.age],
-    ['Utländsk',   stats.foreignBg],
-    ['Syssels.',   stats.employment],
+    ['Befolkning',        stats.population],
+    ['Medianinkomst',     stats.income],
+    ['Medelålder',        stats.age],
+    ['Utländsk bakgrund', stats.foreignBg],
+    ['Sysselsättning',    stats.employment],
   ];
   return entries.flatMap(([label, s]) =>
     s && s.percentile !== null

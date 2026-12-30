@@ -10,6 +10,7 @@ const SunburstWithBar   = lazy(() => import('@/components/visualizations/Sunburs
 const MultiLineChart    = lazy(() => import('@/components/visualizations/MultiLineChart').then(m => ({ default: m.MultiLineChart })));
 const ShareBarChart     = lazy(() => import('@/components/visualizations/ShareBarChart').then(m => ({ default: m.ShareBarChart })));
 const DonutChart        = lazy(() => import('@/components/visualizations/DonutChart').then(m => ({ default: m.DonutChart })));
+const PartsOverTime     = lazy(() => import('@/components/visualizations/PartsOverTime').then(m => ({ default: m.PartsOverTime })));
 const ScatterPlot       = lazy(() => import('@/components/visualizations/ScatterPlot').then(m => ({ default: m.ScatterPlot })));
 const BoxPlot           = lazy(() => import('@/components/visualizations/BoxPlot').then(m => ({ default: m.BoxPlot })));
 
@@ -27,6 +28,9 @@ export interface ChartContext {
   onSelectionLevel:  (level: AdminLevel) => void;
   activeParty:       string | null;
   activeBreakdownId: string | null;
+  /** The page's year, and a chart's way to change it (a click on a year in a time series). */
+  year:              number;
+  onYearChange:      (year: number) => void;
 }
 
 interface ChartDefinition {
@@ -46,7 +50,7 @@ interface ChartDefinition {
 }
 
 const PADDED      = 'w-full p-6';
-const FILL        = 'w-full h-full p-4';
+const FILL        = 'w-full h-full p-6';
 
 /**
  * Every chart type: what it needs and how it is drawn. A new ChartType does not
@@ -55,30 +59,39 @@ const FILL        = 'w-full h-full p-4';
 export const CHARTS: Record<ChartType, ChartDefinition> = {
   bar: {
     frame: PADDED, contentSized: true, hintWithoutDataset: true,
-    render: ({ data, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.scalarResult && (
-      <RankedBarChart data={data.scalarResult} colorScale={data.colorScale} selectedFeature={selectedFeature} onFeatureSelect={onSelect} comparisonFeature={comparisonFeature} onComparisonSelect={onCompare} matchingAreas={data.matchingAreas} />
+    render: ({ data, descriptor, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.scalarResult && (
+      <RankedBarChart data={data.scalarResult} colorScale={data.colorScale} reference={descriptor?.divergingCenter} selectedFeature={selectedFeature} onFeatureSelect={onSelect} comparisonFeature={comparisonFeature} onComparisonSelect={onCompare} matchingAreas={data.matchingAreas} />
     ),
   },
   histogram: {
-    frame: 'w-full h-full p-6', hintWithoutDataset: true,
-    render: ({ data }) => data.scalarResult && (
-      <Histogram data={data.scalarResult} colorScale={data.colorScale} />
+    frame: FILL, hintWithoutDataset: true,
+    render: ({ data, selectedFeature, comparisonFeature }) => data.scalarResult && (
+      <Histogram
+        data={data.scalarResult}
+        colorScale={data.colorScale}
+        classBreaks={data.colorLegend?.kind === 'classes' ? data.colorLegend.breaks : null}
+        selectedFeature={selectedFeature}
+        comparisonFeature={comparisonFeature}
+      />
     ),
   },
   diverging: {
     frame: PADDED, contentSized: true,
-    render: ({ data, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.areaFilter.filteredForDiverging && (
-      <DivergingBarChart data={data.areaFilter.filteredForDiverging} selectedFeature={selectedFeature} onFeatureSelect={onSelect} comparisonFeature={comparisonFeature} onComparisonSelect={onCompare} />
+    render: ({ data, descriptor, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.areaFilter.filteredForDiverging && (
+      <DivergingBarChart data={data.areaFilter.filteredForDiverging} center={descriptor?.divergingCenter} selectedFeature={selectedFeature} onFeatureSelect={onSelect} comparisonFeature={comparisonFeature} onComparisonSelect={onCompare} />
     ),
   },
   'election-bar': {
     frame: PADDED, contentSized: true,
-    render: ({ data, selectedFeature, onSelect }) => data.election.partyShareData && (
+    render: ({ data, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.election.partyShareData && (
       <ShareBarChart
         data={data.election.partyShareData}
         sort="none"
+        note="grupperat efter största parti"
         selectedCode={selectedFeature?.code ?? null}
+        comparedCode={comparisonFeature?.code ?? null}
         onSelect={onSelect}
+        onCompare={onCompare}
       />
     ),
   },
@@ -89,31 +102,45 @@ export const CHARTS: Record<ChartType, ChartDefinition> = {
     ),
   },
   donut: {
-    frame: 'w-full p-4 flex justify-center', contentSized: true,
-    render: ({ data }) => data.donutResult && (
-      <DonutChart
-        items={data.donutResult.items}
-        size={160}
-        holeRatio={22 / 48}
-        legendPosition="right"
-        showCount
-      />
-    ),
+    frame: FILL,
+    // With a time series of the same parts, the two share the page.
+    render: ({ data, descriptor, year, onYearChange }) => data.donutResult && (descriptor?.fetchTimeSeries
+      ? (
+        <PartsOverTime
+          items={data.donutResult.items}
+          title={data.donutResult.label}
+          unit={data.donutResult.unit}
+          year={year}
+          series={data.timeSeriesData}
+          seriesUnit={descriptor.timeSeriesUnit}
+          colors={data.election.partyColorOverrides}
+          onYearChange={onYearChange}
+        />
+      )
+      : (
+        <DonutChart
+          items={data.donutResult.items}
+          title={data.donutResult.label}
+          unit={data.donutResult.unit}
+          detailed
+        />
+      )),
   },
   sunburst: {
     frame: FILL,
     loading: ({ data }) => data.hierarchyLoading,
     // Where the rings are geography, picking one moves the selection between levels.
-    render: ({ data, descriptor, selectedFeature, onSelectDirect, onCompare, onSelectionLevel }) => data.hierarchyData && (
+    render: ({ data, descriptor, selectedFeature, comparisonFeature, onSelectDirect, onCompare, onSelectionLevel }) => data.hierarchyData && (
       <SunburstWithBar
         root={data.hierarchyData}
         unit={data.datasetResult?.unit ?? ''}
-        label={descriptor?.label ?? ''}
         onFeatureSelect={descriptor?.sunburstDepthToLevel ? onSelectDirect : undefined}
         onComparisonSelect={descriptor?.sunburstDepthToLevel ? onCompare : undefined}
         depthToLevel={descriptor?.sunburstDepthToLevel}
         onSelectionLevelChange={descriptor?.sunburstDepthToLevel ? onSelectionLevel : undefined}
         initialCode={selectedFeature?.code ?? undefined}
+        selectedCode={descriptor?.sunburstDepthToLevel ? selectedFeature?.code : undefined}
+        comparedCode={descriptor?.sunburstDepthToLevel ? comparisonFeature?.code : undefined}
       />
     ),
   },
@@ -121,14 +148,18 @@ export const CHARTS: Record<ChartType, ChartDefinition> = {
     frame: FILL,
     loading: ({ data }) => data.timeSeriesLoading,
     render: ({ data, descriptor, selectedFeature, activeBreakdownId }) => {
+      // The area the lines are of, by its full name where one is at hand.
       const code = data.areaFilter.timeSeriesFeatureCode;
+      const area = code
+        ? ((selectedFeature?.code === code ? selectedFeature.label : undefined)
+            ?? data.electionResult?.labels[code] ?? COUNTY_NAMES[code])
+        : undefined;
+      const measure = descriptor?.breakdownOptions?.find(o => o.id === activeBreakdownId)?.timeSeriesLabel
+        ?? descriptor?.timeSeriesLabel ?? descriptor?.label;
       return data.timeSeriesData && (
         <MultiLineChart
           data={data.timeSeriesData}
-          label={code
-            ? (COUNTY_NAMES[code] ?? data.electionResult?.labels[code] ?? selectedFeature?.label ?? descriptor?.label)
-            : (descriptor?.breakdownOptions?.find(o => o.id === activeBreakdownId)?.timeSeriesLabel
-                ?? descriptor?.timeSeriesLabel ?? descriptor?.label)}
+          title={area && descriptor ? `${descriptor.label} · ${area}` : measure}
           unit={descriptor?.timeSeriesUnit}
           colorOverrides={data.election.partyColorOverrides}
         />
@@ -143,6 +174,7 @@ export const CHARTS: Record<ChartType, ChartDefinition> = {
         colorScale={activeParty ? data.colorScale : null}
         colorFn={data.election.rankingColorFn}
         rowMeta={data.election.rankingRowMeta}
+        rowGroup={activeParty ? null : data.electionResult?.winnerByGeo}
         selectedFeature={selectedFeature}
         onFeatureSelect={onSelect}
         comparisonFeature={comparisonFeature}
@@ -165,11 +197,14 @@ export const CHARTS: Record<ChartType, ChartDefinition> = {
   },
   boxplot: {
     frame: PADDED, contentSized: true,
-    render: ({ data, selectedFeature }) => data.scalarResult && (
+    render: ({ data, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.scalarResult && (
       <BoxPlot
         data={data.scalarResult}
         colorScale={data.colorScale}
         selectedFeature={selectedFeature}
+        comparisonFeature={comparisonFeature}
+        onSelect={onSelect}
+        onCompare={onCompare}
       />
     ),
   },

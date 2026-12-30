@@ -33,5 +33,13 @@ export function tableRowClass(isSelected: boolean, clickable: boolean): string {
   ].join(' ');
 }
 
+/**
+ * For a row's `onMouseDown`: shift-click compares, and the browser would otherwise
+ * select all the text between the last click and this one.
+ */
+export function keepShiftClickFromSelecting(event: { shiftKey: boolean; preventDefault: () => void }): void {
+  if (event.shiftKey) { event.preventDefault(); }
+}
+
 /** Consistent sortable column header className. */
 export const TH = 'py-2 font-medium text-neutral-500 text-xs uppercase tracking-wide cursor-pointer select-none hover:text-neutral-700 whitespace-nowrap';

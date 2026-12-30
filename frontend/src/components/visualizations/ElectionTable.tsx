@@ -1,28 +1,28 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ElectionDatasetResult } from '@/datasets/types';
-import { PARTY_CODES, PARTY_COLORS, PARTY_FALLBACK, PARTY_LABELS } from '@/datasets/parties';
+import { PARTY_CODES, PARTY_COLORS } from '@/datasets/parties';
 import { stripLanSuffix } from '@/utils/labelFormatting';
-import { useTableSort, tableRowClass, TH } from '@/hooks/useTableSort';
+import { useTableSort, tableRowClass, keepShiftClickFromSelecting, TH } from '@/hooks/useTableSort';
 import { SortIndicator } from '@/components/ui/SortIndicator';
-import { formatNumber } from '@/utils/format';
+import { formatPercent } from '@/utils/format';
 
 interface Props {
   data: ElectionDatasetResult;
   selectedFeature?: { code: string; label: string } | null;
   onFeatureSelect?: (f: { code: string; label: string } | null) => void;
+  comparisonFeature?: { code: string; label: string } | null;
+  /** Shift-click on a row. */
+  onComparisonSelect?: (f: { code: string; label: string } | null) => void;
 }
 
 type SortKey = string;
 
 const ROW_HEIGHT = 36;
 
-interface TooltipState { x: number; y: number; rowIdx: number; }
-
-export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatureSelect }) => {
+export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect }) => {
   const { sortKey, sortDir, handleSort } = useTableSort<SortKey>('name', 'asc');
   const parentRef = useRef<HTMLDivElement>(null);
-  const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
   // Build ordered party columns: main parties that have any votes, then local parties
   // that WIN at least one area (to keep column count manageable), then ÖVRIGA.
@@ -52,8 +52,6 @@ export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatur
     return dir * ((a.votes[sortKey] ?? 0) - (b.votes[sortKey] ?? 0));
   }), [rows, sortKey, sortDir]);
 
-  const tooltipRow = tooltip !== null ? sorted[tooltip.rowIdx] : null;
-
   const rowVirtualizer = useVirtualizer({
     count: sorted.length,
     getScrollElement: () => parentRef.current,
@@ -81,7 +79,6 @@ export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatur
   const paddingBottom = virtualItems.length > 0 ? rowVirtualizer.getTotalSize() - virtualItems[virtualItems.length - 1].end : 0;
 
   return (
-    <>
     <div ref={parentRef} className="w-full h-full overflow-auto">
       <table className="w-full text-sm border-collapse">
         <thead className="sticky top-0 bg-background z-10">
@@ -110,22 +107,29 @@ export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatur
           {paddingTop > 0 && <tr><td style={{ height: paddingTop }} /></tr>}
           {virtualItems.map(virtualRow => {
             const row = sorted[virtualRow.index];
-            const isSelected = row.code === selectedFeature?.code;
+            const isSelected   = row.code === selectedFeature?.code;
+            const isComparison = row.code === comparisonFeature?.code;
+            // The row's largest share stands out, so the eye finds each area's first party.
+            const largest = Math.max(0, ...presentParties.map(p => row.votes[p] ?? 0));
             return (
               <tr
                 key={row.code}
-                onClick={() => onFeatureSelect?.(isSelected ? null : { code: row.code, label: row.name })}
-                onMouseEnter={(e) => setTooltip({ x: e.clientX, y: e.clientY, rowIdx: virtualRow.index })}
-                onMouseMove={(e) => setTooltip(t => t ? { ...t, x: e.clientX, y: e.clientY } : null)}
-                onMouseLeave={() => setTooltip(null)}
-                className={tableRowClass(isSelected, !!onFeatureSelect)}
+                onMouseDown={keepShiftClickFromSelecting}
+                onClick={(e) => {
+                  if (e.shiftKey) {
+                    onComparisonSelect?.(isComparison ? null : { code: row.code, label: row.name });
+                  } else {
+                    onFeatureSelect?.(isSelected ? null : { code: row.code, label: row.name });
+                  }
+                }}
+                className={`${tableRowClass(isSelected, !!onFeatureSelect)} ${isComparison ? '!bg-compare-50' : ''}`}
               >
                 <td className="text-right pr-4 py-2 text-neutral-400 tabular-nums text-xs">{virtualRow.index + 1}</td>
                 <td className="py-2 text-neutral-800 whitespace-nowrap">{row.name}</td>
                 {presentParties.map(p => (
                   <td key={p} className="text-right px-2 py-2 tabular-nums text-xs">
                     {(row.votes[p] ?? 0) > 0
-                      ? <span className="text-neutral-700">{formatNumber(row.votes[p], 1)}<span className="text-neutral-400 ml-0.5">%</span></span>
+                      ? <span className={row.votes[p] === largest ? 'font-semibold text-neutral-900' : 'text-neutral-700'}>{formatPercent(row.votes[p], 1, true)}</span>
                       : <span className="text-neutral-300">—</span>
                     }
                   </td>
@@ -137,27 +141,5 @@ export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatur
         </tbody>
       </table>
     </div>
-    {tooltipRow && tooltip && (
-      <div
-        className="fixed z-50 pointer-events-none bg-tooltip text-tooltip-foreground text-xs rounded px-3 py-2 shadow-lg"
-        style={{ left: tooltip.x + 14, top: tooltip.y - 10, minWidth: 200 }}
-      >
-        <div className="font-semibold mb-1.5 text-neutral-100">{tooltipRow.name}</div>
-        <div className="space-y-0.5">
-          {presentParties.map(p => {
-            const share = tooltipRow.votes[p] ?? 0;
-            if (share === 0) { return null; }
-            return (
-              <div key={p} className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ backgroundColor: PARTY_COLORS[p] ?? PARTY_FALLBACK }} />
-                <span className="text-neutral-300">{PARTY_LABELS[p] ?? p}</span>
-                <span className="ml-auto tabular-nums text-neutral-100 pl-4">{formatNumber(share, 1)}%</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    )}
-    </>
   );
 };
