@@ -13,3 +13,6 @@ dist/
 
 # Raw election source data — large files, obtain from Valmyndigheten
 data/valmyndigheten/
+
+# Downloads kept by processing/build_neighbours.py
+processing/.cache/

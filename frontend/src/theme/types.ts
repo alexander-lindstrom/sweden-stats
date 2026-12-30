@@ -84,6 +84,8 @@ export interface Theme {
 
   map: {
     sea: string;
+    /** Land outside Sweden: context, never data. */
+    neighbour: string;
     land: string;           // areas when no dataset is shown
     noData: string;         // an area the dataset has no value for
     noResult: string;       // an area with no election result

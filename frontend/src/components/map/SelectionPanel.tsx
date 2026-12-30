@@ -158,6 +158,12 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
 
   const isComparing = !!comparisonFeature;
 
+  const levelBadge = (
+    <span className={`inline-block text-2xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${LEVEL_BADGE[adminLevel]}`}>
+      {LEVEL_LABELS[adminLevel]}
+    </span>
+  );
+
   return (
     <div
       aria-hidden={!isOpen}
@@ -189,9 +195,8 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
 
       {/* Header */}
       <div className="flex items-center gap-2 px-4 py-3 border-b border-neutral-200 flex-shrink-0">
-        <span className={`inline-block text-2xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${LEVEL_BADGE[adminLevel]}`}>
-          {LEVEL_LABELS[adminLevel]}
-        </span>
+        {/* Beside two names; above a single one, which then has the row to itself. */}
+        {isComparing && levelBadge}
         {isComparing ? (
           <div className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
             <span className="flex items-center gap-1.5 min-w-0">
@@ -205,7 +210,8 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
             </span>
           </div>
         ) : (
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 flex flex-col items-start gap-1">
+            {levelBadge}
             <h2 className="text-base font-bold text-neutral-900 leading-snug line-clamp-2 break-words" title={selectedFeature?.label}>
               {selectedFeature?.label ?? <span className="text-neutral-400 font-normal italic">Inget valt</span>}
             </h2>

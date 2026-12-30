@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as Accordion from '@radix-ui/react-accordion';
 import { ChevronDown, LibraryBig, SlidersHorizontal } from 'lucide-react';
-import { Dropdown } from '@/components/ui/Dropdown';
 import { SectionLabel } from '@/components/ui/SectionLabel';
-import { BaseMapKey, baseMapTiles, baseMapLabels } from '@/components/map/BaseMaps';
+import * as Switch from '@radix-ui/react-switch';
+import type { BaseMapKey } from '@/components/map/BaseMaps';
 import { ADMIN_LEVELS, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { getDatasetsForLevel } from '@/datasets/registry';
 import type { AdminLevel, DatasetCategory, DatasetDescriptor, FilterCriterion } from '@/datasets/types';
@@ -400,11 +400,16 @@ export function MapSidebar({
         >
           <SidebarItem value="basemap" label="Bakgrundskarta" onDimBg>
             <div className="px-4 pt-1 pb-3 flex flex-col gap-3">
-              <Dropdown
-                value={selectedBase}
-                onChange={val => onBaseChange(val as BaseMapKey)}
-                options={(['None', ...Object.keys(baseMapTiles)] as BaseMapKey[]).map(key => ({ value: key, label: baseMapLabels[key] }))}
-              />
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="text-sm text-neutral-700">Satellitbild</span>
+                <Switch.Root
+                  checked={selectedBase === 'Satellite'}
+                  onCheckedChange={on => onBaseChange(on ? 'Satellite' : 'None')}
+                  className="relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-brand-500/30 data-[state=checked]:bg-brand-500 data-[state=unchecked]:bg-neutral-300"
+                >
+                  <Switch.Thumb className="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-background shadow-sm ring-0 transition-transform duration-150 ease-in-out data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0" />
+                </Switch.Root>
+              </label>
               {selectedBase !== 'None' && (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">

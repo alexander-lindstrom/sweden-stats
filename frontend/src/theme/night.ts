@@ -80,6 +80,7 @@ export const night: Theme = {
 
   map: {
     sea:         '#08090b',
+    neighbour:   '#14161a',
     land:        '#2a2e34',
     noData:      '#1d2025',
     noResult:    '#1d2025',

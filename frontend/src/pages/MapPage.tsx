@@ -31,7 +31,7 @@ import { DATASETS } from '@/datasets/registry';
 import { prefetch, warmInBackground } from '@/datasets/cache';
 import { ADMIN_LEVELS, COUNTY_NAMES, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { PARTY_CODES, PARTY_LABELS } from '@/datasets/parties';
-import { BaseMapKey } from '@/components/map/BaseMaps';
+import { type BaseMapKey, FILL_OVER_IMAGERY } from '@/components/map/BaseMaps';
 import { isMapLevel, type MapLevel } from '@/components/map/mapLevels';
 import { useDatasetFetch } from '@/hooks/useDatasetFetch';
 import { useHierarchyFetch } from '@/hooks/useHierarchyFetch';
@@ -111,6 +111,11 @@ export default function MapPage() {
   const [mapResetToken,       setMapResetToken]       = useState(0);
   const [selectedBase,        setSelectedBase]        = useState<BaseMapKey>('None');
   const [fillOpacity,         setFillOpacity]         = useState(1.0);
+  // The imagery has to show through the data; without it the colours are the legend's again.
+  const changeBase = useCallback((base: BaseMapKey) => {
+    setSelectedBase(base);
+    setFillOpacity(base === 'None' ? 1 : FILL_OVER_IMAGERY);
+  }, []);
   const [shortcutsOpen,       setShortcutsOpen]       = useState(false);
   /** "Jämför" was pressed: the next selection anywhere becomes the comparison area. */
   const [comparePickMode,     setComparePickMode]     = useState(false);
@@ -501,7 +506,7 @@ export default function MapPage() {
         onDatasetChange={(id) => { setSelectedDatasetId(id); setMobileSidebarOpen(false); }}
         onDatasetIntent={handleDatasetIntent}
         selectedBase={selectedBase}
-        onBaseChange={setSelectedBase}
+        onBaseChange={changeBase}
         onReset={handleReset}
         desktopOpen={desktopSidebarOpen}
         mobileOpen={mobileSidebarOpen}

@@ -36,6 +36,7 @@ Requires Python with `fastapi`, `uvicorn`, `httpx` installed.
 python parse_esv_utgifter.py   # State expenses CSV → data/economy/state_expenses_<years>.json
 python parse_esv_inkomster.py  # State revenue CSV → data/economy/state_revenue_<years>.json
 python build_geodata.py        # Build the boundaries and their vector tiles into data/tiles/ (README: Geodata)
+python build_neighbours.py     # Land outside Sweden, from Natural Earth → frontend/public/neighbours.geojson
 ```
 The budget scripts write straight into `data/economy/`, which the backend serves (README: State budget data).
 
@@ -64,7 +65,7 @@ Path alias `@/` resolves to `frontend/src/`.
 
 **Charts** (`frontend/src/components/visualizations/`): D3 charts — ranked bar, histogram, diverging, box plot, scatter, multi-line time series, sunburst + bar (state expenses), share bar, donut, population pyramid. Colours come from `CT` in `chartTokens.ts` (the theme's chart colours), sizes from `TEXT`; frame helper in `chartFrame.ts`.
 
-**Map** (`frontend/src/components/map/`): MapLibre GL map (WebGL) with switchable base layers (Esri raster tiles) and Swedish administrative boundary overlays as static MVT vector tiles. Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO; their tile sets and properties are in `mapLevels.ts`, the map's fixed colours in `mapColors.ts` (the theme's). `MapView` renders the map: one style built once, levels switched by layer visibility, area colours written as feature state, and the hovered, selected and compared outlines and a selected area's parts filtered on a second copy of each tile source (the header comments explain why). `MapSidebar` is the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`). MapLibre counts zoom on 512 px tiles, one less than the tile zoom in the URLs.
+**Map** (`frontend/src/components/map/`): MapLibre GL map (WebGL) with a flat background (sea, neighbouring land), an optional satellite image (Esri) and Swedish administrative boundary overlays as static MVT vector tiles. Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO; their tile sets and properties are in `mapLevels.ts`, the map's fixed colours in `mapColors.ts` (the theme's). `MapView` renders the map: one style built once, levels switched by layer visibility, area colours written as feature state, and the hovered, selected and compared outlines and a selected area's parts filtered on a second copy of each tile source (the header comments explain why). `MapSidebar` is the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`). Land outside Sweden is one quiet shape under everything (`public/neighbours.geojson`, built by `processing/build_neighbours.py`; the script's header explains the strip along the Norwegian and Finnish border). MapLibre counts zoom on 512 px tiles, one less than the tile zoom in the URLs.
 
 **KPI**: `datasets/scb/kpi.ts` fetches CPI per COICOP division (TAB6597, 2020 = 100) from SCB v2beta and renders it through the multi-line chart.
 

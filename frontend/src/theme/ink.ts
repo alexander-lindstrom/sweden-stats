@@ -75,6 +75,7 @@ export const ink: Theme = {
 
   map: {
     sea:         '#f1f2f4',
+    neighbour:   '#e6e7ea',
     land:        zinc[200],
     noData:      '#dcdcdf',
     noResult:    '#dcdcdf',

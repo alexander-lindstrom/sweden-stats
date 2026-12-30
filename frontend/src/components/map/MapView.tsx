@@ -60,6 +60,9 @@ const LEVEL_MAX_ZOOM: Record<MapLevel, number> = {
 // Water. Light and low in saturation, so saturated party colours (Moderaterna's light
 // blue in particular) stay distinct from the sea.
 const SEA          = theme.map.sea;
+const NEIGHBOUR    = theme.map.neighbour;
+// Land outside Sweden (processing/build_neighbours.py), drawn under everything else.
+const NEIGHBOURS_URL = `${import.meta.env.BASE_URL}neighbours.geojson`;
 // Boundaries are one dark ink at low opacity: it darkens whatever colour is under it,
 // so it reads on the palest and the darkest class alike.
 const INK          = theme.map.ink;
@@ -115,6 +118,9 @@ function buildStyle(): StyleSpecification {
   const lines: LayerSpecification[] = [], subLines: LayerSpecification[] = [];
   const outlines: LayerSpecification[] = [];
 
+  // Coarse on purpose, like Sweden's own coast: no detail beyond zoom 9.
+  sources.neighbours = { type: 'geojson', data: new URL(NEIGHBOURS_URL, window.location.origin).href, maxzoom: 9 };
+
   for (const level of MAP_LEVELS) {
     const { name, maxZoom, codeProp } = TILE_SETS[level];
     for (const source of [src(level), marks(level)]) {
@@ -165,6 +171,7 @@ function buildStyle(): StyleSpecification {
     sources,
     layers: [
       { id: 'sea', type: 'background', paint: { 'background-color': SEA } },
+      { id: 'neighbours', type: 'fill', source: 'neighbours', paint: { 'fill-color': NEIGHBOUR } },
       ...fills, ...subHits, ...lines, ...subLines, ...outlines,
     ],
   };

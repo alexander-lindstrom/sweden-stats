@@ -1,36 +1,17 @@
-// Esri's free basemap services. No key needed; attribution is the only condition.
-// Carto's keyless tiles were dropped in September 2026 when they started
-// watermarking every tile with "API key required".
-const ESRI_TILES       = 'https://server.arcgisonline.com/ArcGIS/rest/services';
-export const ESRI_ATTRIBUTION = '© Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+// Esri's free imagery service. No key needed; attribution is the only condition.
+// The map's own background is flat (sea, neighbouring land), so this is the one
+// optional picture of what is actually on the ground.
+const ESRI_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services';
+export const ESRI_ATTRIBUTION = 'Esri, Maxar, Earthstar Geographics, and the GIS User Community';
 
-/**
- * Each base map is a stack of raster tile sets, drawn bottom to top. Esri splits
- * the light gray canvas into ground and labels, so the labelled variant is the
- * plain one plus the reference overlay.
- */
-export const baseMapTiles: Record<'LightGray' | 'LightGrayLabels' | 'Satellite', { url: string; maxZoom: number }[]> = {
-  LightGray: [
-    esriTiles('Canvas/World_Light_Gray_Base', 16),
-  ],
-  LightGrayLabels: [
-    esriTiles('Canvas/World_Light_Gray_Base', 16),
-    esriTiles('Canvas/World_Light_Gray_Reference', 16),
-  ],
+/** Each base map is a stack of raster tile sets, drawn bottom to top. */
+export const baseMapTiles: Record<'Satellite', { url: string; maxZoom: number }[]> = {
   Satellite: [
-    esriTiles('World_Imagery', 19),
+    { url: `${ESRI_TILES}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, maxZoom: 19 },
   ],
 };
-
-function esriTiles(service: string, maxZoom: number): { url: string; maxZoom: number } {
-  return { url: `${ESRI_TILES}/${service}/MapServer/tile/{z}/{y}/{x}`, maxZoom };
-}
 
 export type BaseMapKey = keyof typeof baseMapTiles | 'None';
 
-export const baseMapLabels: Record<BaseMapKey, string> = {
-  None:            'Ingen',
-  LightGray:       'Grå (utan etiketter)',
-  LightGrayLabels: 'Grå (med etiketter)',
-  Satellite:       'Satellit',
-};
+/** How much of the data colour stays when the imagery is switched on, so that it shows through. */
+export const FILL_OVER_IMAGERY = 0.6;
