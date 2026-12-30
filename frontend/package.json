@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "vitest run",
+    "test:record": "SCB_RECORD=1 vitest run",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -39,12 +41,14 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.0.0",
+    "happy-dom": "^21.0.4",
     "postcss": "^8.5.3",
     "tailwind-merge": "^3.0.2",
     "tailwindcss": "^3.4.14",
     "typescript": "~5.8.2",
     "typescript-eslint": "^8.28.0",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": ">=22.0.0"

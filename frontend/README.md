@@ -6,6 +6,7 @@ React 19 + Vite, MapLibre GL for the map, D3 for charts, Tailwind + Radix for UI
 npm run dev       # http://localhost:5173
 npm run build     # type-check + production build
 npm run lint
+npm test          # the SCB datasets on recorded answers
 ```
 
 Expects the FastAPI backend on port 3001 and the boundary tiles in `../data/tiles/`

@@ -21,6 +21,7 @@ Rikskartan (repo: sweden-stats, live at datamedmera.se) — interactive visualiz
 npm run dev       # Start dev server at http://localhost:5173
 npm run build     # Type-check + Vite build
 npm run lint      # ESLint
+npm test          # Vitest: the SCB datasets on recorded answers
 npm run preview   # Preview production build
 ```
 Node >=22 required. Both `npm` and `pnpm` lock files exist; either works.
@@ -57,7 +58,11 @@ Vector tile layers (Region, Municipality, RegSO, DeSO) are static files in `data
 - `/` → redirects to `/map`
 - `/map` → `MapPage` — the whole app: sidebar, map / chart / table / profile views, selection panel. State is mirrored to the URL (`hooks/useUrlState.ts`), which pushes a history entry on a level or dataset change and applies the URL back to the state on Back / Forward.
 
-**Data layer** (`frontend/src/datasets/`): one descriptor per dataset (`registry.ts` lists them, `types.ts` defines `DatasetDescriptor`). A descriptor declares supported levels, views and chart types and fetches its own data — SCB v2beta and Kolada directly from the browser, the state budget via the FastAPI backend. Results are cached in memory and IndexedDB (`datasets/cache.ts`); only the dataset on screen is fetched at once, the rest are warmed one at a time when the browser is idle (`warmInBackground`) or when the pointer rests on a dataset in the sidebar (`prefetch`). SCB area selections use wildcards from `datasets/scb/areas.ts`, never a table's metadata document. A descriptor lists the years it has (`availableYears`, and `yearsByLevel` where a level has fewer; RegSO and DeSO have only the years SCB reports on the 2025 areas, `SMALL_AREA_YEARS`). A year a dataset lacks is never fetched: `datasets/years.ts` resolves it to the nearest one, in `useDatasetState` for the map's dataset and in `fetchCached` for the datasets fetched beside it. There is no Redux or RTK Query; `util/scb.ts` and `util/jsonstat.ts` hold the SCB JSON-stat2 types and helpers.
+**Data layer** (`frontend/src/datasets/`): one descriptor per dataset (`registry.ts` lists them, `types.ts` defines `DatasetDescriptor`). A descriptor declares supported levels, views and chart types and fetches its own data — SCB v2beta and Kolada directly from the browser, the state budget via the FastAPI backend. Results are cached in memory and IndexedDB (`datasets/cache.ts`); only the dataset on screen is fetched at once, the rest are warmed one at a time when the browser is idle (`warmInBackground`) or when the pointer rests on a dataset in the sidebar (`prefetch`). SCB area selections use wildcards from `datasets/scb/areas.ts`, never a table's metadata document. A descriptor lists the years it has (`availableYears`, and `yearsByLevel` where a level has fewer; RegSO and DeSO have only the years SCB reports on the 2025 areas, `SMALL_AREA_YEARS`). A year a dataset lacks is never fetched: `datasets/years.ts` resolves it to the nearest one, in `useDatasetState` for the map's dataset and in `fetchCached` for the datasets fetched beside it. There is no Redux or RTK Query.
+
+**SCB datasets** (`frontend/src/datasets/scb/`): `table.ts` is the one place that asks a table for figures and reads the JSON-stat2 answer (`queryTable`, `sumBy`, `forEachCell`, `labelsOf`, `scalarResult`); no descriptor walks an answer itself. A dataset that is one figure per area is a declaration passed to `scalarDataset` (`scalar.ts`): the table and selection per level and year, and a formula if the figure has to be worked out (`medianinkomst.ts` is the shortest, `utbildningsniva.ts` shows two tables and a formula). The three energy datasets share `energy.ts`. Population, elections, university students, grades and KPI have shapes of their own and keep their own code, on the same helpers.
+
+**Tests** (`npm test`, also run by the PR check and before a deploy): `table.test.ts` for the helpers, and `datasets.test.ts`, which runs every SCB dataset on answers recorded from SCB (`scb/recorded/answers/`) and holds each to a recorded result (`scb/recorded/results/`). A request with no recorded answer fails the test. A new dataset or path gets a case there; `npm run test:record` fetches the answers it needs and writes its result, which is to be read before it is committed (`recorded/replay.ts` explains).
 
 Path alias `@/` resolves to `frontend/src/`.
 
@@ -117,4 +122,4 @@ Every number that reaches the screen goes through `src/utils/format.ts` (`format
 
 ### SCB API Notes
 - **v2beta** (`api.scb.se/OV0104/v2beta/api/v2/tables`): All SCB data is fetched directly from v2beta in the frontend — no backend proxy.
-- SCB responses use JSON-stat2 format; types are defined in `frontend/src/util/scb.ts`.
+- SCB responses use JSON-stat2 format; types are defined in `frontend/src/util/scb.ts`, and `frontend/src/datasets/scb/table.ts` reads them.

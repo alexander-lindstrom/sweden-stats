@@ -1,4 +1,5 @@
-import { defineConfig, type Connect, type Plugin } from "vite";
+import type { Connect, Plugin } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { createReadStream, readFileSync, statSync } from "fs";
 import { resolve, sep } from "path";
@@ -58,6 +59,11 @@ export default defineConfig({
         },
       },
     },
+  },
+  test: {
+    // The datasets read the theme, which reads the page.
+    environment: "happy-dom",
+    include: ["src/**/*.test.ts"],
   },
   server: {
     proxy: {

@@ -1,0 +1,104 @@
+[
+ {
+  "ageCode": "-4",
+  "ageLabel": "0–4",
+  "men": 47505,
+  "women": 44852
+ },
+ {
+  "ageCode": "5-9",
+  "ageLabel": "5–9",
+  "men": 51915,
+  "women": 48604
+ },
+ {
+  "ageCode": "10-14",
+  "ageLabel": "10–14",
+  "men": 53501,
+  "women": 50583
+ },
+ {
+  "ageCode": "15-19",
+  "ageLabel": "15–19",
+  "men": 52998,
+  "women": 49739
+ },
+ {
+  "ageCode": "20-24",
+  "ageLabel": "20–24",
+  "men": 52410,
+  "women": 48982
+ },
+ {
+  "ageCode": "25-29",
+  "ageLabel": "25–29",
+  "men": 58130,
+  "women": 52775
+ },
+ {
+  "ageCode": "30-34",
+  "ageLabel": "30–34",
+  "men": 69571,
+  "women": 65650
+ },
+ {
+  "ageCode": "35-39",
+  "ageLabel": "35–39",
+  "men": 65269,
+  "women": 61131
+ },
+ {
+  "ageCode": "40-44",
+  "ageLabel": "40–44",
+  "men": 57040,
+  "women": 54087
+ },
+ {
+  "ageCode": "45-49",
+  "ageLabel": "45–49",
+  "men": 53762,
+  "women": 51758
+ },
+ {
+  "ageCode": "50-54",
+  "ageLabel": "50–54",
+  "men": 55372,
+  "women": 54172
+ },
+ {
+  "ageCode": "55-59",
+  "ageLabel": "55–59",
+  "men": 56663,
+  "women": 55374
+ },
+ {
+  "ageCode": "60-64",
+  "ageLabel": "60–64",
+  "men": 51026,
+  "women": 50393
+ },
+ {
+  "ageCode": "65-69",
+  "ageLabel": "65–69",
+  "men": 45298,
+  "women": 45788
+ },
+ {
+  "ageCode": "70-74",
+  "ageLabel": "70–74",
+  "men": 40473,
+  "women": 42723
+ },
+ {
+  "ageCode": "75-79",
+  "ageLabel": "75–79",
+  "men": 38961,
+  "women": 42024
+ },
+ {
+  "ageCode": "80-",
+  "ageLabel": "80+",
+  "men": 44262,
+  "women": 60030
+ }
+]

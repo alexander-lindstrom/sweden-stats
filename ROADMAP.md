@@ -58,4 +58,4 @@ SCB reports the 2025 areas for 2024 and 2025 only, and does not update earlier y
 
 ### Tests
 
-There are none. The dataset fetch and transform code is where they pay first: typed input (SCB's JSON-stat2), typed output, and errors there put wrong numbers on the map without anything looking broken.
+The SCB datasets are tested on recorded answers (`npm test`). Nothing else is: the Kolada datasets and the election files' reader would be next, for the same reason, that an error there puts wrong numbers on the map without anything looking broken. The charts, the map and the page's state have no tests.

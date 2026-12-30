@@ -1,0 +1,55 @@
+{
+ "kind": "donut",
+ "items": [
+  {
+   "code": "921",
+   "label": "Industri, byggverksamhet",
+   "value": 158795,
+   "color": "#6366f1"
+  },
+  {
+   "code": "941",
+   "label": "Transporter",
+   "value": 72940,
+   "color": "#ee7fac"
+  },
+  {
+   "code": "951",
+   "label": "Övriga tjänster",
+   "value": 40547,
+   "color": "#a855f7"
+  },
+  {
+   "code": "98",
+   "label": "Småhus",
+   "value": 38300,
+   "color": "#f2a600"
+  },
+  {
+   "code": "97",
+   "label": "Flerbostadshus",
+   "value": 30373,
+   "color": "#00b894"
+  },
+  {
+   "code": "931",
+   "label": "Offentlig verksamhet",
+   "value": 15931,
+   "color": "#0ea5e9"
+  },
+  {
+   "code": "911",
+   "label": "Jordbruk, skogsbruk, fiske",
+   "value": 5106,
+   "color": "#008a17"
+  },
+  {
+   "code": "964",
+   "label": "Fritidshus",
+   "value": 3192,
+   "color": "#78716c"
+  }
+ ],
+ "label": "Energikonsumtion per förbrukarkategori",
+ "unit": "GWh"
+}
