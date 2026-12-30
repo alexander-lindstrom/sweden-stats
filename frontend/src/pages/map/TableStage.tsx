@@ -26,7 +26,7 @@ export function TableStage({ data, descriptor, selectedFeature, comparisonFeatur
       )}
       {electionResult && (
         <div className="w-full h-full p-6">
-          <ElectionTable data={electionResult} selectedFeature={selectedFeature} onFeatureSelect={onSelect} />
+          <ElectionTable data={electionResult} selectedFeature={selectedFeature} onFeatureSelect={onSelect} comparisonFeature={comparisonFeature} onComparisonSelect={onCompare} />
         </div>
       )}
       {!datasetResult && data.loading && <StageLoading descriptor={descriptor} />}

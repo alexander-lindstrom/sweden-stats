@@ -10,6 +10,7 @@ const SunburstWithBar   = lazy(() => import('@/components/visualizations/Sunburs
 const MultiLineChart    = lazy(() => import('@/components/visualizations/MultiLineChart').then(m => ({ default: m.MultiLineChart })));
 const ShareBarChart     = lazy(() => import('@/components/visualizations/ShareBarChart').then(m => ({ default: m.ShareBarChart })));
 const DonutChart        = lazy(() => import('@/components/visualizations/DonutChart').then(m => ({ default: m.DonutChart })));
+const PartsOverTime     = lazy(() => import('@/components/visualizations/PartsOverTime').then(m => ({ default: m.PartsOverTime })));
 const ScatterPlot       = lazy(() => import('@/components/visualizations/ScatterPlot').then(m => ({ default: m.ScatterPlot })));
 const BoxPlot           = lazy(() => import('@/components/visualizations/BoxPlot').then(m => ({ default: m.BoxPlot })));
 
@@ -27,6 +28,9 @@ export interface ChartContext {
   onSelectionLevel:  (level: AdminLevel) => void;
   activeParty:       string | null;
   activeBreakdownId: string | null;
+  /** The page's year, and a chart's way to change it (a click on a year in a time series). */
+  year:              number;
+  onYearChange:      (year: number) => void;
 }
 
 interface ChartDefinition {
@@ -99,14 +103,28 @@ export const CHARTS: Record<ChartType, ChartDefinition> = {
   },
   donut: {
     frame: FILL,
-    render: ({ data }) => data.donutResult && (
-      <DonutChart
-        items={data.donutResult.items}
-        title={data.donutResult.label}
-        unit={data.donutResult.unit}
-        detailed
-      />
-    ),
+    // With a time series of the same parts, the two share the page.
+    render: ({ data, descriptor, year, onYearChange }) => data.donutResult && (descriptor?.fetchTimeSeries
+      ? (
+        <PartsOverTime
+          items={data.donutResult.items}
+          title={data.donutResult.label}
+          unit={data.donutResult.unit}
+          year={year}
+          series={data.timeSeriesData}
+          seriesUnit={descriptor.timeSeriesUnit}
+          colors={data.election.partyColorOverrides}
+          onYearChange={onYearChange}
+        />
+      )
+      : (
+        <DonutChart
+          items={data.donutResult.items}
+          title={data.donutResult.label}
+          unit={data.donutResult.unit}
+          detailed
+        />
+      )),
   },
   sunburst: {
     frame: FILL,
@@ -144,7 +162,6 @@ export const CHARTS: Record<ChartType, ChartDefinition> = {
           title={area && descriptor ? `${descriptor.label} · ${area}` : measure}
           unit={descriptor?.timeSeriesUnit}
           colorOverrides={data.election.partyColorOverrides}
-          defaultIds={descriptor?.timeSeriesDefaultIds}
         />
       );
     },

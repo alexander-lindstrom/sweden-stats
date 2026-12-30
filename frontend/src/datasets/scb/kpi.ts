@@ -43,10 +43,6 @@ export const kpi: DatasetDescriptor = {
   source:          'SCB',
   timeSeriesLabel: 'KPI per varu- och tjänstegrupp',
   timeSeriesUnit:  'index 2020 = 100',
-  // Thirteen divisions are more than a chart can colour apart, so it opens with
-  // the five a household meets most: food (01), clothing and footwear (03),
-  // housing (04), transport (07), restaurants and accommodation (11).
-  timeSeriesDefaultIds: ['01', '03', '04', '07', '11'],
   availableYears:  [],         // no year slider — always fetches full time series
   supportedLevels: ['Country'],
   supportedViews:  ['chart'],

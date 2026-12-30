@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ScalarDatasetResult } from '@/datasets/types';
 import { stripLanSuffix } from '@/utils/labelFormatting';
-import { useTableSort, tableRowClass, TH } from '@/hooks/useTableSort';
+import { useTableSort, tableRowClass, keepShiftClickFromSelecting, TH } from '@/hooks/useTableSort';
 import { SortIndicator } from '@/components/ui/SortIndicator';
 import { autoDecimals, formatNumber } from '@/utils/format';
 
@@ -126,6 +126,7 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
             return (
               <tr
                 key={row.code}
+                onMouseDown={keepShiftClickFromSelecting}
                 onClick={(e) => {
                   if (e.shiftKey) {
                     onComparisonSelect?.(isComparison ? null : { code: row.code, label: row.name });

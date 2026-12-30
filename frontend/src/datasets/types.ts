@@ -130,13 +130,6 @@ export interface DatasetDescriptor {
   timeSeriesLabel?: string;
   /** Color overrides for time series lines (id → hex color). */
   lineColors?: Record<string, string>;
-  /**
-   * The series a time series chart opens with when it has more series than the
-   * theme has series colours (KPI's thirteen divisions); the reader switches the
-   * others on in the legend. Without it the chart opens with the five whose last
-   * value is highest.
-   */
-  timeSeriesDefaultIds?: string[];
   /** When set, builds a diverging colour scale centred on divergingCenter instead of the default sequential scale. */
   colorScaleType?:  'diverging';
   divergingCenter?: number;

@@ -23,7 +23,8 @@ export function useTimeSeriesFetch(
   const fetchGenRef = useRef(0);
 
   useEffect(() => {
-    if (activeChartType !== 'multiline' || !activeDescriptor?.fetchTimeSeries) {
+    // The ring's page shows the time series of its parts beside it.
+    if ((activeChartType !== 'multiline' && activeChartType !== 'donut') || !activeDescriptor?.fetchTimeSeries) {
       setTimeSeriesData(null);
       setLoading(false);
       return;

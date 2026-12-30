@@ -117,7 +117,7 @@ export const hogskolestudenterAntal: DatasetDescriptor = {
   availableYears:  YEARS,
   supportedLevels: ['Country'],
   supportedViews:  ['chart'],
-  chartTypes:      { Country: ['donut', 'multiline'] },
+  chartTypes:      { Country: ['donut'] },
   fetch:           (_level: AdminLevel, year: number) => fetchAntalSnapshot(year),
   fetchTimeSeries: () => fetchAntalTimeSeries(),
 };

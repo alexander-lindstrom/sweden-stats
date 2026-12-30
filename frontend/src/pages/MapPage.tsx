@@ -293,6 +293,8 @@ export default function MapPage() {
     onSelectionLevel: setSelectionLevel,
     activeParty,
     activeBreakdownId,
+    year:             displayYear,
+    onYearChange:     handleYearChange,
   };
 
   // A chart or profile that sizes itself gets a stage of its own height: the card ends

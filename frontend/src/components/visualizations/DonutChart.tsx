@@ -35,11 +35,16 @@ interface Props {
    * total in the hole. Without it the list is a name and a share, for a small card.
    */
   detailed?:     boolean;
+  /** The part another chart on the page points at (its line in the time series); marked here too. */
+  highlightId?:  string | null;
+  /** The part the pointer is at here, for that other chart. */
+  onHighlight?:  (code: string | null) => void;
 }
 
 const GROW      = 4;     // how far the part under the pointer stands out of the ring
 const BAR_MAX   = 120;   // the largest part's bar in the list
 const SIDE_MIN  = 520;   // narrower than this, the list goes under the ring
+const LIST_ROW  = 24;    // a row of the detailed list, for the room the ring is left under it
 
 /**
  * A ring of parts of a whole with its list. The ring gives the picture, the list the
@@ -56,20 +61,27 @@ export function DonutChart({
   topN,
   valueIsShare = false,
   detailed     = false,
+  highlightId,
+  onHighlight,
 }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const box    = useResizeObserver(boxRef);
-  const [hovered, setHovered] = useState<string | null>(null);
+  const [own, setOwn] = useState<string | null>(null);
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  // The part under the pointer here, else the one the chart beside this one points at.
+  const hovered    = own ?? highlightId ?? null;
+  const setHovered = (code: string | null) => { setOwn(code); onHighlight?.(code); };
+
+  const visible = useMemo(() => items.filter(i => i.value > 0), [items]);
 
   const fills  = size === undefined;
   const beside = fills && !!box && box.width >= SIDE_MIN;
-  const radius = size ?? (box
-    ? Math.round(Math.max(110, Math.min(box.width * 0.22, (box.height - 80) / 2, 200)))
-    : 0);
+  // Beside its list the ring has the box's height; over it, what the list leaves.
+  const room   = !box ? 0 : beside
+    ? Math.min(box.width * 0.22, (box.height - 80) / 2)
+    : Math.min(box.width * 0.38, (box.height - visible.length * LIST_ROW - 64) / 2);
+  const radius = size ?? (box ? Math.round(Math.max(110, Math.min(room, 200))) : 0);
   const side = radius * 2 + GROW * 2 + 2;
-
-  const visible = useMemo(() => items.filter(i => i.value > 0), [items]);
   const total   = visible.reduce((s, i) => s + i.value, 0);
 
   const arcs = useMemo(() => {
@@ -99,7 +111,8 @@ export function DonutChart({
   const shareOf  = (item: DonutItem) => (total > 0 ? item.value / total * 100 : 0);
 
   const columns = detailed
-    ? (beside ? `auto auto ${BAR_MAX}px auto auto` : 'auto minmax(0,1fr) 56px auto auto')
+    // Under the ring the name takes what is left; the bars are full length where the box has room for them.
+    ? (beside ? `auto auto ${BAR_MAX}px auto auto` : `auto minmax(0,1fr) ${box && box.width >= 420 ? BAR_MAX : 56}px auto auto`)
     : 'auto minmax(0,1fr) auto';
   const span = detailed ? 'col-span-5' : 'col-span-3';
 

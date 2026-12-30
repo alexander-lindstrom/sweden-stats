@@ -3,7 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ElectionDatasetResult } from '@/datasets/types';
 import { PARTY_CODES, PARTY_COLORS } from '@/datasets/parties';
 import { stripLanSuffix } from '@/utils/labelFormatting';
-import { useTableSort, tableRowClass, TH } from '@/hooks/useTableSort';
+import { useTableSort, tableRowClass, keepShiftClickFromSelecting, TH } from '@/hooks/useTableSort';
 import { SortIndicator } from '@/components/ui/SortIndicator';
 import { formatPercent } from '@/utils/format';
 
@@ -11,13 +11,16 @@ interface Props {
   data: ElectionDatasetResult;
   selectedFeature?: { code: string; label: string } | null;
   onFeatureSelect?: (f: { code: string; label: string } | null) => void;
+  comparisonFeature?: { code: string; label: string } | null;
+  /** Shift-click on a row. */
+  onComparisonSelect?: (f: { code: string; label: string } | null) => void;
 }
 
 type SortKey = string;
 
 const ROW_HEIGHT = 36;
 
-export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatureSelect }) => {
+export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect }) => {
   const { sortKey, sortDir, handleSort } = useTableSort<SortKey>('name', 'asc');
   const parentRef = useRef<HTMLDivElement>(null);
 
@@ -104,14 +107,22 @@ export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatur
           {paddingTop > 0 && <tr><td style={{ height: paddingTop }} /></tr>}
           {virtualItems.map(virtualRow => {
             const row = sorted[virtualRow.index];
-            const isSelected = row.code === selectedFeature?.code;
+            const isSelected   = row.code === selectedFeature?.code;
+            const isComparison = row.code === comparisonFeature?.code;
             // The row's largest share stands out, so the eye finds each area's first party.
             const largest = Math.max(0, ...presentParties.map(p => row.votes[p] ?? 0));
             return (
               <tr
                 key={row.code}
-                onClick={() => onFeatureSelect?.(isSelected ? null : { code: row.code, label: row.name })}
-                className={tableRowClass(isSelected, !!onFeatureSelect)}
+                onMouseDown={keepShiftClickFromSelecting}
+                onClick={(e) => {
+                  if (e.shiftKey) {
+                    onComparisonSelect?.(isComparison ? null : { code: row.code, label: row.name });
+                  } else {
+                    onFeatureSelect?.(isSelected ? null : { code: row.code, label: row.name });
+                  }
+                }}
+                className={`${tableRowClass(isSelected, !!onFeatureSelect)} ${isComparison ? '!bg-compare-50' : ''}`}
               >
                 <td className="text-right pr-4 py-2 text-neutral-400 tabular-nums text-xs">{virtualRow.index + 1}</td>
                 <td className="py-2 text-neutral-800 whitespace-nowrap">{row.name}</td>

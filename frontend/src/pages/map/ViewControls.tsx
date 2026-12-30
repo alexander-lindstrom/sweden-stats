@@ -41,12 +41,16 @@ export function ViewControls({
     availableMultilineMunis, effectiveMultilineMuni,
   } = data.areaFilter;
 
+  const hasChartTypes = availableChartTypes.length > 1;
+  const hasBreakdown  = (descriptor?.breakdownOptions?.length ?? 0) > 1
+    && (activeChartType === 'donut' || activeChartType === 'multiline');
+
   return (
     <>
-      {/* Chart type sub-selector */}
-      {activeView === 'chart' && availableChartTypes.length > 1 && (
+      {/* Chart type sub-selector, and how the dataset's figures are split (by consumer, by fuel) */}
+      {activeView === 'chart' && (hasChartTypes || hasBreakdown) && (
         <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b border-neutral-100 flex-shrink-0">
-          {availableChartTypes.map(ct => (
+          {hasChartTypes && availableChartTypes.map(ct => (
             <button
               key={ct}
               onClick={() => setActiveChartType(ct)}
@@ -60,9 +64,11 @@ export function ViewControls({
               {CHART_TYPE_LABELS[ct]}
             </button>
           ))}
-          {descriptor?.breakdownOptions && descriptor.breakdownOptions.length > 1 && (activeChartType === 'donut' || activeChartType === 'multiline') && (
+          {hasBreakdown && descriptor?.breakdownOptions && (
             <>
-              <span className="w-px h-4 bg-neutral-200 mx-1" />
+              {hasChartTypes
+                ? <span className="w-px h-4 bg-neutral-200 mx-1" />
+                : <SectionLabel className="whitespace-nowrap mr-1.5">Fördelat på</SectionLabel>}
               <Dropdown
                 value={activeBreakdownId ?? descriptor.defaultBreakdownId ?? descriptor.breakdownOptions[0].id}
                 onChange={onBreakdownChange}

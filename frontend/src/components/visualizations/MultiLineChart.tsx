@@ -6,7 +6,7 @@ import useResizeObserver from '@/hooks/useResizeObserver';
 import { Button } from '@/components/ui/button';
 import { axisFormat, formatMonthYear, formatNumber } from '@/utils/format';
 import { TEXT, UI, isDark, theme } from '@/theme';
-import { CT } from './chartTokens';
+import { CT, LINE_COLORS } from './chartTokens';
 import { ChartHeader } from './ChartHeader';
 import { placeTooltip } from './tooltipPlacement';
 import { textWidth } from './listChart';
@@ -43,8 +43,6 @@ const LEADER_FROM   = 2;
  * not led to values between them; longer ones (monthly KPI) are smooth and unmarked.
  */
 const SPARSE_MAX_POINTS = 40;
-/** How many series a chart with more series than colours opens with. */
-const OPENING_COUNT = 5;
 /** The pointer picks out a line when it is this near to it. */
 const NEAR          = 24;
 /** What the other lines fade to; the dark surface swallows more of a faded line. */
@@ -61,8 +59,19 @@ interface Props {
   unit?:           string;
   /** Colours the series bring themselves (the parties'), by series id. */
   colorOverrides?: Map<string, string>;
-  /** The series to open with when there are more of them than colours. */
-  defaultIds?:     string[];
+  /**
+   * The chart stands beside a list that names its series in the same colours (the
+   * ring's): where the names do not fit at the line ends it has no legend of its own.
+   */
+  namedBeside?:    boolean;
+  /** The series that list points at; its line is picked out here too. */
+  highlightId?:    string | null;
+  /** The series the pointer is at here (its line, or its name), for that list. */
+  onHighlight?:    (id: string | null) => void;
+  /** The page's year, marked on the time axis. */
+  markYear?:       number;
+  /** A click in the plot, with the year it was on. */
+  onPickYear?:     (year: number) => void;
 }
 
 interface Point { t: number; value: number }
@@ -75,7 +84,7 @@ interface Series {
   last:   Point;
 }
 
-/** Which series are drawn, and in subset mode which colour slot each has taken. */
+/** Which series are drawn, and where there are more series than colours which colour slot each has taken. */
 interface Shown {
   /** The series set this belongs to; another set starts over. */
   key:   string;
@@ -92,7 +101,7 @@ function takeSlots(prev: ReadonlyMap<string, number>, on: ReadonlySet<string>, o
   const taken = new Set(slots.values());
   for (const id of order) {
     if (!on.has(id) || slots.has(id)) { continue; }
-    const free = CT.categorical.findIndex((_, i) => !taken.has(i));
+    const free = LINE_COLORS.findIndex((_, i) => !taken.has(i));
     if (free < 0) { break; }
     slots.set(id, free);
     taken.add(free);
@@ -100,16 +109,19 @@ function takeSlots(prev: ReadonlyMap<string, number>, on: ReadonlySet<string>, o
   return slots;
 }
 
-function opening(key: string, series: Series[], subset: boolean, defaultIds?: string[]): Shown {
-  const ids = series.map(s => s.id);
-  let on = new Set(ids);
-  if (subset) {
-    const chosen = (defaultIds ?? []).filter(id => on.has(id));
-    on = new Set(chosen.length > 0
-      ? chosen
-      : [...series].sort((a, b) => b.last.value - a.last.value).slice(0, OPENING_COUNT).map(s => s.id));
-  }
-  return { key, on, slots: takeSlots(new Map(), on, ids) };
+/**
+ * The order in which series take a colour: highest last value first, so that where
+ * there are more series than colours it is the lines lowest at the right-hand edge
+ * that are grey.
+ */
+function slotOrder(series: Series[]): string[] {
+  return [...series].sort((a, b) => b.last.value - a.last.value).map(s => s.id);
+}
+
+/** A chart opens with every series on. */
+function opening(key: string, series: Series[]): Shown {
+  const on = new Set(series.map(s => s.id));
+  return { key, on, slots: takeSlots(new Map(), on, slotOrder(series)) };
 }
 
 /**
@@ -165,7 +177,9 @@ function distanceToSegment(px: number, py: number, ax: number, ay: number, bx: n
 
 const isRest = (label: string) => /^övrig/i.test(label);
 
-export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }: Props) {
+export function MultiLineChart({
+  data, title, unit, colorOverrides, namedBeside = false, highlightId, onHighlight, markYear, onPickYear,
+}: Props) {
   const outerRef     = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef       = useRef<SVGSVGElement>(null);
@@ -182,10 +196,22 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
    * has to pick the line out as the old one did.
    */
   const namedRef     = useRef<string | null>(null);
+  // What the page beside the chart is told and asked; in refs, so that a new
+  // function from the page does not draw the chart again.
+  const onHighlightRef = useRef(onHighlight);
+  const onPickYearRef  = useRef(onPickYear);
+  useEffect(() => { onHighlightRef.current = onHighlight; onPickYearRef.current = onPickYear; });
   const pointAt      = useCallback((id: string | null) => {
     namedRef.current = id;
     highlightRef.current(id);
+    onHighlightRef.current?.(id);
   }, []);
+  // The list beside the chart points at a series: its line is picked out as if its name here were.
+  useEffect(() => {
+    if (highlightId === undefined) { return; }
+    namedRef.current = highlightId;
+    highlightRef.current(highlightId);
+  }, [highlightId]);
 
   const series = useMemo<Series[]>(() => data.flatMap(s => {
     const pts = s.points
@@ -198,28 +224,28 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
     return [{ id: s.id, label: s.label, pts, byTime: new Map(pts.map(p => [p.t, p.value])), last: pts[pts.length - 1] }];
   }), [data]);
 
-  // More series than colours: the chart opens with a few, and the legend is where
-  // the reader picks others. Colours are then handed out as series are switched on.
-  const subset    = !colorOverrides && series.length > CT.categorical.length;
+  // More series than colours: the colours go to the lines highest at the right-hand
+  // edge and the rest are grey, until the reader switches some off in the legend and
+  // a colour comes free. No colour is ever on two lines.
+  const subset    = !colorOverrides && series.length > LINE_COLORS.length;
   const seriesKey = series.map(s => s.id).join(',');
 
   // What is on belongs to a series set. A new set (another dataset) starts over;
   // the same set with new figures (another area, another year) keeps the reader's choice.
   const [stored, setStored] = useState<Shown | null>(null);
   const shown = useMemo(
-    () => stored?.key === seriesKey ? stored : opening(seriesKey, series, subset, defaultIds),
-    [stored, seriesKey, series, subset, defaultIds],
+    () => stored?.key === seriesKey ? stored : opening(seriesKey, series),
+    [stored, seriesKey, series],
   );
   const allOn = shown.on.size === series.length;
 
   const update = useCallback((next: (on: ReadonlySet<string>, ids: string[]) => Set<string>) => {
     setStored(prev => {
-      const from = prev?.key === seriesKey ? prev : opening(seriesKey, series, subset, defaultIds);
-      const ids  = series.map(s => s.id);
-      const on   = next(from.on, ids);
-      return { key: seriesKey, on, slots: takeSlots(from.slots, on, ids) };
+      const from = prev?.key === seriesKey ? prev : opening(seriesKey, series);
+      const on   = next(from.on, series.map(s => s.id));
+      return { key: seriesKey, on, slots: takeSlots(from.slots, on, slotOrder(series)) };
     });
-  }, [seriesKey, series, subset, defaultIds]);
+  }, [seriesKey, series]);
 
   // A click on a name: from all, it shows that series alone (the quick way to one
   // line); from a selection, it adds or removes it; on the only one left, it brings
@@ -241,23 +267,26 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
 
   const colorOf = useCallback((id: string, index: number) => {
     if (colorOverrides) { return colorOverrides.get(id) ?? theme.neutral[400]; }
-    if (!subset)        { return CT.categorical[index % CT.categorical.length]; }
+    if (!subset)        { return LINE_COLORS[index % LINE_COLORS.length]; }
     const slot = shown.slots.get(id);
     // On without a slot: every colour is in use, and a used one would name two lines.
-    return slot === undefined ? theme.neutral[400] : CT.categorical[slot];
+    return slot === undefined ? theme.neutral[400] : LINE_COLORS[slot];
   }, [colorOverrides, subset, shown]);
 
   // ── What the drawing and the layout both need ──────────────────────────────
   const visible = useMemo(() => series.filter(s => shown.on.has(s.id)), [series, shown]);
 
-  // A chart that opened with every series keeps one scale while they are switched
-  // on and off, so the axis does not jump between zero-based and not; one that
-  // opened with a few follows what is shown, or a hidden outlier would flatten it.
+  // The foot of the scale is the full set's, so the axis does not jump between
+  // zero-based and not while series are switched on and off. Its top follows what
+  // is shown: switching a line off is how the reader gets an outlier out of the
+  // way of the rest (KPI's one division that peaks at 350).
   const fullDomain = useMemo(() => yDomainOf(series), [series]);
-  const yDomain    = useMemo(
-    () => subset && visible.length > 0 ? yDomainOf(visible) : fullDomain,
-    [subset, visible, fullDomain],
-  );
+  const yDomain    = useMemo<[number, number]>(() => {
+    if (visible.length === 0 || visible.length === series.length) { return fullDomain; }
+    const top = d3.max(visible, s => d3.max(s.pts, p => p.value) ?? 0) ?? fullDomain[1];
+    if (top <= fullDomain[0]) { return fullDomain; }
+    return d3.scaleLinear().domain([fullDomain[0], top]).nice(6).domain() as [number, number];
+  }, [visible, series, fullDomain]);
   // From the full set, so the plot keeps its place; wider only if a tick would be cut.
   const left = useMemo(
     () => Math.ceil(Math.max(MIN_LEFT, widestTick(fullDomain, unit ?? '') + 10, widestTick(yDomain, unit ?? '') + 10)),
@@ -280,8 +309,9 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
       && gutter <= Math.min(GUTTER.max, outer.width * GUTTER.share)
       && outer.width - MIN_LEFT - gutter >= MIN_PLOT_W
       && series.length * LABEL_PITCH <= plotH;
-    return direct ? { kind: 'direct', gutter } : { kind: 'legend' };
-  }, [outer, series, colorOverrides]);
+    if (direct) { return { kind: 'direct', gutter }; }
+    return { kind: namedBeside ? 'plain' : 'legend' };
+  }, [outer, series, colorOverrides, namedBeside]);
 
   // Highest last value first, as the lines end and as the tooltip lists them; the rest last.
   const legendOrder = useMemo(() => [...series].sort((a, b) =>
@@ -445,6 +475,25 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
     }
 
     // ── Lines ────────────────────────────────────────────────────────────────
+    // The page's year: a line the lines cross, with the year at its head. It is
+    // solid and stays; the pointer's crosshair is dashed and moves.
+    const marked = markYear === undefined ? undefined
+      : [...allDates].reverse().find(t => new Date(t).getFullYear() === markYear);
+    if (marked !== undefined) {
+      const mx   = Math.round(xScale(marked)) + 0.5;
+      const left = mx > plotW - 40;
+      g.append('line')
+        .attr('x1', mx).attr('x2', mx).attr('y1', 0).attr('y2', plotH)
+        .attr('stroke', theme.neutral[400]).attr('stroke-width', 1);
+      g.append('text')
+        .attr('x', mx + (left ? -5 : 5)).attr('y', 0).attr('dy', '0.8em')
+        .attr('text-anchor', left ? 'end' : 'start')
+        .attr('font-size', TEXT.tick).attr('font-weight', 600)
+        .attr('fill', CT.labelText)
+        .attr('stroke', CT.surface).attr('stroke-width', 3).attr('paint-order', 'stroke')
+        .text(String(markYear));
+    }
+
     const linesG  = g.append('g');
     // One <g> per series (line, markers, end dot), so that dimming covers all of it.
     const lineEls = new Map<string, d3.Selection<SVGGElement, unknown, null, undefined>>();
@@ -455,8 +504,9 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
       if (!shown.on.has(s.id)) { return; }
       const color = colorOf(s.id, i);
       // Every date of the chart within the series' own period, with a hole where
-      // the series has no figure (a year the source withholds): the line stops
-      // there and starts again, it does not run straight across.
+      // the series has no figure (a year the source withholds). The line stops
+      // there and starts again; a thin dashed one joins the two ends, so the eye
+      // keeps hold of the series without reading it as measured in between.
       const span = allDates
         .filter(t => t >= s.pts[0].t && t <= s.last.t)
         .map(t => ({ t, value: s.byTime.get(t) }));
@@ -474,6 +524,23 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
         .attr('stroke-linejoin', 'round')
         .attr('stroke-linecap', 'round')
         .attr('d', line(span));
+      const bridges: Array<[{ t: number; value: number }, { t: number; value: number }]> = [];
+      span.forEach((p, k) => {
+        const before = span[k - 1];
+        if (p.value === undefined || !before || before.value !== undefined) { return; }
+        // The last figure before the hole: the series' period starts with one, so there is one.
+        const from = span.slice(0, k).reverse().find(q => q.value !== undefined);
+        if (from?.value !== undefined) { bridges.push([{ t: from.t, value: from.value }, { t: p.t, value: p.value }]); }
+      });
+      sg.selectAll('line.bridge')
+        .data(bridges)
+        .join('line').attr('class', 'bridge')
+        .attr('x1', b => xScale(b[0].t)).attr('y1', b => yScale(b[0].value))
+        .attr('x2', b => xScale(b[1].t)).attr('y2', b => yScale(b[1].value))
+        .attr('stroke', color)
+        .attr('stroke-width', 1.25)
+        .attr('stroke-dasharray', '1 5')
+        .attr('stroke-linecap', 'round');
       if (sparse) {
         sg.selectAll('circle.obs')
           .data(s.pts)
@@ -531,6 +598,7 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
       dotsG.selectAll('*').remove();
       tip.style.opacity = '0';
       highlight(null);
+      onHighlightRef.current?.(null);
       at = null;
     };
 
@@ -570,15 +638,19 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
       const near = nearestLine(px, py);
 
       if (at?.t !== t || at.near !== near) {
+        if ((at?.near ?? null) !== near) { onHighlightRef.current?.(near); }
         at = { t, near };
         const x = xScale(t);
         crosshair.attr('x1', x).attr('x2', x).style('opacity', 1);
         highlight(near);
 
-        // Only the series that have a figure at this date, highest first.
+        // The series that have a figure at this date, highest first; then those
+        // that have figures before and after it but none here, which are said to
+        // lack one. A series that has not begun or has ended is left out.
         const rows = visible
           .flatMap(s => { const value = s.byTime.get(t); return value === undefined ? [] : [{ s, value }]; })
           .sort((a, b) => b.value - a.value);
+        const lacking = visible.filter(s => !s.byTime.has(t) && t > s.pts[0].t && t < s.last.t);
 
         dotsG.selectAll('circle')
           .data(rows)
@@ -593,8 +665,8 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
         const root = d3.select(tip);
         root.selectAll('*').remove();
         const heading = root.append('div').attr('class', 'mb-1 flex gap-1.5 text-2xs text-tooltip-faint');
+        // The date only: the unit stands once, beside the chart's title.
         heading.append('span').attr('class', 'font-semibold').text(dateText(t));
-        if (unit) { heading.append('span').text(unit); }
         const list = root.append('div').attr('class', 'grid grid-cols-[auto_1fr_auto] items-baseline gap-x-2 gap-y-0.5');
         rows.forEach(r => {
           const weight = r.s.id === near ? 'font-semibold' : '';
@@ -603,6 +675,13 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
             .style('background', colors.get(r.s.id) ?? theme.neutral[400]);
           list.append('span').attr('class', weight).text(r.s.label);
           list.append('span').attr('class', `text-right tabular-nums ${weight}`).text(formatNumber(r.value, decimals, true));
+        });
+        lacking.forEach(s => {
+          list.append('span')
+            .attr('class', 'h-2 w-2 self-center rounded-full border-[1.5px]')
+            .style('border-color', colors.get(s.id) ?? theme.neutral[400]);
+          list.append('span').attr('class', 'text-tooltip-muted').text(s.label);
+          list.append('span').attr('class', 'text-right text-tooltip-faint').text('uppgift saknas');
         });
         tip.style.opacity = '1';
       }
@@ -624,7 +703,10 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
       .attr('fill', 'none')
       .style('pointer-events', 'all')
       .style('touch-action', 'pan-y')
+      .style('cursor', onPickYearRef.current ? 'pointer' : 'default')
       .on('pointerdown pointermove', move)
+      // The year the crosshair stands on becomes the page's.
+      .on('click', () => { if (at) { onPickYearRef.current?.(new Date(at.t).getFullYear()); } })
       .on('pointercancel', hide)
       // A finger leaves the plot by lifting: the figures stay up to be read, until
       // the next touch somewhere else.
@@ -637,7 +719,7 @@ export function MultiLineChart({ data, title, unit, colorOverrides, defaultIds }
       highlightRef.current = () => {};
       tip.style.opacity = '0';
     };
-  }, [series, visible, shown, colorOf, actionOf, toggle, pointAt, dims, layout, left, yDomain, axis, unit]);
+  }, [series, visible, shown, colorOf, actionOf, toggle, pointAt, dims, layout, left, yDomain, axis, markYear]);
 
   const hiddenCount = series.length - shown.on.size;
 
