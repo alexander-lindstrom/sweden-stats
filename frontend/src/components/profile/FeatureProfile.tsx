@@ -88,7 +88,7 @@ function StatMini({ label, value, mean, unit }: {
         <div className="text-sm text-slate-300">—</div>
       ) : (
         <>
-          <div className={`${UI.statValue} truncate`}>{formatNumber(value)}</div>
+          <div className={`${UI.statValue} whitespace-nowrap`}>{formatNumber(value)}</div>
           {unit && <div className={UI.statUnit}>{unit}</div>}
           {delta !== null && (
             <div className={`text-[11px] tabular-nums mt-1 leading-tight ${
@@ -262,7 +262,7 @@ export function FeatureProfile({ selectedFeature, comparisonFeature = null, admi
         {primary.loading ? (
           <Spinner />
         ) : isComparing ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
             <StatCompareMini label="Befolkning" unit={primary.population?.unit ?? ''} a={population?.value ?? null} b={valueOf(comp.population, compCode)} bLoading={comp.loading} />
             {income     && <StatCompareMini label="Medianinkomst"     unit={primary.income?.unit     ?? ''} a={income.value}     b={valueOf(comp.income,     compCode)} bLoading={comp.loading} />}
             {age        && <StatCompareMini label="Medelålder"        unit={primary.age?.unit        ?? ''} a={age.value}        b={valueOf(comp.age,        compCode)} bLoading={comp.loading} />}
@@ -270,7 +270,7 @@ export function FeatureProfile({ selectedFeature, comparisonFeature = null, admi
             {utlandsk   && <StatCompareMini label="Utländsk bakgrund" unit={primary.foreignBg?.unit  ?? ''} a={utlandsk.value}   b={valueOf(comp.foreignBg,  compCode)} bLoading={comp.loading} />}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
             <StatMini label="Befolkning"        value={population?.value ?? null} mean={population?.mean ?? null} unit={primary.population?.unit ?? ''} />
             {income     && <StatMini label="Medianinkomst"     value={income.value}     mean={income.mean}     unit={primary.income?.unit     ?? ''} />}
             {age        && <StatMini label="Medelålder"        value={age.value}        mean={age.mean}        unit={primary.age?.unit        ?? ''} />}

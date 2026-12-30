@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useEffect, type Dispatch, type SetStateAction } from 'react';
 import type { AdminLevel, ScalarDatasetResult, SelectedFeature } from '@/datasets/types';
 import { COUNTY_NAMES } from '@/datasets/adminLevels';
 
@@ -24,9 +24,8 @@ export function useMapKeyboardNavigation(
   selectedFeature:    SelectedFeature | null,
   selectedLevel:      AdminLevel,
   datasetResult:      ScalarDatasetResult | null,
-  setSelectedLevel:   (level: AdminLevel) => void,
+  goToLevel:          (level: AdminLevel, selection?: SelectedFeature | null) => void,
   setSelectedFeature: (feature: SelectedFeature | null) => void,
-  pendingSelectionRef: MutableRefObject<SelectedFeature | null>,
   drillStack:         DrillStackEntry[],
   setDrillStack:      Dispatch<SetStateAction<DrillStackEntry[]>>,
 ): void {
@@ -38,8 +37,7 @@ export function useMapKeyboardNavigation(
       if (drillStack.length > 0) {
         const top = drillStack[drillStack.length - 1];
         setDrillStack(s => s.slice(0, -1));
-        pendingSelectionRef.current = { code: top.code, label: top.label };
-        setSelectedLevel(top.level);
+        goToLevel(top.level, { code: top.code, label: top.label });
         return;
       }
 
@@ -47,15 +45,13 @@ export function useMapKeyboardNavigation(
       if (selectedLevel === 'Municipality') {
         const parentCode  = selectedFeature.code.slice(0, 2);
         const parentLabel = COUNTY_NAMES[parentCode];
-        if (parentLabel) { pendingSelectionRef.current = { code: parentCode, label: parentLabel }; }
-        setSelectedLevel('Region');
+        goToLevel('Region', parentLabel ? { code: parentCode, label: parentLabel } : null);
       } else if (selectedLevel === 'RegSO') {
         const parentCode  = selectedFeature.parentCode;
         const parentLabel = parentCode ? datasetResult?.parentLabels?.[parentCode] : undefined;
-        if (parentCode && parentLabel) { pendingSelectionRef.current = { code: parentCode, label: parentLabel }; }
-        setSelectedLevel('Municipality');
+        goToLevel('Municipality', parentCode && parentLabel ? { code: parentCode, label: parentLabel } : null);
       } else if (selectedLevel === 'DeSO') {
-        setSelectedLevel('RegSO');
+        goToLevel('RegSO');
       } else {
         setSelectedFeature(null);
       }
@@ -63,5 +59,5 @@ export function useMapKeyboardNavigation(
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedFeature, selectedLevel, datasetResult, setSelectedLevel, setSelectedFeature, pendingSelectionRef, drillStack, setDrillStack]);
+  }, [selectedFeature, selectedLevel, datasetResult, goToLevel, setSelectedFeature, drillStack, setDrillStack]);
 }

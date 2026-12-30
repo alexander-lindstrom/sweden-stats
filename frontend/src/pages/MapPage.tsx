@@ -38,9 +38,10 @@ import { useTimeSeriesFetch } from '@/hooks/useTimeSeriesFetch';
 import { useFilterMode } from '@/hooks/useFilterMode';
 import { useMapKeyboardNavigation } from '@/hooks/useMapKeyboardNavigation';
 import { useNavigationState } from '@/hooks/useNavigationState';
-import { useDatasetState, yearsAt } from '@/hooks/useDatasetState';
+import { useDatasetState } from '@/hooks/useDatasetState';
+import { yearsAt } from '@/datasets/years';
 import { useViewState } from '@/hooks/useViewState';
-import { useUrlState } from '@/hooks/useUrlState';
+import { useUrlState, type UrlInitialValues } from '@/hooks/useUrlState';
 import { useAreaFilterDerivedData } from '@/hooks/useAreaFilterDerivedData';
 import { AREA_STATS_YEAR } from '@/hooks/useAreaStats';
 import { useElectionDerivedData } from '@/hooks/useElectionDerivedData';
@@ -82,13 +83,15 @@ const ALL_VIEWS: { key: ViewType; label: string }[] = [
 
 export default function MapPage() {
   // ── URL state (parsed once on mount; drives initial values below) ──────
-  const { initialValues, syncUrl } = useUrlState();
+  // Back and Forward hand over the state of the entry they land on; applied further
+  // down, once the setters exist.
+  const applyUrlRef = useRef<(values: UrlInitialValues) => void>(() => {});
+  const { initialValues, syncUrl } = useUrlState(useCallback((values: UrlInitialValues) => applyUrlRef.current(values), []));
 
-  // Tracks the last admin level the level-change effect ran for.
-  // null = never ran (initial mount). Comparing against selectedLevel lets us
-  // skip Strict Mode's double-invocation (same level as previous run) while
-  // still firing when the user actually changes level (different level).
-  const lastProcessedLevelRef = useRef<AdminLevel | null>(null);
+  // What a level change does to the dataset and the filters. Filled in further down,
+  // once those exist; the navigation hook calls it from goToLevel.
+  const levelChangeRef = useRef<(level: AdminLevel) => void>(() => {});
+  const onLevelChange  = useCallback((level: AdminLevel) => levelChangeRef.current(level), []);
 
   // ── Pinned Kolada KPIs ─────────────────────────────────────────────────
   const pinnedKolada = usePinnedKolada();
@@ -125,16 +128,15 @@ export default function MapPage() {
     selectedLevel:     initialValues.selectedLevel     ?? undefined,
     selectedFeature:   initialValues.selectedFeature   ?? undefined,
     comparisonFeature: initialValues.comparisonFeature ?? undefined,
-  });
+  }, onLevelChange);
   const {
-    selectedLevel, setSelectedLevel,
+    selectedLevel, goToLevel,
     selectedFeature, setSelectedFeature,
     selectionLevel, setSelectionLevel,
     comparisonFeature, setComparisonFeature,
     drillStack, setDrillStack,
     selectedLan, setSelectedLan,
     selectedMuni, setSelectedMuni,
-    pendingSelectionRef,
     userDismissedPanel,
     breadcrumbAncestors,
     handleFeatureSelect,
@@ -174,7 +176,7 @@ export default function MapPage() {
   );
   const {
     selectedDatasetId, setSelectedDatasetId,
-    selectedYear,
+    selectedYear, setYear,
     displayYear,
     handleYearChange,
     activeParty, setActiveParty,
@@ -245,21 +247,17 @@ export default function MapPage() {
   const donutResult         = datasetResult?.kind === 'donut'             ? datasetResult : null;
   const resultLabels        = scalarResult?.labels ?? electionResult?.labels;
 
-  // Sub-level fetch so hovering sub-boundaries shows their own values.
-  // Pass allDatasets only when the active descriptor explicitly supports the sub-level —
-  // this lets pinned Kolada KPIs with municipality_type='A' show municipality values
-  // when the user is at Region level, while preventing spurious fetches at lower levels
-  // where Kolada has no sub-boundary (RegSO/DeSO) data.
+  // The selected area's parts, one level down, so hovering them shows their own values.
+  // Only when the dataset exists at that level: asking for one that does not is an error
+  // (and used to show as "Kunde inte hämta …" on every selection).
   const subLevel = SUB_LEVEL_FOR_FETCH[selectedLevel];
-  const subLevelDatasets = subLevel && activeDescriptor?.supportedLevels.includes(subLevel)
-    ? allDatasets
-    : undefined;
+  const fetchParts = !!selectedFeature && !!subLevel && !!activeDescriptor?.supportedLevels.includes(subLevel);
   const { datasetResult: subDatasetResult } = useDatasetFetch(
-    selectedFeature && subLevel ? selectedDatasetId : null,
+    fetchParts ? selectedDatasetId : null,
     subLevel ?? selectedLevel,
     selectedYear,
     undefined,
-    subLevelDatasets,
+    allDatasets,
   );
   const subScalarResult    = subDatasetResult?.kind === 'scalar'   ? subDatasetResult as ScalarDatasetResult : null;
   const subElectionResult  = subDatasetResult?.kind === 'election' ? subDatasetResult : null;
@@ -365,16 +363,13 @@ export default function MapPage() {
 
   useMapKeyboardNavigation(
     selectedFeature, selectedLevel, scalarResult,
-    setSelectedLevel, setSelectedFeature, pendingSelectionRef,
+    goToLevel, setSelectedFeature,
     drillStack, setDrillStack,
   );
 
   const handleReset = () => {
     setDrillStack([]);
-    setSelectedLevel('Region');
-    setSelectedFeature(null);
-    setComparisonFeature(null);
-    resetDatasetForLevel('Region');
+    goToLevel('Region');
     setActiveView('map');
     setActiveChartType('bar');
     setFilterEnabled(false);
@@ -395,33 +390,33 @@ export default function MapPage() {
     setMapResetToken(t => t + 1);
   };
 
-  // When admin level changes: reset dataset if unavailable, clear comparison/filters/selection.
-  // lastProcessedLevelRef tracks the last level this effect ran for:
-  //   - null  → initial mount: run dataset/level sync but skip state clearing to preserve URL state
-  //   - same  → Strict Mode re-invocation with no real level change, skip entirely
-  //   - diff  → user changed the level, run everything
-  useEffect(() => {
-    const prev = lastProcessedLevelRef.current;
-    lastProcessedLevelRef.current = selectedLevel;
-    if (prev === selectedLevel) { return; }
-
-    // Always run on mount and on level change: ensures a valid default dataset is set
-    // (no-op if the URL-provided dataset is already valid for this level).
-    resetDatasetForLevel(selectedLevel);
-    setSelectionLevel(selectedLevel);
-
-    // Skip state clearing on initial mount to preserve URL-initialized state.
-    if (prev === null) { return; }
-
-    setComparisonFeature(null);
+  // A level change replaces a dataset the new level does not have, and drops the filter
+  // criteria, which are thresholds on that level's values. Both happen in the render that
+  // changes the level (goToLevel), so no fetch is started for a pair that does not exist.
+  levelChangeRef.current = (level) => {
+    resetDatasetForLevel(level);
     setFilterCriteria([]);
-    if (pendingSelectionRef.current) {
-      setSelectedFeature(pendingSelectionRef.current);
-      pendingSelectionRef.current = null;
-    } else {
-      setSelectedFeature(null);
-    }
-  }, [selectedLevel, resetDatasetForLevel, pendingSelectionRef, setComparisonFeature, setSelectedFeature, setSelectionLevel]);
+  };
+  // On mount, and when the list of datasets changes: make sure the dataset in use is one
+  // the level has (a link without one, a Kolada figure that was unpinned).
+  const selectedLevelRef = useRef(selectedLevel);
+  selectedLevelRef.current = selectedLevel;
+  useEffect(() => {
+    resetDatasetForLevel(selectedLevelRef.current);
+  }, [resetDatasetForLevel]);
+
+  // Back / Forward: take on the state in the URL the browser went to.
+  applyUrlRef.current = (values) => {
+    const level = values.selectedLevel ?? 'Region';
+    setDrillStack([]);
+    goToLevel(level, values.selectedFeature, values.comparisonFeature);
+    if (values.selectedDatasetId) { setSelectedDatasetId(values.selectedDatasetId); }
+    if (values.selectedYear !== null) { setYear(values.selectedYear); }
+    setActiveParty(values.activeParty);
+    setActiveView(values.activeView ?? 'map');
+    setActiveChartType(values.activeChartType ?? 'bar');
+    setActiveBreakdownId(values.activeBreakdownId);
+  };
 
   // Browser tab reflects what is on screen — useful in history and when several tabs are open.
   useEffect(() => {
@@ -500,7 +495,7 @@ export default function MapPage() {
 
       <MapSidebar
         selectedLevel={selectedLevel}
-        onLevelChange={(l) => { setSelectedLevel(l); setMobileSidebarOpen(false); }}
+        onLevelChange={(l) => { if (l !== selectedLevel) { goToLevel(l); } setMobileSidebarOpen(false); }}
         selectedDatasetId={selectedDatasetId}
         onDatasetChange={(id) => { setSelectedDatasetId(id); setMobileSidebarOpen(false); }}
         onDatasetIntent={handleDatasetIntent}
@@ -552,7 +547,9 @@ export default function MapPage() {
             <span className="hidden lg:inline">Meny</span>
           </button>
 
-          {/* View tabs */}
+          {/* View tabs. The one part of the bar that gives way: on a narrow screen it
+              scrolls sideways, and the controls to its right stay on screen. */}
+          <div className="flex items-stretch min-w-0 overflow-x-auto overflow-y-hidden no-scrollbar">
           {ALL_VIEWS.map(({ key, label }, index) => {
             const supported = (key === 'profile' && selectedLevel !== 'Country') || availableViews.includes(key);
             return (
@@ -562,7 +559,7 @@ export default function MapPage() {
                   onClick={() => { if (supported) { setActiveView(key); } }}
                   disabled={!supported}
                   className={[
-                    'px-3 text-sm font-medium transition-colors -mb-px border-b-2 whitespace-nowrap',
+                    'px-2 sm:px-3 text-sm font-medium transition-colors border-b-2 whitespace-nowrap',
                     !supported
                       ? 'text-slate-300 border-transparent cursor-not-allowed'
                       : activeView === key
@@ -575,21 +572,22 @@ export default function MapPage() {
               </Fragment>
             );
           })}
+          </div>
 
           {/* Spacer */}
           <div className="flex-1" />
 
           {/* Source attribution */}
           {activeDescriptor?.source && (
-            <span className="hidden sm:flex items-center self-center mr-2 px-2 py-0.5 rounded bg-slate-100 text-[11px] text-slate-500">
-              Källa: {activeDescriptor.source}
+            <span className="hidden lg:flex flex-shrink-0 items-center self-center mr-2 px-2 py-0.5 rounded bg-slate-100 text-[11px] text-slate-500 whitespace-nowrap">
+              Källa: {activeDescriptor.sourceByLevel?.[selectedLevel] ?? activeDescriptor.source}
             </span>
           )}
 
           {/* Party selector */}
           {electionResult && (activeView === 'map' || activeChartType === 'party-ranking') && (
-            <div className="flex items-center gap-2 self-center pl-3 border-l border-slate-200">
-              <SectionLabel className="hidden sm:inline">Parti</SectionLabel>
+            <div className="flex flex-shrink-0 items-center gap-2 self-center pl-2 sm:pl-3 border-l border-slate-200">
+              <SectionLabel className="hidden lg:inline">Parti</SectionLabel>
               <Dropdown
                 inputSize="sm"
                 value={activeParty ?? ''}
@@ -604,7 +602,7 @@ export default function MapPage() {
 
           {/* Bivariate toggle */}
           {activeView === 'map' && scalarResult && !electionResult && (
-            <div className="hidden md:flex items-center self-center pl-3 border-l border-slate-200">
+            <div className="hidden md:flex flex-shrink-0 items-center self-center pl-3 border-l border-slate-200">
               <button
                 onClick={() => setBivariateMode(m => !m)}
                 title={bivariateMode ? 'Visa en variabel' : 'Visa två variabler på kartan (bivariat)'}
@@ -620,8 +618,8 @@ export default function MapPage() {
             </div>
           )}
 
-          {/* Interaction help */}
-          <div className="relative self-center ml-3">
+          {/* Interaction help: mouse and keyboard gestures, so not on a phone */}
+          <div className="relative hidden sm:block flex-shrink-0 self-center ml-3">
             <button
               onClick={() => setShortcutsOpen(o => !o)}
               aria-label="Så här navigerar du"
@@ -670,7 +668,7 @@ export default function MapPage() {
             }}
             title={isPanelOpen ? 'Dölj panel' : 'Visa panel'}
             className={[
-              'self-center ml-3 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border',
+              'self-center flex-shrink-0 ml-2 sm:ml-3 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border',
               isPanelOpen
                 ? 'bg-blue-50 border-blue-200 text-blue-600'
                 : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700',
@@ -694,7 +692,7 @@ export default function MapPage() {
 
         {/* Context strip — always visible: where am I (breadcrumb) + what am I looking at (dataset · level · year) */}
         <div className="h-9 flex items-center px-3 border-b border-slate-100 bg-white flex-shrink-0 text-xs gap-2">
-          <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto">
+          <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto no-scrollbar">
             {selectedFeature ? (
               <button onClick={handleClearSelection} className="text-blue-600 hover:text-blue-800 transition-colors whitespace-nowrap" title="Avmarkera och zooma ut">
                 Sverige
@@ -703,7 +701,7 @@ export default function MapPage() {
               <span className="text-slate-700 font-medium whitespace-nowrap">Sverige</span>
             )}
             {selectedFeature && breadcrumbAncestors.map(entry => (
-              <span key={`${entry.level}-${entry.code}`} className="flex items-center gap-1">
+              <span key={`${entry.level}-${entry.code}`} className="hidden sm:flex items-center gap-1">
                 <span className="text-slate-300 mx-0.5">›</span>
                 <button
                   onClick={() => handleBreadcrumbGoto(entry.code, entry.label, entry.level)}

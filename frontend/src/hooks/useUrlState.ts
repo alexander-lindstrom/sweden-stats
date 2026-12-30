@@ -1,5 +1,5 @@
-import { useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef } from 'react';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import type { AdminLevel, ChartType, ViewType } from '@/datasets/types';
 import { ADMIN_LEVELS } from '@/datasets/adminLevels';
 import { DATASETS } from '@/datasets/registry';
@@ -92,17 +92,46 @@ function parseInitialValues(p: URLSearchParams): UrlInitialValues {
  *   Pushes a history entry when `selectedLevel` or `selectedDatasetId` changes
  *   (enabling back-button navigation between major views); replaces for all
  *   other updates so year/feature/view changes don't pollute history.
+ * - `onHistoryNavigation`: called with the URL's values when the user goes Back or
+ *   Forward, so the page can take that state on. Without it the sync above would
+ *   write the current state straight back over the entry the user went to.
  */
-export function useUrlState(): { initialValues: UrlInitialValues; syncUrl: (state: UrlSyncState) => void } {
+export function useUrlState(
+  onHistoryNavigation?: (values: UrlInitialValues) => void,
+): { initialValues: UrlInitialValues; syncUrl: (state: UrlSyncState) => void } {
   // Snapshot params once at creation — never re-read from window.location.
   const initialParamsRef = useRef(new URLSearchParams(window.location.search));
   const initialValues    = useRef(parseInitialValues(initialParamsRef.current)).current;
 
   const [, setSearchParams] = useSearchParams();
+  // syncUrl must keep its identity when the location changes: the page's sync effect
+  // would otherwise run on Back, before the state has followed, and write the old state
+  // over the entry the user went to.
+  const setSearchParamsRef = useRef(setSearchParams);
+  setSearchParamsRef.current = setSearchParams;
 
   // Track prev level/dataset so we know when to push vs. replace.
   const prevLevelRef   = useRef<AdminLevel | null>(null);
   const prevDatasetRef = useRef<string | null>(null);
+
+  // Back / Forward. The router's location is the source: by the time a popstate listener
+  // of our own ran, the page could already have written to the address bar.
+  const location        = useLocation();
+  const navigationType  = useNavigationType();
+  const handledKeyRef   = useRef(location.key);
+  const onNavigationRef = useRef(onHistoryNavigation);
+  onNavigationRef.current = onHistoryNavigation;
+  useEffect(() => {
+    if (location.key === handledKeyRef.current) { return; }
+    handledKeyRef.current = location.key;
+    if (navigationType !== 'POP') { return; }  // our own push or replace
+    const values = parseInitialValues(new URLSearchParams(location.search));
+    // The state this brings is already a history entry: the sync that follows must
+    // replace it, not push a new one on top (which would drop Forward).
+    prevLevelRef.current   = values.selectedLevel;
+    prevDatasetRef.current = values.selectedDatasetId;
+    onNavigationRef.current?.(values);
+  }, [location, navigationType]);
 
   const syncUrl = useCallback((state: UrlSyncState) => {
     const shouldPush =
@@ -146,8 +175,8 @@ export function useUrlState(): { initialValues: UrlInitialValues; syncUrl: (stat
       params.chart = state.activeChartType;
     }
 
-    setSearchParams(params, { replace: !shouldPush });
-  }, [setSearchParams]);
+    setSearchParamsRef.current(params, { replace: !shouldPush });
+  }, []);
 
   return { initialValues, syncUrl };
 }

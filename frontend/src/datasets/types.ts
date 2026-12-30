@@ -122,6 +122,8 @@ export interface DatasetDescriptor {
   /** Display name for the group header. Only needed on one descriptor in the group. */
   groupLabel?: string;
   source: string;
+  /** Where the figures come from at a level, where that is not `source`. */
+  sourceByLevel?: Partial<Record<AdminLevel, string>>;
   /** Unit label shown on time series charts (e.g. 'poäng', '%'). */
   timeSeriesUnit?: string;
   /** Y-axis label for time series charts. Defaults to descriptor label when absent. */
