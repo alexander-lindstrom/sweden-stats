@@ -8,7 +8,8 @@ are cut to a land mask first.
 
 The land mask is the union of
   - SCB's generalised kommun boundaries (Kommun_Sweref99TM.zip). They follow the coast
-    and leave out the sea and the four large lakes, with a smooth, simplified coastline:
+    and leave out the sea and seven large lakes (Vänern, Vättern, Mälaren, Hjälmaren,
+    Siljan, Storsjön and the Hornavan group), with a smooth, simplified coastline:
     the look the map is after; and
   - SCB's built-up areas (tätorter and småorter 2025).
 
@@ -19,6 +20,13 @@ entirely in the "sea" and vanished from the map (central Kalmar and Helsingborg,
 of Kungsholmen, Göteborg's southern archipelago), and 8 % of all built-up land was
 trimmed away. Built-up land is land by definition, so adding it keeps every area and
 leaves the uninhabited coast as smooth as before.
+
+The generalised kommuner also fail to meet in three places, leaving slivers of "water"
+between neighbours: 8 km long and up to 200 m wide between Bollebygd and Borås, 5 km
+between Lekeberg and Örebro, 7 km (and a millimetre wide) between Håbo and Enköping.
+Cut out of the map they were holes in their län, and a selected län drew its outline
+along them. close_gaps() fills them; the file's real holes are the large lakes, the
+narrowest several kilometres across.
 
 Every other level is a union of DeSO areas: DeSO carries its RegSO, kommun and län
 codes, and SCB's own RegSO polygons are exactly the union of their DeSO areas. So the
@@ -45,11 +53,29 @@ CRS        = "EPSG:3006"  # SWEREF 99 TM, metres
 MIN_PART_M2 = 5_000
 
 
+# A hole in the generalised kommuner that is nowhere wider than this is a gap between
+# two of them, not water. The widest gap is some 200 m, the narrowest lake several km.
+MAX_GAP_M = 500
+
+
+def close_gaps(land: shapely.Geometry) -> shapely.Geometry:
+    """`land` without its holes that are narrower than MAX_GAP_M at their widest."""
+    holes = [shapely.polygons(ring) for part in shapely.get_parts(land)
+             for ring in shapely.get_rings(part)[1:]]
+    # A hole that an inward buffer of half the width erases is no wider than that.
+    gaps = [h for h in holes if shapely.is_empty(shapely.buffer(h, -MAX_GAP_M / 2))]
+    for gap in gaps:
+        x, y = shapely.get_coordinates(shapely.centroid(gap))[0]
+        print(f"  closed a gap of {shapely.area(gap) / 1e4:.1f} ha between kommuner at {x:.0f}, {y:.0f}")
+    return shapely.union_all([land, *gaps])
+
+
 def land_mask() -> shapely.Geometry:
     kommuner = gpd.read_file(SCB_DIR / "Kommun_Sweref99TM.zip").set_crs(CRS, allow_override=True)
     built_up = [gpd.read_file(SCB_DIR / f"{name}.source.gpkg").geometry.values
                 for name in ("Tatorter_2025", "Smaorter_2025")]
-    return shapely.union_all(np.concatenate([kommuner.geometry.values, *built_up]))
+    generalised = close_gaps(shapely.union_all(kommuner.geometry.values))
+    return shapely.union_all(np.concatenate([[generalised], *built_up]))
 
 
 def polygons_only(geom: shapely.Geometry) -> shapely.Geometry:
