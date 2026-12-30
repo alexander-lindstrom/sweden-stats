@@ -6,8 +6,8 @@ from fastapi import APIRouter, HTTPException
 router = APIRouter()
 
 _DATA_BASE = Path(os.getenv("DATA_DIR", str(Path(__file__).parent.parent / "data")))
-EXPENSES_DATA_PATH = _DATA_BASE / "economy/state_expenses_1997_2024.json"
-REVENUE_DATA_PATH  = _DATA_BASE / "economy/state_revenue_2006_2024.json"
+EXPENSES_DATA_PATH = _DATA_BASE / "economy/state_expenses_1997_2025.json"
+REVENUE_DATA_PATH  = _DATA_BASE / "economy/state_revenue_2006_2025.json"
 
 @router.get("/api/expenses/")
 async def get_all_expenses():

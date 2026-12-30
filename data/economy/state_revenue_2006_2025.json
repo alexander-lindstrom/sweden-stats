@@ -16490,10 +16490,6 @@
                 "value": 30.669831000006525
               },
               {
-                "name": "Artistskatt",
-                "value": 0.0
-              },
-              {
                 "name": "Fackföreningsavgift",
                 "value": 0.0
               },
@@ -16611,10 +16607,6 @@
                 "value": 647.189222
               },
               {
-                "name": "Övrigt",
-                "value": 0.0
-              },
-              {
                 "name": "Arbetsgivaravgifter",
                 "value": -6559.67802019
               },
@@ -16705,10 +16697,6 @@
                 "value": 557860.60514787
               },
               {
-                "name": "Skattelättnad för vissa byggtjänster",
-                "value": 0.0
-              },
-              {
                 "name": "Skatt på tobak",
                 "value": 10966.054776
               },
@@ -16781,10 +16769,6 @@
                 "value": 143.494837
               },
               {
-                "name": "Skatt på termisk effekt i kärnkraftsreaktorer",
-                "value": 0.0
-              },
-              {
                 "name": "Avfallsskatt",
                 "value": 347.563662
               },
@@ -16853,10 +16837,6 @@
                 "value": 4219.778586
               },
               {
-                "name": "Lotteriskatt",
-                "value": 0.0
-              },
-              {
                 "name": "Spelavgifter",
                 "value": 87.5265934
               },
@@ -16865,20 +16845,8 @@
                 "value": 0.916158
               },
               {
-                "name": "Lokalradioavgifter",
-                "value": 0.0
-              },
-              {
-                "name": "Avgifter avseende Myndigheten för radio och tv",
-                "value": 0.0
-              },
-              {
                 "name": "Avgifter för telekommunikation",
                 "value": 124.573135
-              },
-              {
-                "name": "Försäljningsskatt på motorfordon",
-                "value": 0.0
               }
             ]
           },
@@ -16888,10 +16856,6 @@
               {
                 "name": "Tullmedel",
                 "value": 7935.820838
-              },
-              {
-                "name": "Sockeravgifter",
-                "value": 0.0
               }
             ]
           },
@@ -16908,7 +16872,7 @@
               },
               {
                 "name": "Omprövningar aktuellt taxeringsår",
-                "value": -1200.0
+                "value": -2678.176924
               },
               {
                 "name": "Omprövningar äldre taxeringsår",
@@ -16916,11 +16880,11 @@
               },
               {
                 "name": "Anstånd",
-                "value": -730.893134
+                "value": -964.826898
               },
               {
                 "name": "Övriga skatter",
-                "value": 4703.99917419
+                "value": 3365.02691219
               },
               {
                 "name": "Skattetillägg",
@@ -16933,10 +16897,6 @@
               {
                 "name": "Insättningsgarantiavgifter",
                 "value": 2361.81146072
-              },
-              {
-                "name": "Avgifter till Kärnavfallsfonden",
-                "value": 0.0
               },
               {
                 "name": "Batteriavgifter",
@@ -16983,7 +16943,7 @@
             "children": [
               {
                 "name": "Uppbördsförskjutningar",
-                "value": 42308.64148632
+                "value": 45359.72443632
               },
               {
                 "name": "Kommuner och regioner",
@@ -17373,10 +17333,6 @@
                 "value": 8047.87212635
               },
               {
-                "name": "Jordbrukstullar och sockeravgifter",
-                "value": 0.0
-              },
-              {
                 "name": "Utjämningsavgift för LSS-kostnader",
                 "value": 5718.041486
               }
@@ -17426,19 +17382,15 @@
             "children": [
               {
                 "name": "Statlig inkomstskatt",
-                "value": 62844.45191492
+                "value": 63890.917668
               },
               {
                 "name": "Kommunal inkomstskatt",
-                "value": 927744.07239712
+                "value": 928426.073764
               },
               {
                 "name": "Allmän pensionsavgift",
-                "value": 31.621785750001436
-              },
-              {
-                "name": "Artistskatt",
-                "value": 0.0
+                "value": 32.411856999999145
               },
               {
                 "name": "Fackföreningsavgift",
@@ -17446,27 +17398,27 @@
               },
               {
                 "name": "Arbetslöshetskassa",
-                "value": -1620.0
+                "value": -1645.678013
               },
               {
                 "name": "Fastighetsavgift",
-                "value": -541.66105853
+                "value": -569.57042
               },
               {
                 "name": "Sjöinkomst",
-                "value": -40.608897
+                "value": -40.450658
               },
               {
                 "name": "Jobbskatteavdrag",
-                "value": -180860.27179095
+                "value": -181291.17467
               },
               {
                 "name": "Avdrag för hushållsarbete",
-                "value": -20114.7192443
+                "value": -20155.919716
               },
               {
                 "name": "Gåvor till ideell verksamhet",
-                "value": -512.457977
+                "value": -533.87083
               },
               {
                 "name": "Övriga skattereduktioner",
@@ -17474,23 +17426,23 @@
               },
               {
                 "name": "Skattereduktion för boende i vissa områden",
-                "value": -1359.552261
+                "value": -1354.292586
               },
               {
                 "name": "Skattereduktion sjuk- och aktivitetsersättning",
-                "value": -3839.87664844
+                "value": -3977.333995
               },
               {
                 "name": "Skattereduktion för förnybar el",
-                "value": -746.8753467
+                "value": -927.757983
               },
               {
                 "name": "Skattereduktion för installation av grön teknik",
-                "value": -3394.81407636
+                "value": -3384.201519
               },
               {
                 "name": "Skattereduktion för förvärvsinkomst",
-                "value": -9107.21764
+                "value": -9154.96888
               }
             ]
           },
@@ -17499,15 +17451,15 @@
             "children": [
               {
                 "name": "Sjukförsäkringsavgift",
-                "value": 82721.53805289
+                "value": 82798.542682
               },
               {
                 "name": "Föräldraförsäkringsavgift",
-                "value": 61069.4138049
+                "value": 61078.778162
               },
               {
                 "name": "Arbetsskadeavgift",
-                "value": 4688.61972594
+                "value": 4707.501481
               },
               {
                 "name": "Ålderspensionsavgift",
@@ -17515,27 +17467,27 @@
               },
               {
                 "name": "Efterlevandepensionsavgift",
-                "value": 14182.50736871
+                "value": 14132.729333
               },
               {
                 "name": "Arbetsmarknadsavgift",
-                "value": 57851.331573
+                "value": 57852.609386000004
               },
               {
                 "name": "Allmän löneavgift",
-                "value": 273806.44767217
+                "value": 273666.49047099997
               },
               {
                 "name": "Ofördelade avgifter",
-                "value": -81.580569
+                "value": -130.636319
               },
               {
                 "name": "Nedsatta avgifter",
-                "value": 5389.62202176
+                "value": 5295.84271376
               },
               {
                 "name": "Ålderspensionsavgift, netto",
-                "value": 4673.27921701
+                "value": 4402.073671
               },
               {
                 "name": "Avgifter till premiepensionssystemet",
@@ -17543,7 +17495,7 @@
               },
               {
                 "name": "Pensionskostnader, företag",
-                "value": 56937.04620003
+                "value": 57942.703066
               },
               {
                 "name": "Pensionskostnader, staten",
@@ -17555,23 +17507,19 @@
               },
               {
                 "name": "Egenföretagare",
-                "value": 652.69132636
-              },
-              {
-                "name": "Övrigt",
-                "value": 0.0
+                "value": 643.780881
               },
               {
                 "name": "Arbetsgivaravgifter",
-                "value": -3687.73680076
+                "value": -3599.26674676
               },
               {
                 "name": "Egenavgifter, generell nedsättning",
-                "value": -1641.274697
+                "value": -1635.860124
               },
               {
                 "name": "Egenavgifter, regional nedsättning",
-                "value": -60.610524
+                "value": -60.715843
               },
               {
                 "name": "Tjänstegruppliv",
@@ -17584,23 +17532,23 @@
             "children": [
               {
                 "name": "Skatt på kapital",
-                "value": 133582.19181027
+                "value": 130563.224847
               },
               {
                 "name": "Skattereduktion kapital",
-                "value": -46614.30112252
+                "value": -45401.730756
               },
               {
                 "name": "Expansionsmedelsskatt",
-                "value": 117.61186537
+                "value": 145.235294
               },
               {
                 "name": "Skatt på företagsvinster",
-                "value": 212305.97638115
+                "value": 203039.550002
               },
               {
                 "name": "Skattereduktioner",
-                "value": -119.121289
+                "value": -115.861709
               },
               {
                 "name": "Kupongskatt",
@@ -17608,11 +17556,11 @@
               },
               {
                 "name": "Avkastningsskatt hushåll",
-                "value": 592.429743
+                "value": 820.998312
               },
               {
                 "name": "Avkastningsskatt företag",
-                "value": 29287.43441469
+                "value": 30071.667541
               },
               {
                 "name": "Avkastningsskatt på individuellt pensionssparande",
@@ -17620,19 +17568,19 @@
               },
               {
                 "name": "Fastighetsskatt hushåll",
-                "value": 836.01146327
+                "value": 813.714427
               },
               {
                 "name": "Fastighetsskatt företag",
-                "value": 16050.29806012
+                "value": 16164.6045
               },
               {
                 "name": "Kommunal fastighetsavgift hushåll",
-                "value": 19452.49874822
+                "value": 19627.992424
               },
               {
                 "name": "Kommunal fastighetsavgift företag",
-                "value": 4969.36692761
+                "value": 4983.282619
               },
               {
                 "name": "Stämpelskatt",
@@ -17640,7 +17588,7 @@
               },
               {
                 "name": "Riskskatt för kreditinstitut",
-                "value": 5480.929664
+                "value": 6727.210543
               }
             ]
           },
@@ -17649,11 +17597,7 @@
             "children": [
               {
                 "name": "Mervärdesskatt",
-                "value": 561999.84024513
-              },
-              {
-                "name": "Skattelättnad för vissa byggtjänster",
-                "value": 0.0
+                "value": 561902.61696719
               },
               {
                 "name": "Skatt på tobak",
@@ -17685,7 +17629,7 @@
               },
               {
                 "name": "Skatt på elektrisk kraft",
-                "value": 31469.47477429
+                "value": 31120.372997
               },
               {
                 "name": "Energiskatt bensin",
@@ -17728,10 +17672,6 @@
                 "value": 143.933461
               },
               {
-                "name": "Skatt på termisk effekt i kärnkraftsreaktorer",
-                "value": 0.0
-              },
-              {
                 "name": "Avfallsskatt",
                 "value": 427.354686
               },
@@ -17765,7 +17705,7 @@
               },
               {
                 "name": "Intäkter från handel med elcertifikat",
-                "value": 198.0
+                "value": 123.0
               },
               {
                 "name": "Flaskhalsintäkter",
@@ -17789,7 +17729,7 @@
               },
               {
                 "name": "Systembolaget AB:s överskott",
-                "value": 343.39424935
+                "value": 361.992647
               },
               {
                 "name": "Inlevererat överskott från Svenska Spel AB",
@@ -17800,10 +17740,6 @@
                 "value": 4802.468255
               },
               {
-                "name": "Lotteriskatt",
-                "value": 0.0
-              },
-              {
                 "name": "Spelavgifter",
                 "value": 44.893592
               },
@@ -17812,20 +17748,8 @@
                 "value": 0.056223
               },
               {
-                "name": "Lokalradioavgifter",
-                "value": 0.0
-              },
-              {
-                "name": "Avgifter avseende Myndigheten för radio och tv",
-                "value": 0.0
-              },
-              {
                 "name": "Avgifter för telekommunikation",
                 "value": 130.899927
-              },
-              {
-                "name": "Försäljningsskatt på motorfordon",
-                "value": 0.0
               }
             ]
           },
@@ -17835,10 +17759,6 @@
               {
                 "name": "Tullmedel",
                 "value": 8480.09971506
-              },
-              {
-                "name": "Sockeravgifter",
-                "value": 0.0
               }
             ]
           },
@@ -17855,7 +17775,7 @@
               },
               {
                 "name": "Omprövningar aktuellt beskattningsår",
-                "value": -1200.0
+                "value": -5563.833555
               },
               {
                 "name": "Omprövningar äldre beskattningsår",
@@ -17863,15 +17783,15 @@
               },
               {
                 "name": "Anstånd",
-                "value": 2483.557308
+                "value": 2023.4306829999998
               },
               {
                 "name": "Övriga skatter",
-                "value": 5208.25540769
+                "value": 2906.03252469
               },
               {
                 "name": "Skattetillägg",
-                "value": 1846.330212
+                "value": 1846.3302119999998
               },
               {
                 "name": "Förseningsavgifter",
@@ -17880,10 +17800,6 @@
               {
                 "name": "Insättningsgarantiavgifter",
                 "value": 2349.43648903
-              },
-              {
-                "name": "Avgifter till Kärnavfallsfonden",
-                "value": 0.0
               },
               {
                 "name": "Batteriavgifter",
@@ -17899,7 +17815,7 @@
               },
               {
                 "name": "Avgifter till public service",
-                "value": 8837.95225738
+                "value": 8859.40811096
               }
             ]
           },
@@ -17917,11 +17833,11 @@
             "children": [
               {
                 "name": "Kommunala skatter",
-                "value": -951688.11771441
+                "value": -952498.510236
               },
               {
                 "name": "Avgifter till AP-fonder",
-                "value": -327009.20916461
+                "value": -326689.274608
               }
             ]
           },
@@ -17930,15 +17846,15 @@
             "children": [
               {
                 "name": "Uppbördsförskjutningar",
-                "value": -1059.03013415
+                "value": 13696.08141149
               },
               {
                 "name": "Kommuner och regioner",
-                "value": -18700.00165159
+                "value": -17889.60913
               },
               {
                 "name": "Ålderspensionssystemet",
-                "value": -2085.14506539
+                "value": -2405.079622
               },
               {
                 "name": "Företag och hushåll",
@@ -17946,7 +17862,7 @@
               },
               {
                 "name": "Kyrkosamfund",
-                "value": -24.065128
+                "value": -170.655485
               },
               {
                 "name": "EU",
@@ -18333,10 +18249,6 @@
                 "value": 8303.71858906
               },
               {
-                "name": "Jordbrukstullar och sockeravgifter",
-                "value": 0.0
-              },
-              {
                 "name": "Utjämningsavgift för LSS-kostnader",
                 "value": 5827.340293
               }
@@ -18363,11 +18275,960 @@
               },
               {
                 "name": "Intäkter från handel med elcertifikat",
-                "value": -198.0
+                "value": -123.0
               },
               {
                 "name": "Flaskhalsintäkter",
                 "value": -12.651566
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "2025": {
+    "name": "Total Revenue 2025",
+    "children": [
+      {
+        "name": "Statens skatteinkomster",
+        "children": [
+          {
+            "name": "Direkta skatter på arbete",
+            "children": [
+              {
+                "name": "Statlig inkomstskatt",
+                "value": 63958.87883293
+              },
+              {
+                "name": "Kommunal inkomstskatt",
+                "value": 959267.58269786
+              },
+              {
+                "name": "Allmän pensionsavgift",
+                "value": 33.61558076998335
+              },
+              {
+                "name": "Artistskatt",
+                "value": 0.0
+              },
+              {
+                "name": "Fackföreningsavgift",
+                "value": 0.0
+              },
+              {
+                "name": "Arbetslöshetskassa",
+                "value": -1620.0
+              },
+              {
+                "name": "Fastighetsavgift",
+                "value": -625.82567449
+              },
+              {
+                "name": "Sjöinkomst",
+                "value": -40.450658
+              },
+              {
+                "name": "Jobbskatteavdrag",
+                "value": -201535.02282372
+              },
+              {
+                "name": "Avdrag för hushållsarbete",
+                "value": -30435.01675398
+              },
+              {
+                "name": "Gåvor till ideell verksamhet",
+                "value": -533.87083
+              },
+              {
+                "name": "Övriga skattereduktioner",
+                "value": 0.0
+              },
+              {
+                "name": "Skattereduktion för boende i vissa områden",
+                "value": -1354.292586
+              },
+              {
+                "name": "Skattereduktion sjuk- och aktivitetsersättning",
+                "value": -4140.62947629
+              },
+              {
+                "name": "Skattereduktion för förnybar el",
+                "value": -974.14588215
+              },
+              {
+                "name": "Skattereduktion för installation av grön teknik",
+                "value": -3602.0995624
+              },
+              {
+                "name": "Skattereduktion för förvärvsinkomst",
+                "value": -9265.80901001
+              }
+            ]
+          },
+          {
+            "name": "Indirekta skatter på arbete",
+            "children": [
+              {
+                "name": "Sjukförsäkringsavgift",
+                "value": 85223.11043893
+              },
+              {
+                "name": "Föräldraförsäkringsavgift",
+                "value": 62887.50723974
+              },
+              {
+                "name": "Arbetsskadeavgift",
+                "value": 4828.2515438400005
+              },
+              {
+                "name": "Ålderspensionsavgift",
+                "value": 249601.339202
+              },
+              {
+                "name": "Efterlevandepensionsavgift",
+                "value": 14603.41339067
+              },
+              {
+                "name": "Arbetsmarknadsavgift",
+                "value": 59823.646643
+              },
+              {
+                "name": "Allmän löneavgift",
+                "value": 281872.73582417
+              },
+              {
+                "name": "Ofördelade avgifter",
+                "value": 2512.41544
+              },
+              {
+                "name": "Nedsatta avgifter",
+                "value": 5384.85464675
+              },
+              {
+                "name": "Ålderspensionsavgift, netto",
+                "value": 4644.44310104
+              },
+              {
+                "name": "Avgifter till premiepensionssystemet",
+                "value": -51966.906077
+              },
+              {
+                "name": "Pensionskostnader, företag",
+                "value": 59826.55934516
+              },
+              {
+                "name": "Pensionskostnader, staten",
+                "value": 6175.53950738
+              },
+              {
+                "name": "Förvärvsinkomster",
+                "value": 626.062568
+              },
+              {
+                "name": "Egenföretagare",
+                "value": 656.57926601
+              },
+              {
+                "name": "Övrigt",
+                "value": 0.0
+              },
+              {
+                "name": "Arbetsgivaravgifter",
+                "value": -3682.76422289
+              },
+              {
+                "name": "Egenavgifter, generell nedsättning",
+                "value": -1641.47138815
+              },
+              {
+                "name": "Egenavgifter, regional nedsättning",
+                "value": -60.61903571
+              },
+              {
+                "name": "Tjänstegruppliv",
+                "value": 578.280023
+              }
+            ]
+          },
+          {
+            "name": "Skatt på kapital",
+            "children": [
+              {
+                "name": "Skatt på kapital",
+                "value": 121861.3519656
+              },
+              {
+                "name": "Skattereduktion kapital",
+                "value": -33773.07313639
+              },
+              {
+                "name": "Expansionsmedelsskatt",
+                "value": 146.15428625
+              },
+              {
+                "name": "Skatt på företagsvinster",
+                "value": 221989.0111464
+              },
+              {
+                "name": "Skattereduktioner",
+                "value": -24.780642
+              },
+              {
+                "name": "Kupongskatt",
+                "value": 8952.49365716
+              },
+              {
+                "name": "Avkastningsskatt hushåll",
+                "value": 820.998312
+              },
+              {
+                "name": "Avkastningsskatt företag",
+                "value": 28889.69890055
+              },
+              {
+                "name": "Avkastningsskatt på individuellt pensionssparande",
+                "value": 664.806429
+              },
+              {
+                "name": "Fastighetsskatt hushåll",
+                "value": 803.988401
+              },
+              {
+                "name": "Fastighetsskatt företag",
+                "value": 16960.09962696
+              },
+              {
+                "name": "Kommunal fastighetsavgift hushåll",
+                "value": 20543.25174111
+              },
+              {
+                "name": "Kommunal fastighetsavgift företag",
+                "value": 5266.9361269
+              },
+              {
+                "name": "Stämpelskatt",
+                "value": 12336.12688007
+              },
+              {
+                "name": "Riskskatt för kreditinstitut",
+                "value": 6727.210543
+              }
+            ]
+          },
+          {
+            "name": "Skatt på konsumtion och insatsvaror",
+            "children": [
+              {
+                "name": "Mervärdesskatt",
+                "value": 583232.14464216
+              },
+              {
+                "name": "Skattelättnad för vissa byggtjänster",
+                "value": 0.0
+              },
+              {
+                "name": "Skatt på tobak",
+                "value": 9027.95218215
+              },
+              {
+                "name": "Skatt på etylalkohol",
+                "value": 5584.036103
+              },
+              {
+                "name": "Skatt på vin",
+                "value": 6795.205446
+              },
+              {
+                "name": "Skatt på mellanklassprodukter",
+                "value": 124.585281
+              },
+              {
+                "name": "Skatt på öl",
+                "value": 5241.207947
+              },
+              {
+                "name": "Privatinförsel av alkohol och tobak",
+                "value": 2.38403338
+              },
+              {
+                "name": "Skatt på vissa nikotinhaltiga produkter",
+                "value": 782.400148
+              },
+              {
+                "name": "Skatt på elektrisk kraft",
+                "value": 31825.71991398
+              },
+              {
+                "name": "Energiskatt bensin",
+                "value": 4648.050233
+              },
+              {
+                "name": "Energiskatt oljeprodukter",
+                "value": 6752.096493
+              },
+              {
+                "name": "Energiskatt övrigt",
+                "value": 14.061332
+              },
+              {
+                "name": "Koldioxidskatt bensin",
+                "value": 9081.708427
+              },
+              {
+                "name": "Koldioxidskatt oljeprodukter",
+                "value": 15122.35698
+              },
+              {
+                "name": "Koldioxidskatt övrigt",
+                "value": -759.752961
+              },
+              {
+                "name": "Svavelskatt",
+                "value": 0.770714
+              },
+              {
+                "name": "Skatt på råtallolja",
+                "value": 0.0
+              },
+              {
+                "name": "Särskild skatt mot försurning",
+                "value": 48.153635
+              },
+              {
+                "name": "Skatt på bekämpningsmedel",
+                "value": 162.2374176
+              },
+              {
+                "name": "Skatt på termisk effekt i kärnkraftsreaktorer",
+                "value": 0.0
+              },
+              {
+                "name": "Avfallsskatt",
+                "value": 357.087974
+              },
+              {
+                "name": "Avgifter till Kemikalieinspektionen",
+                "value": 46.91677602
+              },
+              {
+                "name": "Övriga skatter",
+                "value": -114.482796
+              },
+              {
+                "name": "Intäkter från EU:s handel med utsläppsrätter",
+                "value": 2706.78477677
+              },
+              {
+                "name": "Kemikalieskatt",
+                "value": 2599.959353
+              },
+              {
+                "name": "Flygskatt",
+                "value": 899.753722
+              },
+              {
+                "name": "Skatt på avfallsförbränning",
+                "value": 1.344835
+              },
+              {
+                "name": "Skatt på plastbärkassar",
+                "value": 0.396849
+              },
+              {
+                "name": "Intäkter från handel med elcertifikat",
+                "value": 76.0
+              },
+              {
+                "name": "Flaskhalsintäkter",
+                "value": 0.0
+              },
+              {
+                "name": "Fordonsskatt",
+                "value": 14280.644525
+              },
+              {
+                "name": "Vägavgifter",
+                "value": 1525.44508563
+              },
+              {
+                "name": "Trängselskatt",
+                "value": 2857.75422547
+              },
+              {
+                "name": "Skatt på trafikförsäkringspremier",
+                "value": 2757.044527
+              },
+              {
+                "name": "Systembolaget AB:s överskott",
+                "value": 372.09889494
+              },
+              {
+                "name": "Inlevererat överskott från Svenska Spel AB",
+                "value": 1800.0
+              },
+              {
+                "name": "Skatt på spel",
+                "value": 5324.588043
+              },
+              {
+                "name": "Lotteriskatt",
+                "value": 0.0
+              },
+              {
+                "name": "Spelavgifter",
+                "value": 62.69705399
+              },
+              {
+                "name": "Skatt på annonser och reklam",
+                "value": 0.0
+              },
+              {
+                "name": "Lokalradioavgifter",
+                "value": 0.0
+              },
+              {
+                "name": "Avgifter avseende Myndigheten för radio och tv",
+                "value": 0.0
+              },
+              {
+                "name": "Avgifter för telekommunikation",
+                "value": 135.905269
+              },
+              {
+                "name": "Försäljningsskatt på motorfordon",
+                "value": 0.0
+              }
+            ]
+          },
+          {
+            "name": "Skatt på import",
+            "children": [
+              {
+                "name": "Tullmedel",
+                "value": 9054.44878509
+              },
+              {
+                "name": "Sockeravgifter",
+                "value": 0.0
+              }
+            ]
+          },
+          {
+            "name": "Restförda och övriga skatter",
+            "children": [
+              {
+                "name": "Restförda skatter, hushåll",
+                "value": -3346.71997508
+              },
+              {
+                "name": "Restförda skatter, företag",
+                "value": -7583.12971492
+              },
+              {
+                "name": "Omprövningar aktuellt beskattningsår",
+                "value": -1200.0
+              },
+              {
+                "name": "Omprövningar äldre beskattningsår",
+                "value": 136.83279600000014
+              },
+              {
+                "name": "Anstånd",
+                "value": 1452.02754
+              },
+              {
+                "name": "Övriga skatter",
+                "value": 5352.24299265
+              },
+              {
+                "name": "Skattetillägg",
+                "value": 1468.8137259999999
+              },
+              {
+                "name": "Förseningsavgifter",
+                "value": 637.276842
+              },
+              {
+                "name": "Insättningsgarantiavgifter",
+                "value": 2514.17617197
+              },
+              {
+                "name": "Avgifter till Kärnavfallsfonden",
+                "value": 0.0
+              },
+              {
+                "name": "Batteriavgifter",
+                "value": 0.8809605
+              },
+              {
+                "name": "Kväveoxidavgifter",
+                "value": 572.65136137
+              },
+              {
+                "name": "Resolutionsavgifter",
+                "value": 4386.90712759
+              },
+              {
+                "name": "Avgifter till public service",
+                "value": 9120.3398797
+              }
+            ]
+          },
+          {
+            "name": "Avgående poster, skatter till EU",
+            "children": [
+              {
+                "name": "EU-skatter",
+                "value": -9054.44878509
+              }
+            ]
+          },
+          {
+            "name": "Avgående poster, skatter till andra sektorer",
+            "children": [
+              {
+                "name": "Kommunala skatter",
+                "value": -984493.15978602
+              },
+              {
+                "name": "Avgifter till AP-fonder",
+                "value": -339199.79210696
+              }
+            ]
+          },
+          {
+            "name": "Periodiseringar",
+            "children": [
+              {
+                "name": "Uppbördsförskjutningar",
+                "value": 18496.51533246
+              },
+              {
+                "name": "Kommuner och regioner",
+                "value": -14781.59644698
+              },
+              {
+                "name": "Ålderspensionssystemet",
+                "value": -965.46814704
+              },
+              {
+                "name": "Företag och hushåll",
+                "value": -33371.39031733
+              },
+              {
+                "name": "Kyrkosamfund",
+                "value": -604.37372
+              },
+              {
+                "name": "EU",
+                "value": 7.15496723
+              },
+              {
+                "name": "Anstånd",
+                "value": 14212.492756
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Inkomster av statens verksamhet",
+        "children": [
+          {
+            "name": "Rörelseöverskott",
+            "children": [
+              {
+                "name": "Affärsverket Svenska Kraftnäts inlevererade utdelning och inleverans av motsvari",
+                "value": 132.0
+              },
+              {
+                "name": "Inlevererat överskott av Riksgäldskontorets garantiverksamhet",
+                "value": 563.77599305
+              },
+              {
+                "name": "Inlevererat överskott från övriga myndigheter",
+                "value": 105.73364303
+              }
+            ]
+          },
+          {
+            "name": "Överskott av statens fastighetsförvaltning",
+            "children": [
+              {
+                "name": "Inlevererat överskott av statens fastighetsförvaltning",
+                "value": 626.103693
+              }
+            ]
+          },
+          {
+            "name": "Ränteinkomster",
+            "children": [
+              {
+                "name": "Räntor på övriga näringslån",
+                "value": 0.07079808
+              },
+              {
+                "name": "Ränteinkomster på allmänna studielån",
+                "value": 44.528787
+              },
+              {
+                "name": "Ränteinkomster på markförvärv för jordbrukets rationalisering",
+                "value": 0.00012683
+              },
+              {
+                "name": "Övriga ränteinkomster",
+                "value": 126.24601564
+              },
+              {
+                "name": "Räntor på skattekonton m.m., netto",
+                "value": 4860.429864
+              }
+            ]
+          },
+          {
+            "name": "Inkomster av statens aktier",
+            "children": [
+              {
+                "name": "Inkomster av statens aktier",
+                "value": 23187.73522833
+              }
+            ]
+          },
+          {
+            "name": "Offentligrättsliga avgifter",
+            "children": [
+              {
+                "name": "Expeditions- och ansökningsavgifter",
+                "value": 1203.67270089
+              },
+              {
+                "name": "Finansieringsavgift från arbetslöshetskassor",
+                "value": 5073.02800426
+              },
+              {
+                "name": "Avgifter för statskontroll av krigsmaterieltillverkning",
+                "value": 50.028523
+              },
+              {
+                "name": "Avgifter vid Bergsstaten",
+                "value": 29.723506
+              },
+              {
+                "name": "Avgifter vid patent- och registreringsväsendet",
+                "value": 478.97478275
+              },
+              {
+                "name": "Avgifter för registrering i föreningsregister m.fl.",
+                "value": 2.902366
+              },
+              {
+                "name": "Avgifter vid Kronofogdemyndigheten",
+                "value": 1897.95022583
+              },
+              {
+                "name": "Avgifter vid Transportstyrelsen",
+                "value": 1873.32389305
+              },
+              {
+                "name": "Miljöskyddsavgift",
+                "value": 173.33146726
+              },
+              {
+                "name": "Avgifter för Finansinspektionens verksamhet",
+                "value": 858.89619506
+              },
+              {
+                "name": "Avgifter från kärnkraftverken",
+                "value": 286.3048
+              },
+              {
+                "name": "Övriga offentligrättsliga avgifter",
+                "value": 869.88434873
+              },
+              {
+                "name": "Registreringsavgift till Fastighetsmäklarinspektionen",
+                "value": 33.8247
+              },
+              {
+                "name": "Avgifter för etikprövning av forskning",
+                "value": 32.2902
+              },
+              {
+                "name": "Efterbevaknings- och tillsynsavgifter",
+                "value": 24.86520178
+              },
+              {
+                "name": "CSN-avgifter",
+                "value": 760.155255
+              }
+            ]
+          },
+          {
+            "name": "Försäljningsinkomster",
+            "children": [
+              {
+                "name": "Inkomster av uppbörd av felparkeringsavgifter",
+                "value": 44.3998739
+              }
+            ]
+          },
+          {
+            "name": "Böter m.m.",
+            "children": [
+              {
+                "name": "Restavgifter och dröjsmålsavgifter",
+                "value": 62.967083
+              },
+              {
+                "name": "Bötesmedel",
+                "value": 2064.07025031
+              },
+              {
+                "name": "Vattenföroreningsavgifter m.m.",
+                "value": 46.83383344
+              },
+              {
+                "name": "Sanktionsavgifter m.m.",
+                "value": 406.27283765
+              },
+              {
+                "name": "Kontrollavgifter vid särskild skattekontroll",
+                "value": 21.624375
+              }
+            ]
+          },
+          {
+            "name": "Övriga inkomster av statens verksamhet",
+            "children": [
+              {
+                "name": "Övriga inkomster av statens verksamhet",
+                "value": 5773.57179787
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Inkomster av försåld egendom",
+        "children": [
+          {
+            "name": "Inkomster av försålda byggnader och maskiner",
+            "children": [
+              {
+                "name": "Fortifikationsverkets försäljning av fastigheter",
+                "value": 53.593
+              }
+            ]
+          },
+          {
+            "name": "Övriga inkomster av försåld egendom",
+            "children": [
+              {
+                "name": "Övriga inkomster av försåld egendom",
+                "value": 435.25034106
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Återbetalning av lån",
+        "children": [
+          {
+            "name": "Återbetalning av näringslån",
+            "children": [
+              {
+                "name": "Återbetalning av övriga näringslån",
+                "value": 2.6974734
+              }
+            ]
+          },
+          {
+            "name": "Återbetalning av studielån",
+            "children": [
+              {
+                "name": "Återbetalning av allmänna studielån",
+                "value": 0.044703
+              },
+              {
+                "name": "Återbetalning av studiemedel",
+                "value": 396.86030346
+              }
+            ]
+          },
+          {
+            "name": "Återbetalning av övriga lån",
+            "children": [
+              {
+                "name": "Återbetalning av lån för svenska FN-styrkor",
+                "value": 2.46968268
+              },
+              {
+                "name": "Återbetalning av övriga lån",
+                "value": 273.230511
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Kalkylmässiga inkomster",
+        "children": [
+          {
+            "name": "Avskrivningar och amorteringar",
+            "children": [
+              {
+                "name": "Amortering på statskapital",
+                "value": 148.28439986
+              }
+            ]
+          },
+          {
+            "name": "Statliga pensionsavgifter",
+            "children": [
+              {
+                "name": "Statliga pensionsavgifter",
+                "value": 24963.61860823
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Bidrag m.m. från EU",
+        "children": [
+          {
+            "name": "Bidrag från EU:s jordbruksfonder",
+            "children": [
+              {
+                "name": "Gårdsstöd",
+                "value": 7751.41920613
+              },
+              {
+                "name": "Övriga interventioner",
+                "value": 143.13431211
+              },
+              {
+                "name": "Övriga bidrag från Europeiska garantifonden för jordbruket",
+                "value": -2.61970398
+              },
+              {
+                "name": "Bidrag från Europeiska jordbruksfonden för landsbygdsutveckling 2014 - 2020",
+                "value": 604.28550854
+              },
+              {
+                "name": "Bidrag från Europeiska jordbruksfonden för landsbygdsutveckling 2021 – 2027",
+                "value": 1680.31634429
+              }
+            ]
+          },
+          {
+            "name": "Bidrag från EU till fiskenäringen",
+            "children": [
+              {
+                "name": "Bidrag från Europeiska havs- och fiskerifonden 2021 – 2027",
+                "value": 122.12910779
+              }
+            ]
+          },
+          {
+            "name": "Bidrag från Europeiska regionala utvecklingsfonden",
+            "children": [
+              {
+                "name": "Bidrag från Europeiska regionala utvecklingsfonden 2014 - 2020",
+                "value": 4.0566293
+              },
+              {
+                "name": "Bidrag från Europeiska regionala utvecklingsfonden 2021–2027",
+                "value": 954.2158868
+              }
+            ]
+          },
+          {
+            "name": "Bidrag från Europeiska socialfonden",
+            "children": [
+              {
+                "name": "Bidrag från Europeiska socialfonden 2021–2027",
+                "value": 848.52879171
+              }
+            ]
+          },
+          {
+            "name": "Bidrag till transeuropeiska nätverk",
+            "children": [
+              {
+                "name": "Bidrag till transeuropeiska nätverk",
+                "value": 571.74773151
+              }
+            ]
+          },
+          {
+            "name": "Bidrag från Europeiska faciliteten för återhämtning och resiliens",
+            "children": [
+              {
+                "name": "Bidrag från Europeiska faciliteten för återhämtning och resiliens",
+                "value": 18528.60533823
+              }
+            ]
+          },
+          {
+            "name": "Övriga bidrag från EU",
+            "children": [
+              {
+                "name": "Övriga bidrag från EU",
+                "value": 803.75663099
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Avräkningar m.m. i anslutning till skattesystemet",
+        "children": [
+          {
+            "name": "Tillkommande skatter",
+            "children": [
+              {
+                "name": "Tullmedel",
+                "value": 9047.29381786
+              },
+              {
+                "name": "Jordbrukstullar och sockeravgifter",
+                "value": 0.0
+              },
+              {
+                "name": "Utjämningsavgift för LSS-kostnader",
+                "value": 6128.369829
+              }
+            ]
+          },
+          {
+            "name": "Avräkningar",
+            "children": [
+              {
+                "name": "Intäkter som förs till fonder",
+                "value": -7474.61562143
+              },
+              {
+                "name": "Avräknad mervärdesskatt, statliga myndigheter",
+                "value": -61847.21575992
+              },
+              {
+                "name": "Kompensation för mervärdesskatt, kommuner",
+                "value": -91817.915054
+              },
+              {
+                "name": "Avgifter till public service",
+                "value": -9474.01601096
+              },
+              {
+                "name": "Intäkter från handel med elcertifikat",
+                "value": -76.0
+              },
+              {
+                "name": "Flaskhalsintäkter",
+                "value": 0.0
               }
             ]
           }

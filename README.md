@@ -1,6 +1,6 @@
 # Rikskartan
 
-Interactive explorer for official Swedish statistics (SCB, Kolada, ESV) mapped to
+Interactive explorer for official Swedish statistics (SCB, Kolada, Statskontoret) mapped to
 administrative boundaries: country, län, kommun, RegSO and DeSO. Pick a dataset,
 switch level, and the map, charts and tables update in place. Live at
 [datamedmera.se](https://datamedmera.se).
@@ -10,8 +10,8 @@ switch level, and the map, charts and tables update in place. Live at
 | Directory     | What                                                        |
 |---------------|-------------------------------------------------------------|
 | `frontend/`   | React + Vite + MapLibre + D3 app (the whole UI)             |
-| `backend/`    | FastAPI service serving pre-processed ESV budget data       |
-| `processing/` | Python scripts: ESV CSV exports to JSON, boundaries to tiles |
+| `backend/`    | FastAPI service serving pre-processed state budget data     |
+| `processing/` | Python scripts: budget CSV exports to JSON, boundaries to tiles |
 | `data/`       | Processed JSON served by the backend; boundary tiles        |
 | `docs/`       | Design notes and dataset investigations                     |
 
@@ -134,6 +134,34 @@ Both are linked from Valmyndigheten's raw-data page for the election:
 
 A new election needs its year in `YEARS` in the script and in `PROJECTED_YEARS` and
 `ELECTION_YEARS` in the frontend (`datasets/scb/elections.ts`, `datasets/parties.ts`).
+
+## State budget data
+
+"Statens utgifter" shows the annual outcome of the state budget per utgiftsområde
+and anslag. The figures are Statskontoret's open data (CC0), which
+Ekonomistyrningsverket (ESV) published until it became part of Statskontoret; the
+folders here keep the `esv` name. Both the source CSV files and the JSON built from
+them are committed.
+
+The files are on <https://www.statskontoret.se/analys-och-statistik/oppna-data/arsutfall/>,
+as the "Csv" link (a zip with one CSV) under the latest year:
+
+| File in `processing/data/esv/` | Download | Published |
+|---|---|---|
+| `utgifter_1997_<year>.csv` | Utgifter, "definitiv" | March, final for the year |
+| `inkomster_2006_<year>.csv` | Inkomster, the latest "preliminär" | March and June; taxes for a year are final two years later |
+
+```bash
+python processing/parse_esv_utgifter.py    # → data/economy/state_expenses_1997_<year>.json
+python processing/parse_esv_inkomster.py   # → data/economy/state_revenue_2006_<year>.json
+```
+
+Each file covers every year, in the budget structure of its latest one, so an
+appropriation that was renamed carries its new name in all years. For a new year,
+replace both CSV files and change the year in the file names: in the two scripts,
+in `backend/state_expenses_api.py`, and `availableYears` in
+`frontend/src/datasets/esv/stateExpenses.ts`. The revenue file is served at
+`/api/revenue/` but no view uses it yet.
 
 ## Deployment
 

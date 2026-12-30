@@ -229,7 +229,7 @@
           },
           {
             "name": "Bidrag till brottsförebyggande arbete",
-            "value": 0.0
+            "value": 4.128355
           },
           {
             "name": "Lokala polisorganisationen",
@@ -282,10 +282,6 @@
           {
             "name": "Avgifter till vissa internationella sammanslutningar",
             "value": 1.48024413
-          },
-          {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
-            "value": 4.128355
           }
         ]
       },
@@ -358,16 +354,16 @@
             "value": 94.74963592
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 13.69654244
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 1.05089699
           },
           {
             "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
             "value": 2.45346016
-          },
-          {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 13.69654244
           },
           {
             "name": "Bidrag till Stockholms internationella fredsforskningsinstitut (SIPRI)",
@@ -1128,7 +1124,7 @@
             "value": 62.66
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 15.2
           },
           {
@@ -2661,7 +2657,7 @@
             "value": 83.70445727
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 38.61737664
           },
           {
@@ -2981,7 +2977,7 @@
         "children": [
           {
             "name": "Bidrag till brottsförebyggande arbete",
-            "value": 6.671645
+            "value": 13.6155783
           },
           {
             "name": "Polismyndigheten",
@@ -3034,10 +3030,6 @@
           {
             "name": "Avgifter till vissa internationella sammanslutningar",
             "value": 8.34914546
-          },
-          {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
-            "value": 6.9439333
           }
         ]
       },
@@ -3098,16 +3090,20 @@
             "value": 74.82285549
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 14.59374851
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 1.58786286
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 1.66656777
+            "name": "Svenska institutet",
+            "value": 49.44464476
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 14.59374851
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 1.66656777
           },
           {
             "name": "Bidrag till Stockholms internationella fredsforskningsinstitut (SIPRI)",
@@ -3116,10 +3112,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 10.004
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 49.44464476
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -3764,7 +3756,7 @@
             "value": 62.66
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 15.2
           },
           {
@@ -5083,7 +5075,7 @@
             "value": 80.66066819
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 39.15398508
           },
           {
@@ -5576,7 +5568,7 @@
             "value": 6.40981478
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 14.10863228
           }
         ]
@@ -5630,16 +5622,20 @@
             "value": 173.06147138
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 16.07841876
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 1.36885821
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 2.47712739
+            "name": "Svenska institutet",
+            "value": 52.32391904
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 16.07841876
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 2.47712739
           },
           {
             "name": "Bidrag till Stockholms internationella fredsforskningsinstitut (SIPRI)",
@@ -5648,10 +5644,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 10.216
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 52.32391904
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -6264,7 +6256,7 @@
             "value": 62.66
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 105.0
           },
           {
@@ -7583,7 +7575,7 @@
             "value": 78.20635358
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 34.30411356
           },
           {
@@ -8101,7 +8093,7 @@
             "value": 2.00241659
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 9.31621049
           }
         ]
@@ -8118,16 +8110,20 @@
             "value": 202.24930337
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 18.0801056
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 0.96136547
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 4.36538505
+            "name": "Svenska institutet",
+            "value": 54.57909127
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 18.0801056
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 4.36538505
           },
           {
             "name": "Bidrag till Stockholms internationella fredsforskningsinstitut (SIPRI)",
@@ -8136,10 +8132,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 11.293833
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 54.57909127
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -9468,7 +9460,7 @@
             "value": 79.67826289
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 36.4870299
           },
           {
@@ -9884,7 +9876,7 @@
             "value": 62.66
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 102.443
           },
           {
@@ -10469,7 +10461,7 @@
             "value": 6.85425183
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 6.9573242
           }
         ]
@@ -10486,16 +10478,20 @@
             "value": 119.47750461
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 18.27746435
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 0.95038894
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 2.88111915
+            "name": "Svenska institutet",
+            "value": 57.11124005
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 18.27746435
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 2.88111915
           },
           {
             "name": "Bidrag till Stockholms internationella fredsforskningsinstitut (SIPRI)",
@@ -10504,10 +10500,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 11.71
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 57.11124005
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -11840,7 +11832,7 @@
             "value": 85.86864542
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 41.82917301
           },
           {
@@ -12023,7 +12015,7 @@
             "value": 62.66
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 100.385478
           },
           {
@@ -12685,7 +12677,7 @@
             "value": 7.56475723
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 7.80734757
           }
         ]
@@ -12702,16 +12694,20 @@
             "value": 128.51695796
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 20.30976761
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 1.33180349
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 2.39207658
+            "name": "Svenska institutet",
+            "value": 65.02703592
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 20.30976761
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 2.39207658
           },
           {
             "name": "Bidrag till Stockholms internationella fredsforskningsinstitut (SIPRI)",
@@ -12720,10 +12716,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 10.826
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 65.02703592
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -14125,7 +14117,7 @@
             "value": 89.76034596
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 43.40376022
           },
           {
@@ -14251,7 +14243,7 @@
             "value": 70.860843
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 98.356
           },
           {
@@ -14925,7 +14917,7 @@
             "value": 8.41920124
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 5.82856741
           }
         ]
@@ -14942,16 +14934,20 @@
             "value": 130.88426995
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 20.8684133
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 1.64757387
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 2.4232163
+            "name": "Svenska institutet",
+            "value": 67.52676137
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 20.8684133
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 2.4232163
           },
           {
             "name": "Bidrag till Stockholms internationella fredsforskningsinstitut (SIPRI)",
@@ -14960,10 +14956,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 13.48999992
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 67.52676137
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -16349,7 +16341,7 @@
             "value": 102.49651691
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 67.14089322
           },
           {
@@ -16479,7 +16471,7 @@
             "value": 62.66
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 94.9
           },
           {
@@ -17161,7 +17153,7 @@
             "value": 8.19276213
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 9.96937978
           }
         ]
@@ -17178,16 +17170,20 @@
             "value": 129.50537843
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 22.69719993
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 12.07040942
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 6.23288644
+            "name": "Svenska institutet",
+            "value": 72.33221717
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 22.69719993
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 6.23288644
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -17200,10 +17196,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 11.265
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 72.33221717
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -18569,7 +18561,7 @@
             "value": 106.68221777
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 70.79692712
           },
           {
@@ -18679,7 +18671,7 @@
             "value": 62.66
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 81.1
           },
           {
@@ -19345,7 +19337,7 @@
             "value": 3.83996789
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 6.48144137
           }
         ]
@@ -19362,16 +19354,20 @@
             "value": 97.60581618
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 21.40011995
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 22.55277038
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 160.68431308
+            "name": "Svenska institutet",
+            "value": 74.846
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 21.40011995
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 160.68431308
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -19384,10 +19380,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 12.104
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 74.846
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -20749,7 +20741,7 @@
             "value": 108.1912214
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 72.44533257
           },
           {
@@ -20851,7 +20843,7 @@
             "value": 59.285
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 80.614
           },
           {
@@ -21521,7 +21513,7 @@
             "value": 3.346595
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 6.44420784
           }
         ]
@@ -21538,16 +21530,20 @@
             "value": 111.34848893
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 21.56075743
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 16.90183793
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 77.96931123
+            "name": "Svenska institutet",
+            "value": 84.64318046
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 21.56075743
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 77.96931123
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -21560,10 +21556,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 12.226
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 84.64318046
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -22925,7 +22917,7 @@
             "value": 118.17626205
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 72.38278716
           },
           {
@@ -23023,7 +23015,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 80.613
           },
           {
@@ -23677,7 +23669,7 @@
             "value": 3.36639645
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 7.38775819
           }
         ]
@@ -23694,16 +23686,20 @@
             "value": 122.89979068
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 22.83606522
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 9.6448182
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 5.59126121
+            "name": "Svenska institutet",
+            "value": 88.84251174
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 22.83606522
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 5.59126121
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -23716,10 +23712,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 12.332
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 88.84251174
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -25085,7 +25077,7 @@
             "value": 137.88245322
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 72.21694772
           },
           {
@@ -25211,7 +25203,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 80.463
           },
           {
@@ -25841,7 +25833,7 @@
             "value": 3.45715753
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 6.23405084
           },
           {
@@ -25862,16 +25854,20 @@
             "value": 112.94253522
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 27.80367935
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 24.59480503
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 2.09002959
+            "name": "Svenska institutet",
+            "value": 85.54874974
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 27.80367935
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 2.09002959
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -25884,10 +25880,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 12.411
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 85.54874974
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -27237,7 +27229,7 @@
             "value": 135.94966144
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 73.73564379
           },
           {
@@ -27375,7 +27367,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 80.613
           },
           {
@@ -28001,7 +27993,7 @@
             "value": 3.79808583
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 7.15674469
           },
           {
@@ -28022,16 +28014,20 @@
             "value": 124.77361293
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 25.86786152
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 18.71543419
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 2.99151841
+            "name": "Svenska institutet",
+            "value": 90.18837688
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 25.86786152
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 2.99151841
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -28044,10 +28040,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 12.747
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 90.18837688
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -29369,7 +29361,7 @@
             "value": 136.0614523
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 78.51565535
           },
           {
@@ -29511,7 +29503,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 80.613
           },
           {
@@ -30145,7 +30137,7 @@
             "value": 3.80360335
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 7.15489018
           },
           {
@@ -30166,16 +30158,20 @@
             "value": 121.68375012
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 28.68953539
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 12.89869905
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 2.82811659
+            "name": "Svenska institutet",
+            "value": 89.20988328
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 28.68953539
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 2.82811659
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -30188,10 +30184,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 12.945
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 89.20988328
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -31517,7 +31509,7 @@
             "value": 156.03336083
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 73.18993082
           },
           {
@@ -31675,7 +31667,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 103.013
           },
           {
@@ -32297,7 +32289,7 @@
             "value": 14.53433602
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 7.00871015
           },
           {
@@ -32326,16 +32318,20 @@
             "value": 132.62564329
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 27.22671214
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 13.28577263
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 7.97287457
+            "name": "Svenska institutet",
+            "value": 92.7326147
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 27.22671214
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 7.97287457
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -32348,10 +32344,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 13.325
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 92.7326147
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -33649,7 +33641,7 @@
             "value": 185.95012443
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 153.19174589
           },
           {
@@ -33803,7 +33795,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 102.97597291
           },
           {
@@ -34405,7 +34397,7 @@
             "value": 12.60250761
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 21.14819341
           },
           {
@@ -34430,16 +34422,20 @@
             "value": 131.89766441
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 29.42395494
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 15.06558156
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 1.9565173
+            "name": "Svenska institutet",
+            "value": 96.18956637
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 29.42395494
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 1.9565173
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -34452,10 +34448,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 13.997
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 96.18956637
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -35789,7 +35781,7 @@
             "value": 189.20048943
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 169.27877216
           },
           {
@@ -35935,7 +35927,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 110.01634
           },
           {
@@ -36521,7 +36513,7 @@
             "value": 37.71404192
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 7.157
           },
           {
@@ -36546,16 +36538,20 @@
             "value": 141.01374672
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 29.15109628
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 16.43674313
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 2.5355128
+            "name": "Svenska institutet",
+            "value": 97.28223541
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 29.15109628
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 2.5355128
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -36568,10 +36564,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 14.173
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 97.28223541
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -37909,7 +37901,7 @@
             "value": 191.46173851
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 164.90239803
           },
           {
@@ -38047,7 +38039,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 69.97241175
           },
           {
@@ -38621,7 +38613,7 @@
             "value": 11.56834992
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 7.157
           },
           {
@@ -38646,16 +38638,20 @@
             "value": 155.12390713
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 30.75063388
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 12.41913256
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 2.1469038
+            "name": "Svenska institutet",
+            "value": 91.78342546
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 30.75063388
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 2.1469038
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -38668,10 +38664,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 15.693
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 91.78342546
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -39981,7 +39973,7 @@
             "value": 213.10459441
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 157.20522273
           },
           {
@@ -40123,7 +40115,7 @@
             "value": 162.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 69.972338
           },
           {
@@ -40685,7 +40677,7 @@
             "value": 12.36952666
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 7.15641552
           },
           {
@@ -40714,16 +40706,20 @@
             "value": 132.95657204
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 29.64873965
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 12.91878029
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 1.97046292
+            "name": "Svenska institutet",
+            "value": 90.03938246
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 29.64873965
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 1.97046292
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -40736,10 +40732,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 15.675
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 90.03938246
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -42004,12 +41996,12 @@
             "value": 354.336173
           },
           {
-            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
-            "value": 93.363702
-          },
-          {
             "name": "Europeiska regionala utvecklingsfonden perioden 2007-2013",
             "value": 384.98410214
+          },
+          {
+            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
+            "value": 93.363702
           }
         ]
       },
@@ -42041,7 +42033,7 @@
             "value": 215.90582268
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 202.99586029
           },
           {
@@ -42171,7 +42163,7 @@
             "value": 88.527
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 77.751704
           },
           {
@@ -42741,7 +42733,7 @@
             "value": 12.54491784
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 21.47276463
           },
           {
@@ -42770,16 +42762,20 @@
             "value": 125.92733398
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 29.77285626
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 12.3068025
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 2.39103374
+            "name": "Svenska institutet",
+            "value": 101.50006946
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 29.77285626
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 2.39103374
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -42792,10 +42788,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 16.675
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 101.50006946
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -43263,6 +43255,10 @@
             "value": 17102.16780973
           },
           {
+            "name": "Nystartsjobb och etableringsjobb",
+            "value": 6401.983713
+          },
+          {
             "name": "Rådet för Europeiska socialfonden i Sverige",
             "value": 116.43675232
           },
@@ -43293,10 +43289,6 @@
           {
             "name": "Europeiska socialfonden m.m. för perioden 2007-2013",
             "value": -0.490044
-          },
-          {
-            "name": "Nystartsjobb, etableringsjobb och stöd för yrkesintroduktionsanställningar",
-            "value": 6401.983713
           },
           {
             "name": "Etableringsersättning till vissa nyanlända invandrare",
@@ -44068,12 +44060,12 @@
             "value": 385.16675
           },
           {
-            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
-            "value": 772.644038
-          },
-          {
             "name": "Europeiska regionala utvecklingsfonden perioden 2007-2013",
             "value": -17.22130104
+          },
+          {
+            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
+            "value": 772.644038
           }
         ]
       },
@@ -44105,7 +44097,7 @@
             "value": 235.33518358
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 214.80971769
           },
           {
@@ -44243,7 +44235,7 @@
             "value": 162.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 79.596608
           },
           {
@@ -44817,7 +44809,7 @@
             "value": 11.64112008
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 46.60555974
           },
           {
@@ -44846,16 +44838,20 @@
             "value": 139.10036859
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 34.17712947
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 13.23577352
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 3.32944968
+            "name": "Svenska institutet",
+            "value": 120.1865965
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 34.17712947
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 3.32944968
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -44868,10 +44864,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 16.675
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 120.1865965
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -45335,6 +45327,10 @@
             "value": 17194.25894453
           },
           {
+            "name": "Nystartsjobb och etableringsjobb",
+            "value": 6032.36190861
+          },
+          {
             "name": "Rådet för Europeiska socialfonden i Sverige",
             "value": 127.27228954
           },
@@ -45361,10 +45357,6 @@
           {
             "name": "Bidrag till lönegarantiersättning",
             "value": 1295.58087834
-          },
-          {
-            "name": "Nystartsjobb, etableringsjobb och stöd för yrkesintroduktionsanställningar",
-            "value": 6032.36190861
           },
           {
             "name": "Etableringsersättning till vissa nyanlända invandrare",
@@ -46132,12 +46124,12 @@
             "value": 396.406857
           },
           {
-            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
-            "value": 1015.26383602
-          },
-          {
             "name": "Europeiska regionala utvecklingsfonden perioden 2007-2013",
             "value": -0.912275
+          },
+          {
+            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
+            "value": 1015.26383602
           }
         ]
       },
@@ -46169,7 +46161,7 @@
             "value": 253.31688197
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 270.78844248
           },
           {
@@ -46303,7 +46295,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 80.319826
           },
           {
@@ -46857,7 +46849,7 @@
             "value": 13.31656639
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 46.9408707
           },
           {
@@ -46886,16 +46878,20 @@
             "value": 187.06961675
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 39.27048502
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 43.63723617
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 8.50279088
+            "name": "Svenska institutet",
+            "value": 120.46042835
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 39.27048502
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 8.50279088
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -46908,10 +46904,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 19.175
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 120.46042835
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -47371,6 +47363,10 @@
             "value": 18227.53363539
           },
           {
+            "name": "Nystartsjobb och etableringsjobb",
+            "value": 5031.72301413
+          },
+          {
             "name": "Rådet för Europeiska socialfonden i Sverige",
             "value": 109.87450809
           },
@@ -47397,10 +47393,6 @@
           {
             "name": "Bidrag till lönegarantiersättning",
             "value": 1479.84892463
-          },
-          {
-            "name": "Nystartsjobb, etableringsjobb och stöd för yrkesintroduktionsanställningar",
-            "value": 5031.72301413
           },
           {
             "name": "Etableringsersättning till vissa nyanlända invandrare",
@@ -48225,7 +48217,7 @@
             "value": 262.79100992
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 301.96688142
           },
           {
@@ -48363,7 +48355,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 78.54231
           },
           {
@@ -48933,7 +48925,7 @@
             "value": 13.38601716
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 46.62153285
           },
           {
@@ -48962,16 +48954,20 @@
             "value": 191.32336062
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 40.37249418
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 12.81549565
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 9.95321267
+            "name": "Svenska institutet",
+            "value": 125.23889317
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 40.37249418
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 9.95321267
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -48984,10 +48980,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 19.175
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 125.23889317
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -49451,6 +49443,10 @@
             "value": 19743.28030801
           },
           {
+            "name": "Nystartsjobb och etableringsjobb",
+            "value": 4661.89515493
+          },
+          {
             "name": "Rådet för Europeiska socialfonden i Sverige",
             "value": 120.02692319
           },
@@ -49477,10 +49473,6 @@
           {
             "name": "Bidrag till lönegarantiersättning",
             "value": 2063.25987526
-          },
-          {
-            "name": "Nystartsjobb, etableringsjobb och stöd för yrkesintroduktionsanställningar",
-            "value": 4661.89515493
           },
           {
             "name": "Etableringsersättning till vissa nyanlända invandrare",
@@ -50289,7 +50281,7 @@
             "value": 278.35628722
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 296.38398549
           },
           {
@@ -50427,7 +50419,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 148.24325263
           },
           {
@@ -50989,7 +50981,7 @@
             "value": 12.94932965
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 56.99520604
           },
           {
@@ -51018,16 +51010,20 @@
             "value": 172.79098894
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 46.38262871
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 11.56824764
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 4.39393426
+            "name": "Svenska institutet",
+            "value": 130.6944823
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 46.38262871
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 4.39393426
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -51040,10 +51036,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 19.175
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 130.6944823
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -51503,6 +51495,10 @@
             "value": 19062.83607222
           },
           {
+            "name": "Nystartsjobb och etableringsjobb",
+            "value": 3758.73112468
+          },
+          {
             "name": "Rådet för Europeiska socialfonden i Sverige",
             "value": 115.96894392
           },
@@ -51529,10 +51525,6 @@
           {
             "name": "Bidrag till lönegarantiersättning",
             "value": 2985.70409849
-          },
-          {
-            "name": "Nystartsjobb, etableringsjobb och stöd för yrkesintroduktionsanställningar",
-            "value": 3758.73112468
           },
           {
             "name": "Etableringsersättning till vissa nyanlända invandrare",
@@ -52345,7 +52337,7 @@
             "value": 290.47499696
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 262.58898285
           },
           {
@@ -52483,7 +52475,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 186.396291
           },
           {
@@ -53089,7 +53081,7 @@
             "value": 14.90518256
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 62.37898
           },
           {
@@ -53118,16 +53110,20 @@
             "value": 142.51934573
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 50.25940396
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 12.5831635
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 5.62549056
+            "name": "Svenska institutet",
+            "value": 128.51705666
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 50.25940396
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 5.62549056
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -53140,10 +53136,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 19.175
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 128.51705666
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -53607,6 +53599,10 @@
             "value": 19205.43281441
           },
           {
+            "name": "Nystartsjobb och etableringsjobb",
+            "value": 3399.2081918
+          },
+          {
             "name": "Rådet för Europeiska socialfonden i Sverige",
             "value": 123.28584459
           },
@@ -53633,10 +53629,6 @@
           {
             "name": "Bidrag till lönegarantiersättning",
             "value": 829.65858401
-          },
-          {
-            "name": "Nystartsjobb, etableringsjobb och stöd för yrkesintroduktionsanställningar",
-            "value": 3399.2081918
           },
           {
             "name": "Etableringsersättning till vissa nyanlända invandrare",
@@ -54441,7 +54433,7 @@
             "value": 279.89545063
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 265.55304693
           },
           {
@@ -54579,7 +54571,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 294.864702
           },
           {
@@ -55205,7 +55197,7 @@
             "value": 17.5398336
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 69.24097117
           },
           {
@@ -55234,16 +55226,20 @@
             "value": 1241.8080824
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 55.12196987
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 12.836339
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": -6.03674552
+            "name": "Svenska institutet",
+            "value": 136.11576478
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 55.12196987
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": -6.03674552
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -55256,10 +55252,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 19.175
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 136.11576478
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -55735,6 +55727,10 @@
             "value": 18907.63614501
           },
           {
+            "name": "Nystartsjobb och etableringsjobb",
+            "value": 4001.66529094
+          },
+          {
             "name": "Rådet för Europeiska socialfonden i Sverige",
             "value": 136.74201461
           },
@@ -55763,15 +55759,11 @@
             "value": 1279.33704324
           },
           {
-            "name": "Nystartsjobb, etableringsjobb och stöd för yrkesintroduktionsanställningar",
-            "value": 4001.66529094
-          },
-          {
             "name": "Etableringsersättning till vissa nyanlända invandrare",
             "value": 1010.703204
           },
           {
-            "name": "Omställnings- och kompetensstöd genom den offentliga omställningsorganisationen",
+            "name": "Grundläggande omställnings- och kompetensstöd",
             "value": 0.0
           },
           {
@@ -56532,12 +56524,12 @@
             "value": 509.839667
           },
           {
-            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
-            "value": 1263.66669724
-          },
-          {
             "name": "Europeiska regionala utvecklingsfonden och Fonden för en rättvis omställning perioden 2021–2027",
             "value": 0.983
+          },
+          {
+            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
+            "value": 1263.66669724
           }
         ]
       },
@@ -56569,7 +56561,7 @@
             "value": 291.36216467
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 292.54835332
           },
           {
@@ -56723,7 +56715,7 @@
             "value": 146.184
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 255.579872
           },
           {
@@ -57017,12 +57009,12 @@
             "value": -291.88763717
           },
           {
-            "name": "Brexitjusteringsreserven",
-            "value": 1.69354468
-          },
-          {
             "name": "Stöd till enskilda näringsidkare",
             "value": 0.0
+          },
+          {
+            "name": "Brexitjusteringsreserven",
+            "value": 1.69354468
           },
           {
             "name": "Omställningsstöd",
@@ -57373,7 +57365,7 @@
             "value": 18.50309146
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 93.38995983
           },
           {
@@ -57402,16 +57394,20 @@
             "value": 149.43166384
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 87.00959182
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 12.50142364
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 24.22823803
+            "name": "Svenska institutet",
+            "value": 127.43518853
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 87.00959182
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 24.22823803
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -57424,10 +57420,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 19.175
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 127.43518853
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -57903,6 +57895,10 @@
             "value": 18526.92795956
           },
           {
+            "name": "Nystartsjobb och etableringsjobb",
+            "value": 4811.06337849
+          },
+          {
             "name": "Rådet för Europeiska socialfonden i Sverige",
             "value": 133.14183632
           },
@@ -57935,15 +57931,11 @@
             "value": 1915.12987868
           },
           {
-            "name": "Nystartsjobb, etableringsjobb och stöd för yrkesintroduktionsanställningar",
-            "value": 4811.06337849
-          },
-          {
             "name": "Etableringsersättning till vissa nyanlända invandrare",
             "value": 904.985551
           },
           {
-            "name": "Omställnings- och kompetensstöd genom den offentliga omställningsorganisationen",
+            "name": "Grundläggande omställnings- och kompetensstöd",
             "value": 592.088616
           },
           {
@@ -58704,12 +58696,12 @@
             "value": 517.665373
           },
           {
-            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
-            "value": 1215.38121875
-          },
-          {
             "name": "Europeiska regionala utvecklingsfonden och Fonden för en rättvis omställning perioden 2021–2027",
             "value": 295.26757216
+          },
+          {
+            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
+            "value": 1215.38121875
           }
         ]
       },
@@ -58741,7 +58733,7 @@
             "value": 323.32607206
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 301.73896282
           },
           {
@@ -58887,7 +58879,7 @@
             "value": 62.284
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 153.741837
           },
           {
@@ -59193,12 +59185,12 @@
             "value": 308.92157198
           },
           {
-            "name": "Elstöd",
-            "value": 790.34585932
-          },
-          {
             "name": "Omställningsstöd",
             "value": -301.64203234
+          },
+          {
+            "name": "Elstöd",
+            "value": 790.34585932
           },
           {
             "name": "Omsättningsstöd till enskilda näringsidkare",
@@ -59525,7 +59517,7 @@
             "value": 20.62851849
           },
           {
-            "name": "Bidrag till lokalt brottsförebyggande arbete",
+            "name": "Bidrag till brottsförebyggande arbete",
             "value": 119.44156688
           },
           {
@@ -59554,16 +59546,20 @@
             "value": 140.20737313
           },
           {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 123.84424065
+          },
+          {
             "name": "Nordiskt samarbete",
             "value": 14.32372556
           },
           {
-            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
-            "value": 3.31201384
+            "name": "Svenska institutet",
+            "value": 135.37135135
           },
           {
-            "name": "Inspektionen för strategiska produkter",
-            "value": 123.84424065
+            "name": "Ekonomiskt bistånd till enskilda utomlands samt diverse kostnader för rättsväsendet",
+            "value": 3.31201384
           },
           {
             "name": "Forskning, utredningar och andra insatser rörande säkerhetspolitik, rustningskontroll, nedrustning och icke-spridning",
@@ -59576,10 +59572,6 @@
           {
             "name": "Bidrag till Utrikespolitiska institutet (UI)",
             "value": 19.175
-          },
-          {
-            "name": "Svenska institutet",
-            "value": 135.37135135
           },
           {
             "name": "Information om Sverige i utlandet",
@@ -60059,6 +60051,10 @@
             "value": 19402.40309084
           },
           {
+            "name": "Nystartsjobb och etableringsjobb",
+            "value": 3592.39839133
+          },
+          {
             "name": "Rådet för Europeiska socialfonden i Sverige",
             "value": 132.03573133
           },
@@ -60091,15 +60087,11 @@
             "value": 3359.88308707
           },
           {
-            "name": "Nystartsjobb, etableringsjobb och stöd för yrkesintroduktionsanställningar",
-            "value": 3592.39839133
-          },
-          {
             "name": "Etableringsersättning till vissa nyanlända invandrare",
             "value": 787.20624865
           },
           {
-            "name": "Omställnings- och kompetensstöd genom den offentliga omställningsorganisationen",
+            "name": "Grundläggande omställnings- och kompetensstöd",
             "value": 2591.52947532
           },
           {
@@ -60856,12 +60848,12 @@
             "value": 525.178546
           },
           {
-            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
-            "value": 106.20208836
-          },
-          {
             "name": "Europeiska regionala utvecklingsfonden och Fonden för en rättvis omställning perioden 2021–2027",
             "value": 640.85747064
+          },
+          {
+            "name": "Europeiska regionala utvecklingsfonden perioden 2014–2020",
+            "value": 106.20208836
           }
         ]
       },
@@ -60893,7 +60885,7 @@
             "value": 317.8083216
           },
           {
-            "name": "Avgifter till Internationella organisationer",
+            "name": "Avgifter till internationella organisationer",
             "value": 317.14398914
           },
           {
@@ -61035,7 +61027,7 @@
             "value": 62.283999
           },
           {
-            "name": "Ersättning avseende icke statliga flygplatser",
+            "name": "Ersättning avseende flygplatser",
             "value": 292.717204
           },
           {
@@ -61337,12 +61329,12 @@
             "value": -0.182666
           },
           {
-            "name": "Elstöd",
-            "value": 7.56063769
-          },
-          {
             "name": "Omställningsstöd",
             "value": 0.0
+          },
+          {
+            "name": "Elstöd",
+            "value": 7.56063769
           },
           {
             "name": "Omsättningsstöd till enskilda näringsidkare",
@@ -61426,6 +61418,2110 @@
           {
             "name": "Avgiften till Europeiska unionen",
             "value": 41186.92542815
+          }
+        ]
+      }
+    ]
+  },
+  "2025": {
+    "name": "Total Budget 2025",
+    "children": [
+      {
+        "name": "Rikets styrelse",
+        "children": [
+          {
+            "name": "Kungliga hov- och slottsstaten",
+            "value": 190.463
+          },
+          {
+            "name": "Riksdagens ledamöter och partier m.m.",
+            "value": 1111.13643826
+          },
+          {
+            "name": "Riksdagens förvaltningsanslag",
+            "value": 1114.68540002
+          },
+          {
+            "name": "Riksdagens fastighetsanslag",
+            "value": 547.84300243
+          },
+          {
+            "name": "Riksdagens ombudsmän (JO)",
+            "value": 142.93887843
+          },
+          {
+            "name": "Riksrevisionen",
+            "value": 391.93746963
+          },
+          {
+            "name": "Sametinget",
+            "value": 66.56589759
+          },
+          {
+            "name": "Regeringskansliet m.m.",
+            "value": 9861.8575071
+          },
+          {
+            "name": "Länsstyrelserna m.m.",
+            "value": 4171.65146211
+          },
+          {
+            "name": "Allmänna val och demokrati",
+            "value": 187.74400966
+          },
+          {
+            "name": "Justitiekanslern",
+            "value": 94.84840165
+          },
+          {
+            "name": "Integritetsskyddsmyndigheten",
+            "value": 217.10619293
+          },
+          {
+            "name": "Valmyndigheten",
+            "value": 162.13134662
+          },
+          {
+            "name": "Stöd till politiska partier",
+            "value": 167.73385
+          },
+          {
+            "name": "Institutet för mänskliga rättigheter",
+            "value": 52.24278187
+          },
+          {
+            "name": "Åtgärder för nationella minoriteter",
+            "value": 152.0957623
+          },
+          {
+            "name": "Åtgärder för den nationella minoriteten romer",
+            "value": 0.0
+          },
+          {
+            "name": "Mediestöd",
+            "value": 868.62639455
+          },
+          {
+            "name": "Mediemyndigheten",
+            "value": 94.27036123
+          },
+          {
+            "name": "Svenska institutet för europapolitiska studier samt EU-information",
+            "value": 31.85974148
+          }
+        ]
+      },
+      {
+        "name": "Samhällsekonomi och finansförvaltning",
+        "children": [
+          {
+            "name": "Statskontoret",
+            "value": 100.56855833
+          },
+          {
+            "name": "Kammarkollegiet",
+            "value": 134.03593458
+          },
+          {
+            "name": "Finansinspektionens avgifter till EU:s tillsynsmyndigheter",
+            "value": 26.11017015
+          },
+          {
+            "name": "Arbetsgivarpolitiska frågor",
+            "value": 2.43584678
+          },
+          {
+            "name": "Statliga tjänstepensioner m.m.",
+            "value": 17065.81212607
+          },
+          {
+            "name": "Finanspolitiska rådet",
+            "value": 11.90631841
+          },
+          {
+            "name": "Konjunkturinstitutet",
+            "value": 75.1753439
+          },
+          {
+            "name": "Ekonomistyrningsverket",
+            "value": 216.95414743
+          },
+          {
+            "name": "Statistiska centralbyrån",
+            "value": 669.6275181
+          },
+          {
+            "name": "Bidragsfastigheter",
+            "value": 445.0
+          },
+          {
+            "name": "Finansinspektionen",
+            "value": 810.74480991
+          },
+          {
+            "name": "Riksgäldskontoret",
+            "value": 391.46505922
+          },
+          {
+            "name": "Bokföringsnämnden",
+            "value": 12.88384737
+          },
+          {
+            "name": "Vissa garanti- och medlemsavgifter",
+            "value": 268.22282677
+          },
+          {
+            "name": "Statens servicecenter",
+            "value": 896.27952354
+          },
+          {
+            "name": "Finansmarknadsforskning",
+            "value": 29.607158
+          },
+          {
+            "name": "Upphandlingsmyndigheten",
+            "value": 98.39911043
+          },
+          {
+            "name": "Utbetalningsmyndigheten",
+            "value": 262.98378592
+          }
+        ]
+      },
+      {
+        "name": "Skatt, tull och exekution",
+        "children": [
+          {
+            "name": "Skatteverket",
+            "value": 8870.77415874
+          },
+          {
+            "name": "Tullverket",
+            "value": 3188.63394176
+          },
+          {
+            "name": "Kronofogdemyndigheten",
+            "value": 2374.43482711
+          },
+          {
+            "name": "Kompensation förhöjt grundavdrag födda 1957",
+            "value": 0.145519
+          }
+        ]
+      },
+      {
+        "name": "Rättsväsendet",
+        "children": [
+          {
+            "name": "Polismyndigheten",
+            "value": 44759.37897625
+          },
+          {
+            "name": "Säkerhetspolisen",
+            "value": 2736.45925552
+          },
+          {
+            "name": "Åklagarmyndigheten",
+            "value": 2809.9157099
+          },
+          {
+            "name": "Ekobrottsmyndigheten",
+            "value": 1185.07273631
+          },
+          {
+            "name": "Sveriges Domstolar",
+            "value": 8165.42196531
+          },
+          {
+            "name": "Kriminalvården",
+            "value": 20281.86613436
+          },
+          {
+            "name": "Brottsförebyggande rådet",
+            "value": 284.32889227
+          },
+          {
+            "name": "Rättsmedicinalverket",
+            "value": 649.05574471
+          },
+          {
+            "name": "Brottsoffermyndigheten",
+            "value": 63.80134895
+          },
+          {
+            "name": "Ersättning för skador på grund av brott",
+            "value": 282.34129595
+          },
+          {
+            "name": "Rättsliga biträden m.m.",
+            "value": 4423.25354149
+          },
+          {
+            "name": "Kostnader för vissa skaderegleringar m.m.",
+            "value": 97.09632628
+          },
+          {
+            "name": "Avgifter till vissa internationella sammanslutningar",
+            "value": 18.33151592
+          },
+          {
+            "name": "Bidrag till brottsförebyggande arbete",
+            "value": 145.006823
+          },
+          {
+            "name": "Säkerhets- och integritetsskyddsnämnden",
+            "value": 35.70396993
+          },
+          {
+            "name": "Domarnämnden",
+            "value": 12.11414186
+          },
+          {
+            "name": "Från EU-budgeten finansierade insatser avseende EU:s inre säkerhet, gränsförvaltning och visering",
+            "value": 190.74760695
+          }
+        ]
+      },
+      {
+        "name": "Internationell samverkan",
+        "children": [
+          {
+            "name": "Avgifter till internationella organisationer",
+            "value": 1766.14650357
+          },
+          {
+            "name": "Freds- och säkerhetsfrämjande verksamhet",
+            "value": 166.84405197
+          },
+          {
+            "name": "Inspektionen för strategiska produkter",
+            "value": 144.5365819
+          },
+          {
+            "name": "Svenska institutet",
+            "value": 148.28852397
+          },
+          {
+            "name": "Utrikes- och säkerhetspolitiskt strategiska insatser",
+            "value": 325.45353207
+          }
+        ]
+      },
+      {
+        "name": "Försvar och samhällets krisberedskap",
+        "children": [
+          {
+            "name": "Förbandsverksamhet och beredskap",
+            "value": 68855.24630632
+          },
+          {
+            "name": "Försvarsmaktens insatser internationellt",
+            "value": 6364.54175948
+          },
+          {
+            "name": "Anskaffning av materiel och anläggningar",
+            "value": 58829.33220777
+          },
+          {
+            "name": "Forskning och teknikutveckling",
+            "value": 1236.52197985
+          },
+          {
+            "name": "Statens inspektion för försvarsunderrättelseverksamheten",
+            "value": 13.31604411
+          },
+          {
+            "name": "Totalförsvarets plikt- och prövningsverk",
+            "value": 416.28634642
+          },
+          {
+            "name": "Officersutbildning m.m.",
+            "value": 337.04004563
+          },
+          {
+            "name": "Försvarets radioanstalt",
+            "value": 2680.88129023
+          },
+          {
+            "name": "Totalförsvarets forskningsinstitut",
+            "value": 657.25002869
+          },
+          {
+            "name": "Nämnder m.m.",
+            "value": 8.38191855
+          },
+          {
+            "name": "Försvarets materielverk",
+            "value": 3995.48843703
+          },
+          {
+            "name": "Försvarsunderrättelsedomstolen",
+            "value": 10.74857406
+          },
+          {
+            "name": "Myndigheten för totalförsvarsanalys",
+            "value": 66.67802008
+          },
+          {
+            "name": "Stöd till Ukraina",
+            "value": 11213.12552174
+          },
+          {
+            "name": "Kustbevakningen",
+            "value": 1984.03592973
+          },
+          {
+            "name": "Förebyggande åtgärder mot jordskred och andra naturolyckor",
+            "value": 506.84999947
+          },
+          {
+            "name": "Ersättning för räddningstjänst m.m.",
+            "value": 42.78905622
+          },
+          {
+            "name": "Krisberedskap",
+            "value": 2412.92805427
+          },
+          {
+            "name": "Ersättning till SOS Alarm Sverige AB för alarmeringstjänst enligt avtal",
+            "value": 444.671
+          },
+          {
+            "name": "Myndigheten för samhällsskydd och beredskap",
+            "value": 1995.02881267
+          },
+          {
+            "name": "Statens haverikommission",
+            "value": 62.82230556
+          },
+          {
+            "name": "Myndigheten för psykologiskt försvar",
+            "value": 166.43621116
+          },
+          {
+            "name": "Rakel Generation 2",
+            "value": 616.62184912
+          },
+          {
+            "name": "Strålsäkerhetsmyndigheten",
+            "value": 592.36198318
+          }
+        ]
+      },
+      {
+        "name": "Internationellt bistånd",
+        "children": [
+          {
+            "name": "Biståndsverksamhet",
+            "value": 43476.03952168
+          },
+          {
+            "name": "Styrelsen för internationellt utvecklingssamarbete (Sida)",
+            "value": 1621.46332321
+          },
+          {
+            "name": "Nordiska Afrikainstitutet",
+            "value": 18.15639598
+          },
+          {
+            "name": "Folke Bernadotteakademin",
+            "value": 220.19291424
+          },
+          {
+            "name": "Riksrevisionen: Internationellt utvecklingssamarbete",
+            "value": 49.73182301
+          },
+          {
+            "name": "Utvärdering av internationellt bistånd",
+            "value": 24.74602365
+          }
+        ]
+      },
+      {
+        "name": "Migration",
+        "children": [
+          {
+            "name": "Migrationsverket",
+            "value": 5127.81435642
+          },
+          {
+            "name": "Ersättningar och bostadskostnader",
+            "value": 2899.30830432
+          },
+          {
+            "name": "Migrationspolitiska åtgärder",
+            "value": 208.63621479
+          },
+          {
+            "name": "Domstolsprövning i utlänningsmål",
+            "value": 870.05761027
+          },
+          {
+            "name": "Rättsliga biträden m.m. vid domstolsprövning i utlänningsmål",
+            "value": 98.10939399
+          },
+          {
+            "name": "Offentligt biträde i utlänningsärenden",
+            "value": 151.23959665
+          },
+          {
+            "name": "Utresor för avvisade och utvisade",
+            "value": 276.58119986
+          },
+          {
+            "name": "Från EU-budgeten finansierade insatser för asylsökande och flyktingar",
+            "value": 542.0285522
+          }
+        ]
+      },
+      {
+        "name": "Hälsovård, sjukvård och social omsorg",
+        "children": [
+          {
+            "name": "Socialstyrelsen",
+            "value": 868.02855133
+          },
+          {
+            "name": "Statens beredning för medicinsk och social utvärdering",
+            "value": 94.35835969
+          },
+          {
+            "name": "Tandvårds- och läkemedelsförmånsverket",
+            "value": 192.22909532
+          },
+          {
+            "name": "Tandvårdsförmåner",
+            "value": 7982.26532653
+          },
+          {
+            "name": "Bidrag för läkemedelsförmånerna",
+            "value": 40311.48744195
+          },
+          {
+            "name": "Bidrag till folkhälsa och sjukvård",
+            "value": 10798.343897
+          },
+          {
+            "name": "Sjukvård i internationella förhållanden",
+            "value": 655.4237295
+          },
+          {
+            "name": "Bidrag till psykiatri",
+            "value": 3717.59374901
+          },
+          {
+            "name": "Läkemedelsverket",
+            "value": 199.2878726
+          },
+          {
+            "name": "E-hälsomyndigheten",
+            "value": 271.26650934
+          },
+          {
+            "name": "Prestationsbundna insatser för att korta vårdköerna",
+            "value": 7511.67785072
+          },
+          {
+            "name": "Inspektionen för vård och omsorg",
+            "value": 852.89939283
+          },
+          {
+            "name": "Myndigheten för vård- och omsorgsanalys",
+            "value": 38.61663324
+          },
+          {
+            "name": "Civilt försvar inom hälso- och sjukvård",
+            "value": 1034.73372077
+          },
+          {
+            "name": "Folkhälsomyndigheten",
+            "value": 559.63758135
+          },
+          {
+            "name": "Insatser för vaccinberedskap",
+            "value": 93.49471652
+          },
+          {
+            "name": "Bidrag till WHO",
+            "value": 50.54569687
+          },
+          {
+            "name": "Insatser mot hiv/aids och andra smittsamma sjukdomar",
+            "value": 122.65555093
+          },
+          {
+            "name": "Åtgärder avseende alkohol, narkotika, dopning, tobak samt spel",
+            "value": 92.697022
+          },
+          {
+            "name": "Stöd till främjande av en aktiv och meningsfull fritid för barn och unga",
+            "value": 443.41132104
+          },
+          {
+            "name": "Stöd för att förebygga ohälsa och ensamhet bland äldre",
+            "value": 95.7374733
+          },
+          {
+            "name": "Myndigheten för delaktighet",
+            "value": 72.28986544
+          },
+          {
+            "name": "Bidrag till funktionshindersorganisationer",
+            "value": 208.742
+          },
+          {
+            "name": "Myndigheten för familjerätt och föräldraskapsstöd",
+            "value": 38.77098428
+          },
+          {
+            "name": "Vissa statsbidrag inom funktionshindersområdet",
+            "value": 814.64739637
+          },
+          {
+            "name": "Bilstöd till personer med funktionsnedsättning",
+            "value": 175.295192
+          },
+          {
+            "name": "Kostnader för statlig assistansersättning",
+            "value": 26387.95399454
+          },
+          {
+            "name": "Stimulansbidrag och åtgärder inom äldreområdet",
+            "value": 6045.6017208
+          },
+          {
+            "name": "Statens institutionsstyrelse",
+            "value": 2415.20745559
+          },
+          {
+            "name": "Bidrag till utveckling av socialt arbete m.m.",
+            "value": 3101.71707516
+          },
+          {
+            "name": "Barnombudsmannen",
+            "value": 28.23629156
+          },
+          {
+            "name": "Barnets rättigheter",
+            "value": 80.70168906
+          },
+          {
+            "name": "Forskningsrådet för hälsa, arbetsliv och välfärd: Förvaltning",
+            "value": 59.42513255
+          },
+          {
+            "name": "Forskningsrådet för hälsa, arbetsliv och välfärd: Forskning",
+            "value": 883.46420552
+          }
+        ]
+      },
+      {
+        "name": "Ekonomisk trygghet vid sjukdom och funktionsnedsättning",
+        "children": [
+          {
+            "name": "Sjukpenning och rehabilitering m.m.",
+            "value": 50201.86475577
+          },
+          {
+            "name": "Aktivitets- och sjukersättningar m.m.",
+            "value": 52655.53728532
+          },
+          {
+            "name": "Merkostnadsersättning och handikappersättning",
+            "value": 1468.173416
+          },
+          {
+            "name": "Arbetsskadeersättningar m.m.",
+            "value": 2448.241892
+          },
+          {
+            "name": "Ersättning inom det statliga personskadeskyddet",
+            "value": 37.61173
+          },
+          {
+            "name": "Bidrag för sjukskrivningsprocessen",
+            "value": 1407.42981016
+          },
+          {
+            "name": "Ersättning för höga sjuklönekostnader",
+            "value": 1085.53823079
+          },
+          {
+            "name": "Försäkringskassan",
+            "value": 10564.47150636
+          },
+          {
+            "name": "Inspektionen för socialförsäkringen",
+            "value": 74.2983539
+          }
+        ]
+      },
+      {
+        "name": "Ekonomisk trygghet vid ålderdom",
+        "children": [
+          {
+            "name": "Garantipension till ålderspension",
+            "value": 32357.39336894
+          },
+          {
+            "name": "Efterlevandepensioner till vuxna",
+            "value": 7807.01244741
+          },
+          {
+            "name": "Bostadstillägg till pensionärer",
+            "value": 13903.768049
+          },
+          {
+            "name": "Äldreförsörjningsstöd",
+            "value": 1592.910933
+          },
+          {
+            "name": "Inkomstpensionstillägg",
+            "value": 5953.22592
+          },
+          {
+            "name": "Pensionsmyndigheten",
+            "value": 797.3033389
+          }
+        ]
+      },
+      {
+        "name": "Ekonomisk trygghet för familjer och barn",
+        "children": [
+          {
+            "name": "Barnbidrag",
+            "value": 32028.33263602
+          },
+          {
+            "name": "Föräldraförsäkring",
+            "value": 47556.51649479
+          },
+          {
+            "name": "Underhållsstöd",
+            "value": 2642.48111839
+          },
+          {
+            "name": "Adoptionsbidrag",
+            "value": 3.975
+          },
+          {
+            "name": "Barnpension och efterlevandestöd",
+            "value": 1142.989251
+          },
+          {
+            "name": "Omvårdnadsbidrag och vårdbidrag",
+            "value": 6419.017404
+          },
+          {
+            "name": "Pensionsrätt för barnår",
+            "value": 7747.9
+          },
+          {
+            "name": "Bostadsbidrag",
+            "value": 3068.97500781
+          }
+        ]
+      },
+      {
+        "name": "Integration och jämställdhet",
+        "children": [
+          {
+            "name": "Integrationsåtgärder",
+            "value": 102.15074502
+          },
+          {
+            "name": "Kommunersättningar vid flyktingmottagande",
+            "value": 4564.09803143
+          },
+          {
+            "name": "Diskrimineringsombudsmannen",
+            "value": 142.38765888
+          },
+          {
+            "name": "Åtgärder mot diskriminering och rasism m.m.",
+            "value": 115.59764437
+          },
+          {
+            "name": "Särskilda jämställdhetsåtgärder",
+            "value": 535.42090836
+          },
+          {
+            "name": "Jämställdhetsmyndigheten",
+            "value": 167.79229454
+          },
+          {
+            "name": "Bidrag för kvinnors organisering",
+            "value": 53.25356895
+          },
+          {
+            "name": "Åtgärder mot utanförskap",
+            "value": 158.16173561
+          }
+        ]
+      },
+      {
+        "name": "Arbetsmarknad och arbetsliv",
+        "children": [
+          {
+            "name": "Arbetsförmedlingens förvaltningskostnader",
+            "value": 7501.10710944
+          },
+          {
+            "name": "Bidrag till arbetslöshetsersättning och aktivitetsstöd",
+            "value": 45500.42959088
+          },
+          {
+            "name": "Kostnader för arbetsmarknadspolitiska program och insatser",
+            "value": 6102.86028607
+          },
+          {
+            "name": "Lönebidrag och Samhall m.m.",
+            "value": 19303.61113467
+          },
+          {
+            "name": "Nystartsjobb och etableringsjobb",
+            "value": 2316.83799168
+          },
+          {
+            "name": "Rådet för Europeiska socialfonden i Sverige",
+            "value": 131.66875635
+          },
+          {
+            "name": "Europeiska socialfonden+ m.m. för perioden 2021–2027",
+            "value": 1422.58555738
+          },
+          {
+            "name": "Institutet för arbetsmarknads- och utbildningspolitisk utvärdering",
+            "value": 49.94219055
+          },
+          {
+            "name": "Inspektionen för arbetslöshetsförsäkringen",
+            "value": 85.48344149
+          },
+          {
+            "name": "Bidrag till administration av grundbeloppet",
+            "value": 65.122
+          },
+          {
+            "name": "Bidrag till Stiftelsen Utbildning Nordkalotten",
+            "value": 8.303
+          },
+          {
+            "name": "Bidrag till lönegarantiersättning",
+            "value": 3995.09796325
+          },
+          {
+            "name": "Etableringsersättning till vissa nyanlända invandrare",
+            "value": 909.759046
+          },
+          {
+            "name": "Grundläggande omställnings- och kompetensstöd",
+            "value": 2704.26021398
+          },
+          {
+            "name": "Arbetsmiljöverket",
+            "value": 916.0774896
+          },
+          {
+            "name": "Arbetsdomstolen",
+            "value": 43.57923555
+          },
+          {
+            "name": "Internationella arbetsorganisationen (ILO)",
+            "value": 42.48588774
+          },
+          {
+            "name": "Medlingsinstitutet",
+            "value": 62.35071462
+          },
+          {
+            "name": "Myndigheten för arbetsmiljökunskap",
+            "value": 54.60002141
+          },
+          {
+            "name": "Regional skyddsombudsverksamhet",
+            "value": 111.829658
+          }
+        ]
+      },
+      {
+        "name": "Studiestöd",
+        "children": [
+          {
+            "name": "Studiehjälp",
+            "value": 4470.214366
+          },
+          {
+            "name": "Studiemedel",
+            "value": 19947.884093
+          },
+          {
+            "name": "Omställningsstudiestöd",
+            "value": 2390.717137
+          },
+          {
+            "name": "Statens utgifter för räntor på studielån",
+            "value": 2302.09616959
+          },
+          {
+            "name": "Bidrag till kostnader vid viss gymnasieutbildning och vid viss föräldrautbildning i teckenspråk",
+            "value": 54.661326
+          },
+          {
+            "name": "Bidrag till vissa studiesociala ändamål",
+            "value": 24.47486377
+          },
+          {
+            "name": "Studiestartsstöd",
+            "value": 213.349595
+          },
+          {
+            "name": "Centrala studiestödsnämnden",
+            "value": 1186.27800974
+          },
+          {
+            "name": "Överklagandenämnden för studiestöd",
+            "value": 20.02608814
+          }
+        ]
+      },
+      {
+        "name": "Utbildning och universitetsforskning",
+        "children": [
+          {
+            "name": "Statens skolverk",
+            "value": 1363.02126533
+          },
+          {
+            "name": "Statens skolinspektion",
+            "value": 626.21481131
+          },
+          {
+            "name": "Specialpedagogiska skolmyndigheten",
+            "value": 879.26998814
+          },
+          {
+            "name": "Sameskolstyrelsen",
+            "value": 64.75811136
+          },
+          {
+            "name": "Utveckling av skolväsendet och annan pedagogisk verksamhet",
+            "value": 5236.48739397
+          },
+          {
+            "name": "Statligt stöd till särskild utbildning i gymnasieskolan",
+            "value": 264.216176
+          },
+          {
+            "name": "Maxtaxa i förskola, fritidshem och annan pedagogisk verksamhet samt kvalitetshöjande åtgärder inom förskola",
+            "value": 4554.464654
+          },
+          {
+            "name": "Bidrag till viss verksamhet inom skolväsendet, m.m.",
+            "value": 198.234979
+          },
+          {
+            "name": "Bidrag till svensk undervisning i utlandet",
+            "value": 122.3412539
+          },
+          {
+            "name": "Fortbildning av lärare och förskolepersonal",
+            "value": 798.13346869
+          },
+          {
+            "name": "Skolforskningsinstitutet",
+            "value": 39.98643016
+          },
+          {
+            "name": "Praktiknära skolforskning",
+            "value": 35.191208
+          },
+          {
+            "name": "Bidrag till lärarlöner",
+            "value": 4206.465828
+          },
+          {
+            "name": "Särskilda insatser inom skolområdet",
+            "value": 162.50709
+          },
+          {
+            "name": "Statligt stöd för stärkt kunskapsutveckling",
+            "value": 8204.653465
+          },
+          {
+            "name": "Bidrag till vissa studier",
+            "value": 10.800609
+          },
+          {
+            "name": "Statligt stöd till vuxenutbildning",
+            "value": 3641.7318705
+          },
+          {
+            "name": "Myndigheten för yrkeshögskolan",
+            "value": 172.38687112
+          },
+          {
+            "name": "Statligt stöd till yrkeshögskoleutbildning",
+            "value": 4266.80002054
+          },
+          {
+            "name": "Universitetskanslersämbetet",
+            "value": 175.10414591
+          },
+          {
+            "name": "Universitets- och högskolerådet",
+            "value": 251.06773139
+          },
+          {
+            "name": "Uppsala universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 2182.34
+          },
+          {
+            "name": "Uppsala universitet: Forskning och utbildning på forskarnivå",
+            "value": 2562.274
+          },
+          {
+            "name": "Lunds universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 2533.879
+          },
+          {
+            "name": "Lunds universitet: Forskning och utbildning på forskarnivå",
+            "value": 2671.734
+          },
+          {
+            "name": "Göteborgs universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 2510.004
+          },
+          {
+            "name": "Göteborgs universitet: Forskning och utbildning på forskarnivå",
+            "value": 1894.677
+          },
+          {
+            "name": "Stockholms universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 2220.318763
+          },
+          {
+            "name": "Stockholms universitet: Forskning och utbildning på forskarnivå",
+            "value": 1939.509
+          },
+          {
+            "name": "Umeå universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 1785.005
+          },
+          {
+            "name": "Umeå universitet: Forskning och utbildning på forskarnivå",
+            "value": 1335.801
+          },
+          {
+            "name": "Linköpings universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 1948.529
+          },
+          {
+            "name": "Linköpings universitet: Forskning och utbildning på forskarnivå",
+            "value": 1159.639
+          },
+          {
+            "name": "Karolinska institutet: Utbildning på grundnivå och avancerad nivå",
+            "value": 875.71587
+          },
+          {
+            "name": "Karolinska institutet: Forskning och utbildning på forskarnivå",
+            "value": 1902.947
+          },
+          {
+            "name": "Kungl. Tekniska högskolan: Utbildning på grundnivå och avancerad nivå",
+            "value": 1488.82183412
+          },
+          {
+            "name": "Kungl. Tekniska högskolan: Forskning och utbildning på forskarnivå",
+            "value": 2122.637
+          },
+          {
+            "name": "Luleå tekniska universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 815.835
+          },
+          {
+            "name": "Luleå tekniska universitet: Forskning och utbildning på forskarnivå",
+            "value": 512.932
+          },
+          {
+            "name": "Karlstads universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 818.759
+          },
+          {
+            "name": "Karlstads universitet: Forskning och utbildning på forskarnivå",
+            "value": 308.992
+          },
+          {
+            "name": "Linnéuniversitetet: Utbildning på grundnivå och avancerad nivå",
+            "value": 1274.706
+          },
+          {
+            "name": "Linnéuniversitetet: Forskning och utbildning på forskarnivå",
+            "value": 422.728
+          },
+          {
+            "name": "Örebro universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 962.072079
+          },
+          {
+            "name": "Örebro universitet: Forskning och utbildning på forskarnivå",
+            "value": 349.521
+          },
+          {
+            "name": "Mittuniversitetet: Utbildning på grundnivå och avancerad nivå",
+            "value": 671.582
+          },
+          {
+            "name": "Mittuniversitetet: Forskning och utbildning på forskarnivå",
+            "value": 311.078
+          },
+          {
+            "name": "Malmö universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 1188.785127
+          },
+          {
+            "name": "Malmö universitet: Forskning och utbildning på forskarnivå",
+            "value": 324.895
+          },
+          {
+            "name": "Mälardalens universitet: Utbildning på grundnivå och avancerad nivå",
+            "value": 740.010728
+          },
+          {
+            "name": "Mälardalens universitet: Forskning och utbildning på forskarnivå",
+            "value": 306.08
+          },
+          {
+            "name": "Blekinge tekniska högskola: Utbildning på grundnivå och avancerad nivå",
+            "value": 311.3847
+          },
+          {
+            "name": "Blekinge tekniska högskola: Forskning och utbildning på forskarnivå",
+            "value": 118.742
+          },
+          {
+            "name": "Stockholms konstnärliga högskola: Utbildning på grundnivå och avancerad nivå",
+            "value": 232.369
+          },
+          {
+            "name": "Stockholms konstnärliga högskola: Forskning och utbildning på forskarnivå",
+            "value": 60.094
+          },
+          {
+            "name": "Gymnastik- och idrottshögskolan: Utbildning på grundnivå och avancerad nivå",
+            "value": 131.673
+          },
+          {
+            "name": "Gymnastik- och idrottshögskolan: Forskning och utbildning på forskarnivå",
+            "value": 37.689
+          },
+          {
+            "name": "Högskolan i Borås: Utbildning på grundnivå och avancerad nivå",
+            "value": 605.687
+          },
+          {
+            "name": "Högskolan i Borås: Forskning och utbildning på forskarnivå",
+            "value": 115.204
+          },
+          {
+            "name": "Högskolan Dalarna: Utbildning på grundnivå och avancerad nivå",
+            "value": 518.434888
+          },
+          {
+            "name": "Högskolan Dalarna: Forskning och utbildning på forskarnivå",
+            "value": 118.622
+          },
+          {
+            "name": "Högskolan i Gävle: Utbildning på grundnivå och avancerad nivå",
+            "value": 560.129
+          },
+          {
+            "name": "Högskolan i Gävle: Forskning och utbildning på forskarnivå",
+            "value": 125.924
+          },
+          {
+            "name": "Högskolan i Halmstad: Utbildning på grundnivå och avancerad nivå",
+            "value": 493.75
+          },
+          {
+            "name": "Högskolan i Halmstad: Forskning och utbildning på forskarnivå",
+            "value": 111.932
+          },
+          {
+            "name": "Högskolan Kristianstad: Utbildning på grundnivå och avancerad nivå",
+            "value": 481.86
+          },
+          {
+            "name": "Högskolan Kristianstad: Forskning och utbildning på forskarnivå",
+            "value": 107.581
+          },
+          {
+            "name": "Högskolan i Skövde: Utbildning på grundnivå och avancerad nivå",
+            "value": 381.919
+          },
+          {
+            "name": "Högskolan i Skövde: Forskning och utbildning på forskarnivå",
+            "value": 72.268
+          },
+          {
+            "name": "Högskolan Väst: Utbildning på grundnivå och avancerad nivå",
+            "value": 454.954
+          },
+          {
+            "name": "Högskolan Väst: Forskning och utbildning på forskarnivå",
+            "value": 101.763
+          },
+          {
+            "name": "Konstfack: Utbildning på grundnivå och avancerad nivå",
+            "value": 195.309
+          },
+          {
+            "name": "Konstfack: Forskning och utbildning på forskarnivå",
+            "value": 24.0
+          },
+          {
+            "name": "Kungl. Konsthögskolan: Utbildning på grundnivå och avancerad nivå",
+            "value": 75.8
+          },
+          {
+            "name": "Kungl. Konsthögskolan: Forskning och utbildning på forskarnivå",
+            "value": 14.079
+          },
+          {
+            "name": "Kungl. Musikhögskolan i Stockholm: Utbildning på grundnivå och avancerad nivå",
+            "value": 161.435214
+          },
+          {
+            "name": "Kungl. Musikhögskolan i Stockholm: Forskning och utbildning på forskarnivå",
+            "value": 24.146
+          },
+          {
+            "name": "Södertörns högskola: Utbildning på grundnivå och avancerad nivå",
+            "value": 505.232
+          },
+          {
+            "name": "Södertörns högskola: Forskning och utbildning på forskarnivå",
+            "value": 136.207
+          },
+          {
+            "name": "Försvarshögskolan: Utbildning på grundnivå och avancerad nivå",
+            "value": 47.43
+          },
+          {
+            "name": "Försvarshögskolan: Forskning och utbildning på forskarnivå",
+            "value": 53.185
+          },
+          {
+            "name": "Enskilda utbildningsanordnare på högskoleområdet",
+            "value": 4233.36189865
+          },
+          {
+            "name": "Särskilda utgifter inom universitet och högskolor",
+            "value": 811.51511115
+          },
+          {
+            "name": "Särskilda medel till universitet och högskolor",
+            "value": 739.27651205
+          },
+          {
+            "name": "Ersättningar för klinisk utbildning och forskning",
+            "value": 2983.963
+          },
+          {
+            "name": "Särskilda bidrag inom högskoleområdet",
+            "value": 81.03329444
+          },
+          {
+            "name": "Vetenskapsrådet: Forskning och forskningsinformation",
+            "value": 8290.15773391
+          },
+          {
+            "name": "Vetenskapsrådet: Avgifter till internationella organisationer",
+            "value": 508.30542872
+          },
+          {
+            "name": "Vetenskapsrådet: Förvaltning",
+            "value": 220.58388452
+          },
+          {
+            "name": "Rymdforskning och rymdverksamhet",
+            "value": 1304.28435342
+          },
+          {
+            "name": "Rymdstyrelsen: Förvaltning",
+            "value": 54.05066165
+          },
+          {
+            "name": "Institutet för rymdfysik",
+            "value": 65.92619228
+          },
+          {
+            "name": "Kungl. biblioteket",
+            "value": 463.20174155
+          },
+          {
+            "name": "Polarforskningssekretariatet",
+            "value": 49.4492773
+          },
+          {
+            "name": "Sunet",
+            "value": 50.030846
+          },
+          {
+            "name": "Överklagandenämnden för etikprövning",
+            "value": 4.90267031
+          },
+          {
+            "name": "Etikprövningsmyndigheten",
+            "value": 58.45720481
+          },
+          {
+            "name": "Nämnden för prövning av oredlighet i forskning",
+            "value": 11.77048525
+          },
+          {
+            "name": "Särskilda utgifter för forskningsändamål",
+            "value": 80.225
+          },
+          {
+            "name": "Gentekniknämnden",
+            "value": 4.28910476
+          },
+          {
+            "name": "Internationella program",
+            "value": 80.28095123
+          },
+          {
+            "name": "Avgift till Unesco och ICCROM",
+            "value": 32.10661198
+          },
+          {
+            "name": "Kostnader för Svenska Unescorådet",
+            "value": 11.91526347
+          },
+          {
+            "name": "Utvecklingsarbete inom områdena utbildning och forskning",
+            "value": 23.71636683
+          }
+        ]
+      },
+      {
+        "name": "Kultur, medier, trossamfund och fritid",
+        "children": [
+          {
+            "name": "Statens kulturråd",
+            "value": 76.61814637
+          },
+          {
+            "name": "Bidrag till allmän kulturverksamhet, utveckling samt internationellt kulturutbyte och samarbete",
+            "value": 433.72313652
+          },
+          {
+            "name": "Skapande skola",
+            "value": 226.28091618
+          },
+          {
+            "name": "Forsknings- och utvecklingsinsatser inom kulturområdet",
+            "value": 44.84363982
+          },
+          {
+            "name": "Stöd till icke-statliga kulturlokaler",
+            "value": 9.07585716
+          },
+          {
+            "name": "Bidrag till regional kulturverksamhet",
+            "value": 1689.23073317
+          },
+          {
+            "name": "Myndigheten för kulturanalys",
+            "value": 20.04863108
+          },
+          {
+            "name": "Bidrag till vissa scenkonstinstitutioner",
+            "value": 1134.044
+          },
+          {
+            "name": "Bidrag till vissa teater-, dans- och musikändamål",
+            "value": 249.05639341
+          },
+          {
+            "name": "Statens musikverk",
+            "value": 106.32092435
+          },
+          {
+            "name": "Bidrag till litteratur och kulturtidskrifter",
+            "value": 211.2242699
+          },
+          {
+            "name": "Myndigheten för tillgängliga medier",
+            "value": 147.82250308
+          },
+          {
+            "name": "Institutet för språk och folkminnen",
+            "value": 76.59244323
+          },
+          {
+            "name": "Statens konstråd",
+            "value": 12.17864618
+          },
+          {
+            "name": "Konstnärlig gestaltning av den gemensamma miljön",
+            "value": 42.35510392
+          },
+          {
+            "name": "Nämnden för hemslöjdsfrågor",
+            "value": 11.85652165
+          },
+          {
+            "name": "Bidrag till bild- och formområdet",
+            "value": 45.605
+          },
+          {
+            "name": "Konstnärsnämnden",
+            "value": 25.51040811
+          },
+          {
+            "name": "Ersättningar och bidrag till konstnärer",
+            "value": 557.99648349
+          },
+          {
+            "name": "Riksarkivet",
+            "value": 516.0653975
+          },
+          {
+            "name": "Riksantikvarieämbetet",
+            "value": 329.40709227
+          },
+          {
+            "name": "Bidrag till kulturmiljövård",
+            "value": 300.21144974
+          },
+          {
+            "name": "Kyrkoantikvarisk ersättning",
+            "value": 490.0
+          },
+          {
+            "name": "Bidrag till arbetslivsmuseer",
+            "value": 8.0
+          },
+          {
+            "name": "Centrala museer: Myndigheter",
+            "value": 1570.23176165
+          },
+          {
+            "name": "Centrala museer: Stiftelser",
+            "value": 284.914
+          },
+          {
+            "name": "Bidrag till vissa museer",
+            "value": 79.218
+          },
+          {
+            "name": "Forum för levande historia",
+            "value": 62.23998588
+          },
+          {
+            "name": "Myndigheten för stöd till trossamfund",
+            "value": 17.58960022
+          },
+          {
+            "name": "Stöd till trossamfund",
+            "value": 82.43021217
+          },
+          {
+            "name": "Filmstöd",
+            "value": 556.744
+          },
+          {
+            "name": "Sändningar av TV Finland",
+            "value": 9.574
+          },
+          {
+            "name": "Forskning och dokumentation om medieutvecklingen",
+            "value": 3.531
+          },
+          {
+            "name": "Avgift till Europeiska audiovisuella observatoriet",
+            "value": 0.60628976
+          },
+          {
+            "name": "Stöd till taltidningar",
+            "value": 41.22811279
+          },
+          {
+            "name": "Myndigheten för ungdoms- och civilsamhällesfrågor",
+            "value": 66.18191644
+          },
+          {
+            "name": "Bidrag till nationell och internationell ungdomsverksamhet",
+            "value": 288.419321
+          },
+          {
+            "name": "Särskilda insatser inom ungdomspolitiken",
+            "value": 1.99999957
+          },
+          {
+            "name": "Stöd till idrotten",
+            "value": 2126.79655352
+          },
+          {
+            "name": "Bidrag till allmänna samlingslokaler",
+            "value": 51.39222858
+          },
+          {
+            "name": "Stöd till friluftsorganisationer",
+            "value": 104.785
+          },
+          {
+            "name": "Bidrag till riksdagspartiers kvinnoorganisationer",
+            "value": 14.99966
+          },
+          {
+            "name": "Insatser för den ideella sektorn",
+            "value": 272.2114952
+          },
+          {
+            "name": "Statsbidrag till studieförbund",
+            "value": 1641.023
+          },
+          {
+            "name": "Statsbidrag till folkhögskolor",
+            "value": 2446.76
+          },
+          {
+            "name": "Bidrag till tolkutbildning",
+            "value": 50.72106366
+          },
+          {
+            "name": "Särskilt utbildningsstöd",
+            "value": 226.955827
+          },
+          {
+            "name": "Spelinspektionen",
+            "value": 97.42622863
+          }
+        ]
+      },
+      {
+        "name": "Samhällsplanering, bostadsförsörjning och byggande samt konsumentpolitik",
+        "children": [
+          {
+            "name": "Bostadspolitisk utveckling",
+            "value": 101.4916
+          },
+          {
+            "name": "Omstrukturering av kommunala bostadsföretag",
+            "value": 0.95068275
+          },
+          {
+            "name": "Stöd för att underlätta för enskilda att ordna bostad",
+            "value": 1.281309
+          },
+          {
+            "name": "Boverket",
+            "value": 308.85159344
+          },
+          {
+            "name": "Statens geotekniska institut",
+            "value": 55.77555649
+          },
+          {
+            "name": "Lantmäteriet",
+            "value": 891.2863908
+          },
+          {
+            "name": "Energieffektivisering av flerbostadshus",
+            "value": 410.64373399
+          },
+          {
+            "name": "Investeringsstöd för anordnande av hyresbostäder och bostäder för studerande",
+            "value": 918.2562785
+          },
+          {
+            "name": "Konsumentverket",
+            "value": 179.66499238
+          },
+          {
+            "name": "Allmänna reklamationsnämnden",
+            "value": 67.458683
+          },
+          {
+            "name": "Fastighetsmäklarinspektionen",
+            "value": 35.37696175
+          },
+          {
+            "name": "Åtgärder på konsumentområdet",
+            "value": 1.559
+          },
+          {
+            "name": "Bidrag till miljömärkning av produkter",
+            "value": 3.124
+          }
+        ]
+      },
+      {
+        "name": "Regional utveckling",
+        "children": [
+          {
+            "name": "Regionala utvecklingsåtgärder",
+            "value": 1882.53101915
+          },
+          {
+            "name": "Transportbidrag",
+            "value": 468.167352
+          },
+          {
+            "name": "Europeiska regionala utvecklingsfonden och Fonden för en rättvis omställning perioden 2021–2027",
+            "value": 1335.17945084
+          }
+        ]
+      },
+      {
+        "name": "Klimat, miljö och natur",
+        "children": [
+          {
+            "name": "Naturvårdsverket",
+            "value": 655.92982432
+          },
+          {
+            "name": "Miljöövervakning m.m.",
+            "value": 374.01555645
+          },
+          {
+            "name": "Åtgärder för värdefull natur",
+            "value": 1360.82543101
+          },
+          {
+            "name": "Sanering och återställning av förorenade områden",
+            "value": 963.65087501
+          },
+          {
+            "name": "Miljöforskning",
+            "value": 93.49917172
+          },
+          {
+            "name": "Kemikalieinspektionen",
+            "value": 300.72471241
+          },
+          {
+            "name": "Avgifter till internationella organisationer",
+            "value": 324.70063422
+          },
+          {
+            "name": "Åtgärder för minskade kväveutsläpp till luft i jordbrukssektorn",
+            "value": 40.20234321
+          },
+          {
+            "name": "Sveriges meteorologiska och hydrologiska institut",
+            "value": 299.63084704
+          },
+          {
+            "name": "Klimatanpassning",
+            "value": 89.4345839
+          },
+          {
+            "name": "Åtgärder för havs- och vattenmiljö",
+            "value": 1303.25173037
+          },
+          {
+            "name": "Insatser för internationella klimatinvesteringar",
+            "value": 62.25858729
+          },
+          {
+            "name": "Internationellt miljösamarbete",
+            "value": 47.91405937
+          },
+          {
+            "name": "Skydd av värdefull natur",
+            "value": 1181.25076597
+          },
+          {
+            "name": "Havs- och vattenmyndigheten",
+            "value": 354.88210702
+          },
+          {
+            "name": "Klimatinvesteringar",
+            "value": 1608.40154535
+          },
+          {
+            "name": "Klimatpremier",
+            "value": 1203.31318303
+          },
+          {
+            "name": "Industriklivet",
+            "value": 1799.51767032
+          },
+          {
+            "name": "Åtgärder för ras- och skredsäkring längs Göta älv",
+            "value": 87.18437035
+          },
+          {
+            "name": "Driftstöd för bio-CCS",
+            "value": 13.9941181
+          },
+          {
+            "name": "Åtgärder inom ramen för den sociala klimatfonden",
+            "value": 8.85405704
+          },
+          {
+            "name": "Forskningsrådet för miljö, areella näringar och samhällsbyggande",
+            "value": 136.36585874
+          },
+          {
+            "name": "Forskningsrådet för miljö, areella näringar och samhällsbyggande: Forskning",
+            "value": 1137.14511715
+          }
+        ]
+      },
+      {
+        "name": "Energi",
+        "children": [
+          {
+            "name": "Statens energimyndighet",
+            "value": 573.47682907
+          },
+          {
+            "name": "Insatser för energieffektivisering",
+            "value": 400.77053488
+          },
+          {
+            "name": "Energiforskning",
+            "value": 1590.55970228
+          },
+          {
+            "name": "Energimarknadsinspektionen",
+            "value": 233.03551567
+          },
+          {
+            "name": "Energiplanering",
+            "value": 269.71576419
+          },
+          {
+            "name": "Avgifter till internationella organisationer",
+            "value": 31.01481898
+          },
+          {
+            "name": "Elsäkerhetsverket",
+            "value": 79.79044015
+          },
+          {
+            "name": "Laddinfrastruktur",
+            "value": 268.99566843
+          },
+          {
+            "name": "Biogasstöd",
+            "value": 788.74796601
+          },
+          {
+            "name": "Energiberedskap",
+            "value": 187.43358293
+          },
+          {
+            "name": "Elberedskap",
+            "value": 701.14835153
+          }
+        ]
+      },
+      {
+        "name": "Kommunikationer",
+        "children": [
+          {
+            "name": "Utveckling av statens transportinfrastruktur",
+            "value": 37836.12893929
+          },
+          {
+            "name": "Vidmakthållande av statens transportinfrastruktur",
+            "value": 39478.35723286
+          },
+          {
+            "name": "Trafikverket",
+            "value": 1522.35242883
+          },
+          {
+            "name": "Ersättning för sjöräddning och fritidsbåtsändamål",
+            "value": 287.37127209
+          },
+          {
+            "name": "Ersättning för viss kanal- och slussinfrastruktur",
+            "value": 62.284
+          },
+          {
+            "name": "Ersättning avseende flygplatser",
+            "value": 291.68058099
+          },
+          {
+            "name": "Trafikavtal",
+            "value": 1152.43561022
+          },
+          {
+            "name": "Viss internationell verksamhet",
+            "value": 30.0
+          },
+          {
+            "name": "Statens väg- och transportforskningsinstitut",
+            "value": 90.0206409
+          },
+          {
+            "name": "Från EU-budgeten finansierade stöd till Transeuropeiska nätverk",
+            "value": 443.49083797
+          },
+          {
+            "name": "Trängselskatt i Stockholm",
+            "value": 1641.64955843
+          },
+          {
+            "name": "Transportstyrelsen",
+            "value": 2561.79217444
+          },
+          {
+            "name": "Trafikanalys",
+            "value": 70.84604069
+          },
+          {
+            "name": "Trängselskatt i Göteborg",
+            "value": 123.55700293
+          },
+          {
+            "name": "Sjöfartsstöd",
+            "value": 1435.313261
+          },
+          {
+            "name": "Internationell tågtrafik",
+            "value": 58.01879221
+          },
+          {
+            "name": "Infrastruktur för flygtrafiktjänst",
+            "value": 377.03158375
+          },
+          {
+            "name": "Lån till körkort",
+            "value": 0.025
+          },
+          {
+            "name": "Obemannad luftfart",
+            "value": 20.84701461
+          },
+          {
+            "name": "Post- och telestyrelsen",
+            "value": 240.9424042
+          },
+          {
+            "name": "Ersättning för särskilda tjänster för personer med funktionsnedsättning",
+            "value": 105.2154579
+          },
+          {
+            "name": "Grundläggande betaltjänster",
+            "value": 22.487215
+          },
+          {
+            "name": "Informationsteknik och telekommunikation",
+            "value": 47.1446739
+          },
+          {
+            "name": "Driftsäker och tillgänglig elektronisk kommunikation",
+            "value": 811.69210488
+          },
+          {
+            "name": "Myndigheten för digital förvaltning",
+            "value": 277.48008907
+          },
+          {
+            "name": "Digital förvaltning",
+            "value": 121.70643661
+          }
+        ]
+      },
+      {
+        "name": "Areella näringar, landsbygd och livsmedel",
+        "children": [
+          {
+            "name": "Skogsstyrelsen",
+            "value": 585.00921837
+          },
+          {
+            "name": "Insatser för skogsbruket",
+            "value": 569.81463757
+          },
+          {
+            "name": "Statens veterinärmedicinska anstalt",
+            "value": 226.18614544
+          },
+          {
+            "name": "Bidrag till veterinär fältverksamhet",
+            "value": 156.088
+          },
+          {
+            "name": "Djurhälsovård och djurskyddsfrämjande åtgärder",
+            "value": 9.933
+          },
+          {
+            "name": "Bekämpning av smittsamma djursjukdomar",
+            "value": 256.02046807
+          },
+          {
+            "name": "Ersättningar för viltskador m.m.",
+            "value": 65.368752
+          },
+          {
+            "name": "Statens jordbruksverk",
+            "value": 837.54662804
+          },
+          {
+            "name": "Bekämpning av växtskadegörare",
+            "value": 24.64600338
+          },
+          {
+            "name": "Gårdsstöd m.m.",
+            "value": 7648.75956797
+          },
+          {
+            "name": "Intervention för jordbruksprodukter m.m.",
+            "value": 159.84210919
+          },
+          {
+            "name": "Nationell medfinansiering till den gemensamma jordbrukspolitiken 2023–2027",
+            "value": 2225.02095588
+          },
+          {
+            "name": "Finansiering från EU-budgeten till den gemensamma jordbrukspolitikens andra pelare 2023–2027",
+            "value": 1755.3660431
+          },
+          {
+            "name": "Livsmedelsverket",
+            "value": 505.59125816
+          },
+          {
+            "name": "Konkurrenskraftig livsmedelssektor",
+            "value": 209.25693489
+          },
+          {
+            "name": "Bidrag till vissa internationella organisationer m.m.",
+            "value": 55.4709616
+          },
+          {
+            "name": "Åtgärder för landsbygdens miljö och struktur",
+            "value": 1167.29048464
+          },
+          {
+            "name": "Från EU-budgeten finansierade åtgärder för landsbygdens miljö och struktur",
+            "value": 798.74902144
+          },
+          {
+            "name": "Miljöförbättrande åtgärder i jordbruket",
+            "value": 34.38547281
+          },
+          {
+            "name": "Stöd till jordbrukets rationalisering m.m.",
+            "value": 24.116
+          },
+          {
+            "name": "Åtgärder på fjällägenheter",
+            "value": 1.529
+          },
+          {
+            "name": "Främjande av rennäringen m.m.",
+            "value": 132.1260173
+          },
+          {
+            "name": "Sveriges lantbruksuniversitet",
+            "value": 2350.001
+          },
+          {
+            "name": "Forskningsrådet för miljö, areella näringar och samhällsbyggande: Forskning och samfinansierad forskning",
+            "value": 820.90681473
+          },
+          {
+            "name": "Bidrag till Skogs- och lantbruksakademien",
+            "value": 1.177
+          },
+          {
+            "name": "Slakterikontroll",
+            "value": 172.00267342
+          },
+          {
+            "name": "Åtgärder för beredskap inom livsmedels- och dricksvattenområdet",
+            "value": 219.8880148
+          },
+          {
+            "name": "Stödåtgärder för fiske och vattenbruk 2021–2027",
+            "value": 36.89938817
+          },
+          {
+            "name": "Från EU-budgeten finansierade stödåtgärder för fiske och vattenbruk 2021–2027",
+            "value": 132.49022094
+          }
+        ]
+      },
+      {
+        "name": "Näringsliv",
+        "children": [
+          {
+            "name": "Verket för innovationssystem",
+            "value": 286.85613595
+          },
+          {
+            "name": "Verket för innovationssystem: Forskning och utveckling",
+            "value": 3345.55588654
+          },
+          {
+            "name": "Institutens strategiska kompetensmedel",
+            "value": 879.768
+          },
+          {
+            "name": "Tillväxtverket",
+            "value": 432.93816114
+          },
+          {
+            "name": "Näringslivsutveckling",
+            "value": 528.83351105
+          },
+          {
+            "name": "Myndigheten för tillväxtpolitiska utvärderingar och analyser",
+            "value": 74.04693371
+          },
+          {
+            "name": "Turismfrämjande",
+            "value": 109.613
+          },
+          {
+            "name": "Sveriges geologiska undersökning",
+            "value": 380.14213896
+          },
+          {
+            "name": "Geovetenskaplig forskning",
+            "value": 5.923
+          },
+          {
+            "name": "Miljösäkring av oljelagringsanläggningar",
+            "value": 10.97526089
+          },
+          {
+            "name": "Bolagsverket",
+            "value": 153.64722778
+          },
+          {
+            "name": "Bidrag till Kungl. Ingenjörsvetenskapsakademien",
+            "value": 12.327
+          },
+          {
+            "name": "Konkurrensverket",
+            "value": 223.58754005
+          },
+          {
+            "name": "Konkurrensforskning",
+            "value": 10.8876835
+          },
+          {
+            "name": "Upprustning och drift av Göta kanal",
+            "value": 39.91
+          },
+          {
+            "name": "Omstrukturering och genomlysning av statligt ägda företag",
+            "value": 22.22837327
+          },
+          {
+            "name": "Kapitalinsatser i statligt ägda företag",
+            "value": 700.0
+          },
+          {
+            "name": "Avgifter till vissa internationella organisationer",
+            "value": 22.66630267
+          },
+          {
+            "name": "Finansiering av rättegångskostnader",
+            "value": 11.888317
+          },
+          {
+            "name": "Bidrag till företagsutveckling och innovation",
+            "value": 269.472
+          },
+          {
+            "name": "Patent- och registreringsverket",
+            "value": 355.04687987
+          },
+          {
+            "name": "Stöd vid korttidsarbete",
+            "value": -137.24397525
+          },
+          {
+            "name": "Styrelsen för ackreditering och teknisk kontroll: Myndighetsverksamhet",
+            "value": 36.65352734
+          },
+          {
+            "name": "Kommerskollegium",
+            "value": 115.62370236
+          },
+          {
+            "name": "Exportfrämjande verksamhet",
+            "value": 385.5112812
+          },
+          {
+            "name": "Investeringsfrämjande",
+            "value": 103.772
+          },
+          {
+            "name": "Avgifter till internationella handelsorganisationer",
+            "value": 25.75985902
+          },
+          {
+            "name": "Bidrag till standardiseringen",
+            "value": 45.136
+          },
+          {
+            "name": "AB Svensk Exportkredits statsstödda exportkreditgivning",
+            "value": 7.09897444
+          }
+        ]
+      },
+      {
+        "name": "Allmänna bidrag till kommuner",
+        "children": [
+          {
+            "name": "Kommunalekonomisk utjämning",
+            "value": 166750.051993
+          },
+          {
+            "name": "Utjämningsbidrag för LSS-kostnader",
+            "value": 6128.369827
+          },
+          {
+            "name": "Bidrag till kommunalekonomiska organisationer",
+            "value": 7.15
+          },
+          {
+            "name": "Tillfälligt stöd till enskilda regioner",
+            "value": 300.79836479
+          },
+          {
+            "name": "Bidrag för stärkt effektivitet i kommunsektorn",
+            "value": 3.86700559
+          }
+        ]
+      },
+      {
+        "name": "Statsskuldsräntor m.m.",
+        "children": [
+          {
+            "name": "Räntor på statsskulden",
+            "value": 30119.04926267
+          },
+          {
+            "name": "Oförutsedda utgifter",
+            "value": 4.244653
+          },
+          {
+            "name": "Riksgäldskontorets provisionsutgifter",
+            "value": 96.4255141
+          }
+        ]
+      },
+      {
+        "name": "Avgiften till Europeiska unionen",
+        "children": [
+          {
+            "name": "Avgiften till Europeiska unionen",
+            "value": 45713.927888
           }
         ]
       }

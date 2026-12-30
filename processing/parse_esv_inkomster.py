@@ -1,6 +1,16 @@
+"""Statens inkomster per inkomsttyp, huvudgrupp och titel, one tree per year.
+
+Input: "Årsutfall inkomster 2006 - <year>" (CSV) from Statskontoret's open data
+(the README says where). Output: data/economy/, read by the backend.
+"""
 import csv
 import json
 from collections import defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE / "data/esv/inkomster_2006_2025.csv"
+TARGET = HERE.parent / "data/economy/state_revenue_2006_2025.json"
 
 def make_revenue_sunburst_structure(csv_path):
     data_per_year = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
@@ -50,6 +60,6 @@ def make_revenue_sunburst_structure(csv_path):
 
     return sunburst_per_year
 
-output = make_revenue_sunburst_structure("data/esv/inkomster_2006_2024.csv")
-with open("revenues_by_year.json", "w", encoding="utf-8") as out:
+output = make_revenue_sunburst_structure(SOURCE)
+with open(TARGET, "w", encoding="utf-8") as out:
     json.dump(output, out, ensure_ascii=False, indent=2)
