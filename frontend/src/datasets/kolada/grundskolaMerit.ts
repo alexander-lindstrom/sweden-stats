@@ -11,6 +11,7 @@
 
 import type { DatasetDescriptor } from '../types';
 import { fetchKoladaScalar } from './api';
+import { yearRange } from '../years';
 
 export const grundskolaMerit: DatasetDescriptor = {
   id:              'grundskola-merit',
@@ -18,7 +19,7 @@ export const grundskolaMerit: DatasetDescriptor = {
   label:           'Meritvärde åk 9',
   category:        'utbildning',
   source:          'Kolada',
-  availableYears:  Array.from({ length: 9 }, (_, i) => 2015 + i),
+  availableYears:  yearRange(2015, 2026),
   supportedLevels: ['Municipality'],
   supportedViews:  ['map', 'chart', 'table'],
   chartTypes: {

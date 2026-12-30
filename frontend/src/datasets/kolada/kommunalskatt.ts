@@ -8,6 +8,7 @@
 
 import type { DatasetDescriptor } from '../types';
 import { fetchKoladaScalar } from './api';
+import { yearRange } from '../years';
 
 export const kommunalskatt: DatasetDescriptor = {
   id:              'kommunalskatt',
@@ -15,7 +16,7 @@ export const kommunalskatt: DatasetDescriptor = {
   label:           'Kommunalskatt',
   category:        'ekonomi',
   source:          'Kolada',
-  availableYears:  Array.from({ length: 25 }, (_, i) => 2000 + i),
+  availableYears:  yearRange(2000, 2027),  // rates are set ahead of the year
   supportedLevels: ['Municipality'],
   supportedViews:  ['map', 'chart', 'table'],
   chartTypes: {

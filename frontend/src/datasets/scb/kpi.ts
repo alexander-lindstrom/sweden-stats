@@ -1,24 +1,18 @@
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult, TimeSeriesNode } from '../types';
 import { buildStrides } from '@/util/jsonstat';
 
-const DATA_URL = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5512/data?outputFormat=json-stat2';
+// TAB6597: KPI per COICOP division, 2020 = 100, monthly from 1980 and still updated.
+// (TAB5512, the 1980 = 100 series this chart used before, ended with 2025M12.)
+const DATA_URL = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6597/data?outputFormat=json-stat2';
 
-/** TAB5512 runs 1980M01–2025M12 and is frozen (base year moves to 2020 from 2026). */
-function monthCodes(startYear: number, endYear: number): string[] {
-  const codes: string[] = [];
-  for (let y = startYear; y <= endYear; y++) {
-    for (let m = 1; m <= 12; m++) {
-      codes.push(`${y}M${String(m).padStart(2, '0')}`);
-    }
-  }
-  return codes;
-}
+// The thirteen divisions. '00', the total, is left out: the chart compares the divisions.
+const DIVISIONS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13'];
 
 const QUERY_BODY = {
   selection: [
-    { variableCode: 'VaruTjanstegrupp', valueCodes: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '11', '12'] },
-    { variableCode: 'ContentsCode', valueCodes: ['000003TJ'] },
-    { variableCode: 'Tid', valueCodes: monthCodes(1980, 2025) },
+    { variableCode: 'VaruTjanstegrupp', valueCodes: DIVISIONS },
+    { variableCode: 'ContentsCode', valueCodes: ['0000080C'] },  // index
+    { variableCode: 'Tid', valueCodes: ['*'] },                  // every month the table has
   ],
 };
 
@@ -58,10 +52,15 @@ async function fetchKpiTimeSeries(): Promise<TimeSeriesNode[]> {
   const timeDim = raw.dimension['Tid'].category;
   const timeKeys = Object.keys(timeDim.index).sort((a, b) => timeDim.index[a] - timeDim.index[b]);
 
-  const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  // The table names its divisions in capitals.
+  const capitalise = (s: string) => s.charAt(0).toLocaleUpperCase('sv') + s.slice(1).toLocaleLowerCase('sv');
 
-  return Object.entries(catDim.label).map(([code, name]) => {
+  // In the table's order: an object's own order would put '10'–'13' before '01'.
+  const codes = Object.keys(catDim.index).sort((a, b) => catDim.index[a] - catDim.index[b]);
+
+  return codes.map(code => {
     const catIdx = catDim.index[code];
+    const name   = catDim.label[code];
 
     const points = timeKeys
       .map(timeKey => {
@@ -83,6 +82,7 @@ export const kpi: DatasetDescriptor = {
   label:           'KPI',
   category:        'ekonomi' as const,
   source:          'SCB',
+  timeSeriesLabel: 'KPI, index 2020 = 100',
   availableYears:  [],         // no year slider — always fetches full time series
   supportedLevels: ['Country'],
   supportedViews:  ['chart'],

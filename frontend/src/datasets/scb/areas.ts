@@ -23,6 +23,13 @@ export const ALL_REGSO = ['*_RegSO2025'];
 export const ALL_DESO  = ['*_DeSO2025'];
 
 /**
+ * The years SCB has figures for on the 2025 areas. Its tables list those areas for
+ * earlier years as well, with every value zero or missing, so a year outside this
+ * list gives an empty map and not an error.
+ */
+export const SMALL_AREA_YEARS = [2024, 2025];
+
+/**
  * The earlier areas, RegSO 2020 and DeSO 2018, which tables up to 2023 use, with bare
  * codes. A DeSO code is the municipality, a letter A–C for how built-up it is, and
  * four digits.

@@ -54,19 +54,19 @@ Vector tile layers (Region, Municipality, RegSO, DeSO) are static files in `data
 
 **Routing** (`frontend/src/App.tsx`):
 - `/` → redirects to `/map`
-- `/map` → `MapPage` — the whole app: sidebar, map / chart / table / profile views, selection panel. State is mirrored to the URL (`hooks/useUrlState.ts`).
+- `/map` → `MapPage` — the whole app: sidebar, map / chart / table / profile views, selection panel. State is mirrored to the URL (`hooks/useUrlState.ts`), which pushes a history entry on a level or dataset change and applies the URL back to the state on Back / Forward.
 
-**Data layer** (`frontend/src/datasets/`): one descriptor per dataset (`registry.ts` lists them, `types.ts` defines `DatasetDescriptor`). A descriptor declares supported levels, views and chart types and fetches its own data — SCB v2beta and Kolada directly from the browser, ESV via the FastAPI backend. Results are cached in memory and IndexedDB (`datasets/cache.ts`); only the dataset on screen is fetched at once, the rest are warmed one at a time when the browser is idle (`warmInBackground`) or when the pointer rests on a dataset in the sidebar (`prefetch`). SCB area selections use wildcards from `datasets/scb/areas.ts`, never a table's metadata document. There is no Redux or RTK Query; `util/scb.ts` and `util/jsonstat.ts` hold the SCB JSON-stat2 types and helpers.
+**Data layer** (`frontend/src/datasets/`): one descriptor per dataset (`registry.ts` lists them, `types.ts` defines `DatasetDescriptor`). A descriptor declares supported levels, views and chart types and fetches its own data — SCB v2beta and Kolada directly from the browser, ESV via the FastAPI backend. Results are cached in memory and IndexedDB (`datasets/cache.ts`); only the dataset on screen is fetched at once, the rest are warmed one at a time when the browser is idle (`warmInBackground`) or when the pointer rests on a dataset in the sidebar (`prefetch`). SCB area selections use wildcards from `datasets/scb/areas.ts`, never a table's metadata document. A descriptor lists the years it has (`availableYears`, and `yearsByLevel` where a level has fewer; RegSO and DeSO have only the years SCB reports on the 2025 areas, `SMALL_AREA_YEARS`). A year a dataset lacks is never fetched: `datasets/years.ts` resolves it to the nearest one, in `useDatasetState` for the map's dataset and in `fetchCached` for the datasets fetched beside it. There is no Redux or RTK Query; `util/scb.ts` and `util/jsonstat.ts` hold the SCB JSON-stat2 types and helpers.
 
 Path alias `@/` resolves to `frontend/src/`.
 
-**State management**: React state in `MapPage`, split across hooks — `useNavigationState` (level, selection, drill stack), `useDatasetState` (dataset, year, party), `useViewState` (view, chart type, bivariate/scatter), `useDatasetFetch` (data + colour scale).
+**State management**: React state in `MapPage`, split across hooks — `useNavigationState` (level, selection, drill stack; a level change is one call, `goToLevel`), `useDatasetState` (dataset, year, party), `useViewState` (view, chart type, bivariate/scatter), `useDatasetFetch` (data + colour scale).
 
 **Charts** (`frontend/src/components/visualizations/`): D3 charts — ranked bar, histogram, diverging, box plot, scatter, multi-line time series, sunburst + bar (state expenses), share bar, donut, population pyramid. Shared colour tokens in `chartTokens.ts`, frame helper in `chartFrame.ts`.
 
 **Map** (`frontend/src/components/map/`): MapLibre GL map (WebGL) with switchable base layers (Esri raster tiles) and Swedish administrative boundary overlays as static MVT vector tiles. Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO; their tile sets and properties are in `mapLevels.ts`, the map's fixed colours in `mapColors.ts`. `MapView` renders the map: one style built once, levels switched by layer visibility, area colours written as feature state, and the hovered, selected and compared outlines and a selected area's parts filtered on a second copy of each tile source (the header comments explain why). `MapSidebar` is the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`). MapLibre counts zoom on 512 px tiles, one less than the tile zoom in the URLs.
 
-**KPI**: `datasets/scb/kpi.ts` fetches CPI (KPICOI80MN) from SCB v2beta and renders it through the multi-line chart.
+**KPI**: `datasets/scb/kpi.ts` fetches CPI per COICOP division (TAB6597, 2020 = 100) from SCB v2beta and renders it through the multi-line chart.
 
 ### Backend Structure
 

@@ -9,6 +9,7 @@
 
 import type { DatasetDescriptor } from '../types';
 import { fetchKoladaScalar } from './api';
+import { yearRange } from '../years';
 
 export const aldreomsorg: DatasetDescriptor = {
   id:              'aldreomsorg-kostnad',
@@ -16,7 +17,7 @@ export const aldreomsorg: DatasetDescriptor = {
   label:           'Äldreomsorg (kostnad/inv 80+)',
   category:        'valfard',
   source:          'Kolada',
-  availableYears:  Array.from({ length: 24 }, (_, i) => 2000 + i),
+  availableYears:  yearRange(2000, 2025),
   supportedLevels: ['Municipality'],
   supportedViews:  ['map', 'chart', 'table'],
   chartTypes: {

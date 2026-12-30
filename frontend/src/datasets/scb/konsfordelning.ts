@@ -2,7 +2,8 @@ import { JsonStat2Response } from '@/util/scb';
 import { buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult } from '../types';
 import { getGeoLabels } from '../geoLabels';
-import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, COUNTY_CODES, getMunicipalityNames } from './areas';
+import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, COUNTY_CODES, getMunicipalityNames, SMALL_AREA_YEARS } from './areas';
+import { yearRange } from '../years';
 
 // ── TAB628 constants (Region → Municipality) ──────────────────────────────────
 // "Befolkningstäthet, folkmängd och landareal efter region och kön. År 1991–2025"
@@ -119,15 +120,14 @@ async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
   return { kind: 'scalar', values, labels, label: 'Andel kvinnor', unit: '%' };
 }
 
-async function fetchBySmallArea(areas: string[], level: 'regso' | 'deso'): Promise<ScalarDatasetResult> {
-  // Boundary-locked: the 2025 areas are reported from 2024 on.
+async function fetchBySmallArea(areas: string[], level: 'regso' | 'deso', year: number): Promise<ScalarDatasetResult> {
   const [data, parentLabels, geoLabels] = await Promise.all([
     postScbQuery(DATA_URL_6574, [
       { variableCode: 'Region',       valueCodes: areas       },
       { variableCode: 'Alder',        valueCodes: ['totalt']  },
       { variableCode: 'Kon',          valueCodes: ['1', '2']  },
       { variableCode: 'ContentsCode', valueCodes: ['000007Y7'] },
-      { variableCode: 'Tid',          valueCodes: ['2024']    },
+      { variableCode: 'Tid',          valueCodes: [String(year)] },
     ]),
     getMunicipalityNames(),
     getGeoLabels(level),
@@ -147,8 +147,8 @@ async function fetchKonsfordelning(level: AdminLevel, year: number): Promise<Sca
   switch (level) {
     case 'Region':       return fetchByCounty(year);
     case 'Municipality': return fetchByMunicipality(year);
-    case 'RegSO':        return fetchBySmallArea(ALL_REGSO, 'regso');
-    case 'DeSO':         return fetchBySmallArea(ALL_DESO, 'deso');
+    case 'RegSO':        return fetchBySmallArea(ALL_REGSO, 'regso', year);
+    case 'DeSO':         return fetchBySmallArea(ALL_DESO, 'deso', year);
     default: throw new Error(`Könsfördelning: unsupported level "${level}"`);
   }
 }
@@ -160,7 +160,8 @@ export const konsfordelning: DatasetDescriptor = {
   source: 'SCB',
   colorScaleType:  'diverging',
   divergingCenter: 50,
-  availableYears: Array.from({ length: 16 }, (_, i) => 2010 + i),
+  availableYears: yearRange(2010, 2025),
+  yearsByLevel:   { RegSO: SMALL_AREA_YEARS, DeSO: SMALL_AREA_YEARS },
   supportedLevels: ['Region', 'Municipality', 'RegSO', 'DeSO'],
   supportedViews: ['map', 'chart', 'table'],
   supportedViewsByLevel: {

@@ -2,7 +2,8 @@ import { JsonStat2Response } from '@/util/scb';
 import { buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult } from '../types';
 import { getGeoLabels } from '../geoLabels';
-import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, COUNTY_CODES, getMunicipalityNames } from './areas';
+import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, COUNTY_CODES, getMunicipalityNames, SMALL_AREA_YEARS } from './areas';
+import { yearRange } from '../years';
 import { stripCodePrefix } from '@/utils/labelFormatting';
 
 // ── TAB6571 constants ─────────────────────────────────────────────────────────
@@ -114,9 +115,8 @@ async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
 }
 
 async function fetchByRegso(year: number): Promise<ScalarDatasetResult> {
-  // Boundary-locked: RegSO boundaries stable only at 2024 under _RegSO2025 codes.
   const [data, municipalityLabels, geoLabels] = await Promise.all([
-    postQuery(ALL_REGSO, Math.min(year, 2024)),
+    postQuery(ALL_REGSO, year),
     getMunicipalityNames(),
     getGeoLabels('regso'),
   ]);
@@ -130,9 +130,8 @@ async function fetchByRegso(year: number): Promise<ScalarDatasetResult> {
 }
 
 async function fetchByDeso(year: number): Promise<ScalarDatasetResult> {
-  // Boundary-locked: DeSO boundaries stable only at 2024 under _DeSO2025 codes.
   const [data, municipalityLabels, geoLabels] = await Promise.all([
-    postQuery(ALL_DESO, Math.min(year, 2024)),
+    postQuery(ALL_DESO, year),
     getMunicipalityNames(),
     getGeoLabels('deso'),
   ]);
@@ -162,7 +161,8 @@ export const utlandskBakgrund: DatasetDescriptor = {
   label: 'Utländsk bakgrund',
   category: 'befolkning' as const,
   source: 'SCB',
-  availableYears: Array.from({ length: 15 }, (_, i) => 2010 + i), // 2010–2024
+  availableYears: yearRange(2010, 2025),
+  yearsByLevel:   { RegSO: SMALL_AREA_YEARS, DeSO: SMALL_AREA_YEARS },
   supportedLevels: ['Region', 'Municipality', 'RegSO', 'DeSO'],
   supportedViews: ['map', 'chart', 'table'],
   supportedViewsByLevel: {
