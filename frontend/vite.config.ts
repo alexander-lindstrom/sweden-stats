@@ -53,7 +53,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('/node_modules/ol/')) { return 'vendor-ol'; }
+          if (id.includes('/node_modules/maplibre-gl/')) { return 'vendor-maplibre'; }
           if (id.includes('/node_modules/d3') || id.includes('/node_modules/d3-')) { return 'vendor-d3'; }
         },
       },

@@ -60,15 +60,6 @@ const SUB_LEVEL_FOR_FETCH: Partial<Record<AdminLevel, AdminLevel>> = {
   Municipality: 'RegSO',
 };
 
-// Feature property used for choropleth lookup — matches the direct boundary
-// layer shown for each admin level.
-const FEATURE_CODE_PROP: Record<MapLevel, string> = {
-  Region:       'county_code',
-  Municipality: 'municipality_code',
-  RegSO:        'regsokod',
-  DeSO:         'desokod',
-};
-
 const FEATURE_LABEL_PROP: Record<MapLevel, string> = {
   Region:       'county_name',
   Municipality: 'municipality_name',
@@ -886,8 +877,7 @@ export default function MapPage() {
                     mapColorFn={bivariateFn ?? mapColorFn}
                     tooltipData={tooltipData}
                     featureLabels={resultLabels}
-                    // Nationell draws no boundaries, so it has no feature properties.
-                    featureCodeProperty={isMapLevel(selectedLevel) ? FEATURE_CODE_PROP[selectedLevel] : ''}
+                    // Nationell draws no boundaries, so it has no label property.
                     featureLabelProperty={isMapLevel(selectedLevel) ? FEATURE_LABEL_PROP[selectedLevel] : ''}
                     featureParentProperty={FEATURE_PARENT_PROP[selectedLevel]}
                     unit={activeParty ? '%' : (datasetResult?.unit ?? '')}

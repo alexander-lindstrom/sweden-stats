@@ -220,7 +220,6 @@ export interface MapViewProps {
   tooltipData?: Record<string, string> | null;
   /** Display name overrides keyed by geo code. Supplements missing or raw labels from the tiles. */
   featureLabels?: Record<string, string> | null;
-  featureCodeProperty: string;
   featureLabelProperty: string;
   featureParentProperty?: string;
   unit: string;
@@ -255,8 +254,6 @@ const MapView: React.FC<MapViewProps> = (props) => {
   const mapRef       = useRef<GlMap | null>(null);
   const [ready, setReady] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
-  // Bumped when the GPU context comes back, to colour the areas again.
-  const [repaint, setRepaint] = useState(0);
   const [hoveredFeature, setHoveredFeature] = useState<HoveredFeature | null>(null);
 
   // The handlers are bound once; they read the current props from here.
@@ -343,7 +340,7 @@ const MapView: React.FC<MapViewProps> = (props) => {
       const hit = map.queryRenderedFeatures(point, { layers })[0]
         ?? (tolerance ? map.queryRenderedFeatures(near, { layers })[0] : undefined);
       if (!hit) { return null; }
-      const code  = String(hit.properties[p.featureCodeProperty] ?? '');
+      const code  = String(hit.properties[TILE_SETS[p.adminLevel].codeProp] ?? '');
       const raw   = p.featureLabels?.[code] ?? String(hit.properties[p.featureLabelProperty] ?? code);
       const label = p.adminLevel === 'Region' ? cleanCountyLabel(raw) : raw;
       const parent = p.featureParentProperty ? hit.properties[p.featureParentProperty] : undefined;
@@ -421,9 +418,11 @@ const MapView: React.FC<MapViewProps> = (props) => {
       if (sub) { p.onDrillDown(sub.level, sub.code, sub.label, p.selectedFeature?.code); }
     };
 
-    // After a lost GPU context (laptop sleep, a backgrounded phone tab) MapLibre reloads
-    // the tiles without their feature state, so every colour has to be written again.
-    map.on('webglcontextrestored', () => { paintedRef.current = {}; setRepaint(n => n + 1); });
+    // A lost GPU context (laptop sleep, a backgrounded phone tab) takes the style and the
+    // feature state with it, and the style is only back a frame after the context. Until
+    // then nothing may be written to the map; then every effect below runs again.
+    map.on('webglcontextlost', () => { paintedRef.current = {}; setReady(false); });
+    map.on('webglcontextrestored', () => { map.once('style.load', () => setReady(true)); });
     map.on('mousemove', onMove);
     map.on('movestart', clearHover);
     map.on('mouseout', clearHover);
@@ -575,7 +574,7 @@ const MapView: React.FC<MapViewProps> = (props) => {
       paint(new Map(), LAND);
     }
     return () => { stale = true; window.clearTimeout(retry); };
-  }, [ready, repaint, adminLevel, choroplethData, colorScale, mapColorFn, matchingAreas]);
+  }, [ready, adminLevel, choroplethData, colorScale, mapColorFn, matchingAreas]);
 
   // --- Fill opacity ------------------------------------------------------------
   useEffect(() => {
@@ -588,16 +587,14 @@ const MapView: React.FC<MapViewProps> = (props) => {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) { return; }
+    // A style restored after a lost context brings its old base layers with it.
+    for (const old of map.getLayersOrder().filter(l => l.startsWith('base-'))) { map.removeLayer(old); map.removeSource(old); }
     const stack = selectedBase === 'None' ? [] : baseMapTiles[selectedBase];
     const ids = stack.map((_, i) => `base-${selectedBase}-${i}`);
     stack.forEach(({ url, maxZoom }, i) => {
       map.addSource(ids[i], { type: 'raster', tiles: [url], tileSize: 256, maxzoom: maxZoom, attribution: ESRI_ATTRIBUTION });
       map.addLayer({ id: ids[i], type: 'raster', source: ids[i] }, id('fill', MAP_LEVELS[0]));
     });
-    return () => {
-      if (mapRef.current !== map) { return; }  // the map is gone, and its layers with it
-      for (const baseId of ids) { map.removeLayer(baseId); map.removeSource(baseId); }
-    };
   }, [ready, selectedBase]);
 
   return (

@@ -35,7 +35,7 @@ OUT_DIR  = ROOT / "data" / "tiles"
 # The map overzooms the deepest tiles, so a level needs them only as deep as its areas
 # are small: at zoom 11 a tile unit is about 2.5 m, a pixel or two at street level, and
 # one zoom more would quadruple the number of files for nothing one can see. Keep the
-# zooms in step with TILE_SETS in frontend/src/components/map/VectorTiles.ts.
+# zooms in step with TILE_SETS in frontend/src/components/map/mapLevels.ts.
 LEVELS = {
     "lan":      ("sveriges_lan_sf_simple.gpkg",
                  ["county_code", "county_name"], "county_code", 9),
