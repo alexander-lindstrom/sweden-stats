@@ -1,4 +1,4 @@
-import { extentTableUrl, type MapLevel } from './VectorTiles';
+import { extentTableUrl, type MapLevel } from './mapLevels';
 
 type ExtentTable = Record<string, number[]>;
 

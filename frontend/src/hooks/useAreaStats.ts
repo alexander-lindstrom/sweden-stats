@@ -110,13 +110,38 @@ export interface StatData {
   percentile: number | null;
 }
 
+// A result's finite values in ascending order, sorted once per result: a rank is then
+// two binary searches instead of two passes over every area on each render.
+const sortedValues = new WeakMap<ScalarDatasetResult, Float64Array>();
+
+function sortedOf(result: ScalarDatasetResult): Float64Array {
+  let sorted = sortedValues.get(result);
+  if (!sorted) {
+    sorted = Float64Array.from(Object.values(result.values).filter(Number.isFinite)).sort();
+    sortedValues.set(result, sorted);
+  }
+  return sorted;
+}
+
+/** Index of the first element not below `value` (or, with `above`, above it). */
+function bound(sorted: Float64Array, value: number, above: boolean): number {
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (sorted[mid] < value || (above && sorted[mid] === value)) { lo = mid + 1; } else { hi = mid; }
+  }
+  return lo;
+}
+
 export function toStat(result: ScalarDatasetResult, code: string): StatData {
-  const value = result.values[code] ?? null;
-  const all   = Object.values(result.values).filter(Number.isFinite) as number[];
-  const rank  = value !== null ? all.filter(v => v > value).length + 1 : null;
+  // A value that is not a number is a missing one: it has no rank.
+  const raw   = result.values[code];
+  const value = raw !== undefined && Number.isFinite(raw) ? raw : null;
+  const all   = sortedOf(result);
+  const rank  = value !== null ? all.length - bound(all, value, true) + 1 : null;
   const percentile =
     value !== null && all.length > 1
-      ? all.filter(v => v < value).length / (all.length - 1)
+      ? bound(all, value, false) / (all.length - 1)
       : null;
   return { value, unit: result.unit, rank, total: all.length, percentile };
 }

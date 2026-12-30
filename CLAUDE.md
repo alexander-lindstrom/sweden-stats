@@ -8,7 +8,7 @@ A sleek, interactive data explorer for Sweden. Users browse official public data
 
 The core UX goal is frictionless navigation: switch datasets, switch boundary levels, see the data update — without losing your place or fighting the interface. Design should be clean and purposeful, letting the data speak rather than the chrome. The map is the primary shell; admin boundaries are the lens through which datasets are explored.
 
-The project is currently in a learning/exploratory phase (OpenLayers, React patterns). New work should push toward this vision.
+The project is currently in a learning/exploratory phase (MapLibre, React patterns). New work should push toward this vision.
 
 ## Project Overview
 
@@ -64,7 +64,7 @@ Path alias `@/` resolves to `frontend/src/`.
 
 **Charts** (`frontend/src/components/visualizations/`): D3 charts — ranked bar, histogram, diverging, box plot, scatter, multi-line time series, sunburst + bar (state expenses), share bar, donut, population pyramid. Shared colour tokens in `chartTokens.ts`, frame helper in `chartFrame.ts`.
 
-**Map** (`frontend/src/components/map/`): OpenLayers map with switchable base layers (Esri tiles) and Swedish administrative boundary overlays as static MVT vector tiles (`VectorTiles.ts`). Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO. `MapView` renders the map, `MapSidebar` the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`).
+**Map** (`frontend/src/components/map/`): MapLibre GL map (WebGL) with switchable base layers (Esri raster tiles) and Swedish administrative boundary overlays as static MVT vector tiles. Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO; their tile sets and properties are in `mapLevels.ts`, the map's fixed colours in `mapColors.ts`. `MapView` renders the map: one style built once, levels switched by layer visibility, area colours written as feature state, and the hovered, selected and compared outlines and a selected area's parts filtered on a second copy of each tile source (the header comments explain why). `MapSidebar` is the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`). MapLibre counts zoom on 512 px tiles, one less than the tile zoom in the URLs.
 
 **KPI**: `datasets/scb/kpi.ts` fetches CPI (KPICOI80MN) from SCB v2beta and renders it through the multi-line chart.
 

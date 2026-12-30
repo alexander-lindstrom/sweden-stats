@@ -31,7 +31,7 @@ import { prefetch, warmInBackground } from '@/datasets/cache';
 import { ADMIN_LEVELS, COUNTY_NAMES, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { PARTY_CODES, PARTY_LABELS } from '@/datasets/parties';
 import { BaseMapKey } from '@/components/map/BaseMaps';
-import { isMapLevel, type MapLevel } from '@/components/map/VectorTiles';
+import { isMapLevel, type MapLevel } from '@/components/map/mapLevels';
 import { useDatasetFetch } from '@/hooks/useDatasetFetch';
 import { useHierarchyFetch } from '@/hooks/useHierarchyFetch';
 import { useTimeSeriesFetch } from '@/hooks/useTimeSeriesFetch';
@@ -42,6 +42,7 @@ import { useDatasetState, yearsAt } from '@/hooks/useDatasetState';
 import { useViewState } from '@/hooks/useViewState';
 import { useUrlState } from '@/hooks/useUrlState';
 import { useAreaFilterDerivedData } from '@/hooks/useAreaFilterDerivedData';
+import { AREA_STATS_YEAR } from '@/hooks/useAreaStats';
 import { useElectionDerivedData } from '@/hooks/useElectionDerivedData';
 import { stripLanSuffix } from '@/utils/labelFormatting';
 import { TopLoadingBar } from '@/components/ui/TopLoadingBar';
@@ -309,7 +310,9 @@ export default function MapPage() {
         .filter((level): level is AdminLevel => level !== undefined)
         .map(level => ({ descriptor: activeDescriptor, level, year: selectedYear, breakdownId: activeBreakdownId ?? undefined }))
       : [];
-    warmInBackground([...here.slice(0, 5), ...neighbours, ...here.slice(5)]);
+    // The panel always shows its figures for AREA_STATS_YEAR, whatever year the map is on.
+    const panel = here.slice(0, 5).map(task => ({ ...task, year: AREA_STATS_YEAR }));
+    warmInBackground([...panel, ...neighbours, ...here]);
   }, [datasetReady, activeDescriptor, selectedLevel, selectedYear, activeBreakdownId]);
 
   // The pointer resting on a dataset in the sidebar: start fetching it, so the click
@@ -912,7 +915,7 @@ export default function MapPage() {
               )}
               {activeView === 'map' && !bivariateFn && legendData && (
                 <div className="absolute bottom-4 right-4 z-10 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm border border-slate-200/60 p-2.5 pointer-events-none">
-                  <MapLegend data={legendData} legend={colorLegend} year={selectedYear} source={activeDescriptor?.source} />
+                  <MapLegend data={legendData} legend={colorLegend} level={selectedLevel} year={selectedYear} />
                 </div>
               )}
 

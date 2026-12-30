@@ -1,6 +1,6 @@
 # Rikskartan — frontend
 
-React 19 + Vite, OpenLayers for the map, D3 for charts, Tailwind + Radix for UI.
+React 19 + Vite, MapLibre GL for the map, D3 for charts, Tailwind + Radix for UI.
 
 ```bash
 npm run dev       # http://localhost:5173
