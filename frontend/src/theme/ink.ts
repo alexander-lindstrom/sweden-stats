@@ -24,7 +24,6 @@ const violet: Scale = {
   600: '#7c3aed', 700: '#6d28d9', 800: '#5b21b6', 900: '#4c1d95', 950: '#2e1065',
 };
 const BLUE = '#257de0';
-const badge = { background: zinc[100], foreground: zinc[700] };
 
 export const ink: Theme = {
   name: 'Bläck',
@@ -38,7 +37,14 @@ export const ink: Theme = {
   positive: '#006c10',
   negative: '#c81e1e',
   tooltip: { background: zinc[900], foreground: '#ffffff', muted: zinc[300], faint: zinc[400] },
-  level: { Country: badge, Region: badge, Municipality: badge, RegSO: badge, DeSO: badge },
+  // A quiet tint per level, the same hues as in Natt.
+  level: {
+    Country:      { background: zinc[100],  foreground: zinc[700] },
+    Region:       { background: '#dbeafd',  foreground: '#1757ac' },
+    Municipality: { background: '#daf1df',  foreground: '#0b5a14' },
+    RegSO:        { background: '#fdebd3',  foreground: '#8f4308' },
+    DeSO:         { background: '#fce3ee',  foreground: '#a3255f' },
+  },
 
   fontFamily: 'system-ui, sans-serif',
   radius: '0.375rem',
