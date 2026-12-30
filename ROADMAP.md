@@ -1,118 +1,61 @@
 # Roadmap
 
-Ideas and planned work for the Sweden Data Explorer. Not a strict backlog — more a living document for thinking through direction.
-
----
+Ideas for Rikskartan that are still open. Not a backlog: a place to think about direction. What is built is described in `README.md` and `CLAUDE.md`.
 
 ## Vision
 
-Make the map the most compelling way to explore Swedish public data. The differentiator is **spatial-first exploration at DeSO/RegSO granularity** — a level of detail that SCB's own tools and most other Swedish stats sites don't surface well. Every interaction should reward curiosity and reveal something non-obvious.
+Make the map the most compelling way to explore Swedish public data. The differentiator is **spatial-first exploration at DeSO/RegSO granularity**, a level of detail that SCB's own tools and most other Swedish statistics sites don't surface well. Every interaction should reward curiosity and reveal something non-obvious.
 
----
+## Ideas
 
-## Near-term
+### "Find areas like this"
 
-### DeSO-level income and demographics
-
-SCB has DeSO-level data for disposable income, country of birth/foreign background, age distribution, housing tenure, and employment rate. Loading this unlocks the most genuinely interesting story in the dataset: two DeSOs a kilometer apart in a Swedish city can look completely different. Hard to find visualized elsewhere.
-
----
-
-## Medium-term
+Given a selected area, surface the N most similar areas in the country by statistical profile (normalise the datasets, then Euclidean distance or cosine similarity) and highlight them on the map. "I live in X, where else in Sweden looks like X?" No existing Swedish statistics tool offers it, and it is the idea most likely to make someone share the site.
 
 ### Population change animation
 
-Lean harder into the year slider — show which areas are growing or shrinking over time. The map becomes a time machine. Most interesting at municipality level where rural depopulation and suburban growth are clearly visible.
+Lean harder into the year slider: show which areas are growing or shrinking over time. Most interesting at municipality level, where rural depopulation and suburban growth are clearly visible. Could be exported as a GIF or video.
 
----
+### Gender as a cross-cutting dimension
+
+"Show men / show women / show the gap" for income, education, employment and elections, and the gap itself (or the share of men) as a map. SCB's tables often have the breakdown already; it is not being requested.
+
+### Deviation from the mean in the selection panel
+
+The panel shows rank (#5/21) and a percentile bar. It could also show the deviation from the peer mean ("+8.3 pp", "−12 tkr"), so that one sees not only where an area ranks but how different it is from the typical one. Most meaningful for income, foreign background and employment.
+
+### Mobile
+
+The layout holds on a phone, but the interface is not designed for one, and nothing has been tried on a real device.
 
 ## Data sources to explore
 
-| Source                    | What's interesting                           | Level               |
-| ------------------------- | -------------------------------------------- | ------------------- |
-| SCB — income/demographics | Disposable income, foreign background %, age | DeSO                |
-| SCB — housing             | Tenure type, housing stock                   | DeSO/Kommun         |
-| Skolverket                | School merit points, pass rates              | Kommun              |
-| Valmyndigheten            | Election results by party                    | Kommun/DeSO/RegSO ✓ |
-| Folkhälsomyndigheten      | Public health indicators                     | Region/Kommun       |
-| Kolada                    | 1000+ municipal KPIs, easy API               | Kommun              |
-
-Election results are politically sensitive but produce some of the most spatially interesting patterns, especially combined with income/demographics.
-
-Kolada is worth a look — it aggregates many official sources into one clean API and covers things that would otherwise require separate integrations.
+| Source               | What's interesting                 | Level           |
+| -------------------- | ---------------------------------- | --------------- |
+| SCB, housing         | Tenure type, housing stock         | DeSO / kommun   |
+| Skolverket           | Pass rates, beyond what Kolada has | Kommun          |
+| Folkhälsomyndigheten | Public health indicators           | Region / kommun |
 
 ### Municipal equalization (utjämningsbidrag)
 
-Show what municipalities actually receive or pay net through the Swedish kommunal utjämning system, then surface why the formula doesn't fully reflect structural fiscal reality. The interesting story: some municipalities in the north receive large transfers but host state-owned enterprises (e.g. LKAB in Gällivare/Kiruna) whose taxes flow to the state rather than the municipality; government agencies are heavily concentrated around Stockholm, artificially inflating the tax base there.
+Show what municipalities receive or pay net through the kommunal utjämning system, then surface why the formula doesn't fully reflect structural fiscal reality. The interesting story: some municipalities in the north receive large transfers but host state-owned enterprises (LKAB in Gällivare and Kiruna) whose taxes flow to the state rather than the municipality, while government agencies are concentrated around Stockholm and inflate the tax base there.
 
-**Suggested approach:**
+1. Start with Kolada's equalization data: net transfer per capita is a clean, comparable metric across all municipalities (indicators: kommunalekonomisk utjämning, LSS-utjämning, skatteunderlag).
+2. Get it on the map as a first dataset.
+3. The context (LKAB's tax flows, where government employment sits) would have to be assembled from several sources and is original analysis: better as annotations or a second layer than baked into the metric.
 
-1. Start with raw Kolada equalization data — net transfer per capita is a clean, comparable metric across all municipalities. Explore the Kolada API first to confirm what's available (indicators: kommunalekonomisk utjämning, LSS-utjämning, skatteunderlag, net transfer per capita).
-2. Get the raw data on the map as a first dataset.
-3. The contextual weighting (LKAB tax flows, government employment geography) would need to be assembled from multiple sources (SCB enterprise data, ESV employment data) and is genuinely original analysis — better treated as annotations or a secondary overlay rather than baked into the metric.
+## Known limits
 
----
+### Years at RegSO and DeSO
 
-## Known limitations and future work
+SCB reports the 2025 areas for 2024 and 2025 only, and does not update earlier years to a new division, so those are the years the two levels have (`SMALL_AREA_YEARS`). Earlier years exist under the old area codes (DeSO 2018, RegSO 2020) in older tables. Showing them would take a correspondence table between the old and the new areas (by intersection area, or better by population), a preprocessing step that moves the old figures onto the 2025 areas, and static files served in place of live SCB calls. High effort; worth it only if time series at DeSO level becomes a core feature.
 
-### SelectionPanel: show deviation from mean alongside rank
+### Elections
 
-The right-hand panel currently shows rank (#5/21) and a percentile bar. It should also show **deviation from the peer mean** — e.g. "+8.3 pp" or "−12 tkr" — so the user immediately understands not just where an area ranks but how different it is from typical. This is especially meaningful for income, foreign background %, and employment rate where the absolute gap matters. Implementation: extend `toStat` to compute `deviation = value − mean`, then display it in `StatRow` alongside the existing rank.
+- **Övriga.** In a municipality a local party is sometimes the largest block inside "Övriga", which SCB hands over already summed (the nine main party codes are requested, the rest folded). Showing the largest party within it means fetching every party code, summing the rest on the client while tracking the leader per area, and showing it where Övriga wins.
+- **Earlier elections at RegSO and DeSO.** 2022 and 2026 are there. 2018 and earlier need Valmyndigheten's files for those years; the method is in the README (Election data).
+- **Polling districts.** Valmyndigheten's districts are finer than DeSO in dense cities. They would be a fifth tile set, redrawn before every election.
 
-### RegSO/DeSO historical data (SCB vintage code problem)
+### Tests
 
-SCB's fine-grained area codes carry a **vintage suffix** reflecting boundary revisions. The 2025 revision introduced `_RegSO2025` and `_DeSO2025` codes across tables like TAB6574, TAB6679, TAB6693, and TAB6680. These new codes exist in the metadata and claim coverage back to 2010–2020, but the actual data cells are `null` for all years except 2024. SCB's documented policy: _"Previous years are not updated to the new division."_
-
-Consequence: the population sparkline is hidden at RegSO/DeSO level, and the year slider is disabled there, because fetching any year other than 2024 returns an empty dataset and breaks the choropleth.
-
-**Implementing historical RegSO/DeSO data (the messy way)**
-
-The historical data exists under the _old_ vintage codes (`_RegSO2020`, `_DeSO2018`) in older SCB tables (e.g. TAB5722 Demografivariabler 2007–2023). The challenge is that the boundary geometries changed between vintages, so codes don't map 1-to-1.
-
-The path forward:
-
-1. **Build a correspondence table** using the GeoPackage files (`DeSO_2018.gpkg`, `RegSO_2020.gpkg`) and the current 2025-boundary GeoPackages. Compute geometric intersection areas to produce a weighted mapping: `old_code → [(new_code, weight), ...]` where weight = intersection area / old area.
-2. **Run a Python preprocessing step** that fetches historical data under old codes, applies the correspondence weights to reproject values onto 2025-vintage codes, and writes the result to a static JSON file (keyed by `level/year`).
-3. **Serve the static files** from the backend (or bundle as assets) and load them in place of live SCB API calls for historical years at RegSO/DeSO level.
-
-This is high-effort, low-generalisation work. Worth doing only if the time-series story at DeSO level becomes a core feature of the explorer.
-
----
-
-## Election data — what's in place
-
-Election results for riksdagsval, regionval, and kommunval (2022) are available at Country, Region, Municipality, RegSO, and DeSO levels.
-
-- **Country/Region/Municipality**: fetched live from SCB v2beta (TAB2706/2697/2685), covering all elections years back to 1998.
-- **RegSO/DeSO**: area-weighted spatial interpolation from Valmyndigheten valdistrikt boundaries and vote counts onto DeSO/RegSO polygons. Processed offline (`processing/process_election_geodata.py`), served as static JSON from the backend. Currently 2022 only.
-- Local parties that reach ≥0.5% share in any area keep their own identity; below that they fold into Övriga.
-
-## Election data — known gaps and future work
-
-### Övriga breakdown
-
-At the municipality level, local parties sometimes form the largest single block inside "Övriga". Currently Övriga is pre-aggregated (we request only the 9 main party codes from SCB and they fold the rest). To surface the largest sub-party:
-
-1. Fetch all party codes from table metadata instead of the fixed 9.
-2. Client-side: bucket the 8 known parties normally; sum the rest into Övriga while tracking the per-geo leader.
-3. Extend `ElectionDatasetResult` with `ovrigaLeader?: Record<string, { label: string; share: number }>`.
-4. Show it in the winner column of `ElectionTable` and the `ElectionDonut` when Övriga wins.
-
-### Multi-year DeSO/RegSO election data
-
-The interpolation pipeline is designed to support multiple years. Adding 2018 (and earlier) requires the same Valmyndigheten source files. Once added, re-running `process_election_geodata.py` produces the additional JSONs; the frontend year slider unlocks automatically (the lock is boundary-driven, not hard-coded to 2022).
-
-The multiline chart is intentionally absent at DeSO/RegSO for now — it becomes meaningful once more than one year of interpolated data exists.
-
-### Election results at valdistrikt granularity
-
-Valmyndigheten publishes boundaries and results at the valdistrikt (polling district) level — higher spatial resolution than DeSO in dense urban areas. Integrating this would require a GeoServer layer for valdistrikt boundaries. Worth revisiting if the DeSO-level patterns prove compelling.
-
----
-
-## Ideas parking lot
-
-- **"Find areas like this"** — given a selected area, surface the N most similar areas nationally (by statistical profile). Useful and unusual.
-- **Percentile bands** — instead of raw choropleth values, show which quintile each area falls into, making cross-metric comparison more intuitive
-- **Mobile** — the map works on mobile but the UI isn't optimized for it
-- **Gender dimension** - Education/median income/Election results/whatever. Also pure diff (or maybe more likely %men) as a chloropleth.
+There are none. The dataset fetch and transform code is where they pay first: typed input (SCB's JSON-stat2), typed output, and errors there put wrong numbers on the map without anything looking broken.
