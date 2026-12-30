@@ -76,12 +76,6 @@ The build also writes `data/geopackage/` (the four levels as GeoPackages, for QG
 for `processing/process_election_geodata.py`) and the area names in
 `data/elections/*_labels.json`.
 
-`data/elections/*_2022_*.json`, the 2022 election results projected onto DeSO and
-RegSO, were made from Valmyndigheten's files against the `geodata-2025.0` boundaries
-and have no figures for the areas that set lacked. To fill them in, put
-Valmyndigheten's files in `data/valmyndigheten/` and run
-`processing/process_election_geodata.py`.
-
 ### Publishing a new version
 
 The boundaries change when SCB redraws them, which it last did in 2018 and 2025, so
@@ -102,6 +96,44 @@ versions of the tools that built it.
 
 `geodata-2025.0` is from before the tiles: GeoPackages for the GeoServer that served
 them until then, clipped to the generalised coast alone.
+
+## Election data
+
+At län and kommun level the election datasets come from SCB. SCB has no results
+below the municipality, so `data/elections/<election>_<year>_<deso|regso>.json` hold
+Valmyndigheten's results per polling district (valdistrikt), projected onto DeSO and
+RegSO by `processing/process_election_geodata.py` for the 2022 and 2026 elections to
+riksdag, region and kommun. The files are committed; the backend serves them.
+
+The script's header describes the method. In short: a district's valid votes are
+split between the DeSO areas it overlaps in proportion to the adults estimated to
+live in each overlap (SCB's population per DeSO), within one municipality; votes
+counted centrally after election day are first spread over their municipality's
+districts; a RegSO is the sum of its DeSO areas. The shares are estimates: a
+district and a DeSO rarely have the same outline.
+
+To rebuild them, after `build_geodata.py` (the script reads `data/geopackage/`):
+
+```bash
+pip install -r processing/requirements.txt
+python processing/process_election_geodata.py          # or one year: … 2026
+```
+
+It needs Valmyndigheten's files, which are not in the repository (139 MB), in
+`data/valmyndigheten/<year>/`:
+
+| Folder | Files |
+|---|---|
+| `valdistrikt/` | The district boundaries, zipped GeoJSON: the 21 zips named after a län (2022), or "Hela Sverige" (2026) |
+| `valresultat/` | The final count's "Röster per distrikt" files, one `.xlsx` each for riksdag, region and kommun. The script tells them apart by those words in the file name |
+
+Both are linked from Valmyndigheten's raw-data page for the election:
+
+- 2022: <https://www.val.se/valresultat-och-statistik/statistik-och-data/radata-fran-val-2002-2022>
+- 2026: <https://www.val.se/valresultat-och-statistik/statistik-och-data/radata-val-2026>
+
+A new election needs its year in `YEARS` in the script and in `PROJECTED_YEARS` and
+`ELECTION_YEARS` in the frontend (`datasets/scb/elections.ts`, `datasets/parties.ts`).
 
 ## Deployment
 

@@ -38,7 +38,7 @@ import { useTimeSeriesFetch } from '@/hooks/useTimeSeriesFetch';
 import { useFilterMode } from '@/hooks/useFilterMode';
 import { useMapKeyboardNavigation } from '@/hooks/useMapKeyboardNavigation';
 import { useNavigationState } from '@/hooks/useNavigationState';
-import { useDatasetState } from '@/hooks/useDatasetState';
+import { useDatasetState, yearsAt } from '@/hooks/useDatasetState';
 import { useViewState } from '@/hooks/useViewState';
 import { useUrlState } from '@/hooks/useUrlState';
 import { useAreaFilterDerivedData } from '@/hooks/useAreaFilterDerivedData';
@@ -178,6 +178,7 @@ export default function MapPage() {
       activeParty:       initialValues.activeParty       ?? undefined,
     },
     allDatasets,
+    selectedLevel,
   );
   const {
     selectedDatasetId, setSelectedDatasetId,
@@ -470,10 +471,11 @@ export default function MapPage() {
   }, [bivariateMode, scalarResult, bivariateYScalar]);
 
   // Year slider lives in the context strip so it stays visible with the sidebar collapsed.
+  // Most datasets have one year at RegSO/DeSO; one that says which years it has there gets the slider.
+  const sliderYears = activeDescriptor ? yearsAt(activeDescriptor, selectedLevel) : [];
   const showYearSlider =
-    !!activeDescriptor &&
-    activeDescriptor.availableYears.length > 1 &&
-    !['RegSO', 'DeSO'].includes(selectedLevel);
+    sliderYears.length > 1 &&
+    (!['RegSO', 'DeSO'].includes(selectedLevel) || !!activeDescriptor?.yearsByLevel?.[selectedLevel]);
 
   // Content-sized charts should shrink the render area to content height instead of filling.
   // Fill charts (sunburst, multiline, scatter) and the map still need the full-height flex container.
@@ -742,7 +744,7 @@ export default function MapPage() {
                 <div className="w-28 sm:w-40">
                   <YearSlider
                     compact
-                    years={activeDescriptor.availableYears.map(String)}
+                    years={sliderYears.map(String)}
                     selectedYear={String(displayYear)}
                     onYearChange={y => handleYearChange(Number(y))}
                   />

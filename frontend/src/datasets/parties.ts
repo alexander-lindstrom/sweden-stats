@@ -1,7 +1,7 @@
 /** Party metadata for Swedish election datasets. */
 
 export const ELECTION_YEARS = [
-  1973, 1976, 1979, 1982, 1985, 1988, 1991, 1994, 1998, 2002, 2006, 2010, 2014, 2018, 2022,
+  1973, 1976, 1979, 1982, 1985, 1988, 1991, 1994, 1998, 2002, 2006, 2010, 2014, 2018, 2022, 2026,
 ] as const;
 
 /** Canonical party display order. */

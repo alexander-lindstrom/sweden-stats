@@ -8,7 +8,7 @@ const riksdagsvalDescriptor = DATASETS.find(d => d.id === 'riksdagsval')!;
 
 export const SPARKLINE_YEARS  = [2000, 2004, 2008, 2012, 2016, 2020, 2024];
 export const SPARKLINE_LEVELS: AdminLevel[] = ['Country', 'Region', 'Municipality'];
-export const ELECTION_YEAR    = 2022;
+export const ELECTION_YEAR    = 2026;
 export const ELECTION_LEVELS: AdminLevel[] = ['Region', 'Municipality', 'RegSO', 'DeSO'];
 export const PYRAMID_LEVELS:  AdminLevel[] = ['Region', 'Municipality', 'RegSO', 'DeSO'];
 
