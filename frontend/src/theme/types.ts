@@ -77,8 +77,7 @@ export interface Theme {
     other: string;
     /** Series colours, in the order they are handed out. */
     categorical: readonly string[];
-    /** More of them, for the one chart that needs 21 (a point per county). */
-    categoricalExtra: readonly string[];
+    /** The same colours by name, for a series that is always the same thing. */
     hue: Record<Hue, string>;
   };
 

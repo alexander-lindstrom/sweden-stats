@@ -32,17 +32,19 @@ interface Hovered {
 
 const MARGIN_BASE = { top: 20, right: 24, left: 64 };
 
-// Stable county-index palette — same county always gets the same colour.
-const COUNTY_CODES = [
-  '01','03','04','05','06','07','08','09','10',
-  '12','13','14','17','18','19','20','21','22','23','24','25',
+// Point colour is the part of the country, by county. Twenty-one counties cannot each
+// have a colour the eye can tell from every other when the points lie mixed together;
+// three groups can, and these three hues pass the colour-vision check pairwise.
+// The tooltip names the county.
+const LANDS = [
+  { name: 'Götaland', color: CT.hue.green, counties: ['05', '06', '07', '08', '09', '10', '12', '13', '14'] },
+  { name: 'Svealand', color: CT.hue.blue,  counties: ['01', '03', '04', '17', '18', '19', '20'] },
+  { name: 'Norrland', color: CT.hue.rose,  counties: ['21', '22', '23', '24', '25'] },
 ];
-
-const PALETTE = [...CT.categorical, ...CT.categoricalExtra];
+const LAND_OF = new Map(LANDS.flatMap(land => land.counties.map(c => [c, land] as const)));
 
 function countyColor(code: string): string {
-  const idx = COUNTY_CODES.indexOf(code);
-  return PALETTE[(idx >= 0 ? idx : 0) % PALETTE.length];
+  return LAND_OF.get(code)?.color ?? CT.other;
 }
 
 export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect }) => {
@@ -54,15 +56,13 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
   const onComparisonSelectRef = useRef(onComparisonSelect);
   onComparisonSelectRef.current = onComparisonSelect;
 
-  // Counties present in the plot, for the colour legend.
-  const counties = useMemo(() => {
+  // The parts of the country present in the plot, for the colour legend.
+  const lands = useMemo(() => {
     const present = new Set<string>();
     for (const code of Object.keys(xData.values)) {
       if (yData.values[code] !== undefined) { present.add(code.slice(0, 2)); }
     }
-    return [...present]
-      .filter(c => COUNTY_NAMES[c])
-      .sort((a, b) => COUNTY_NAMES[a].localeCompare(COUNTY_NAMES[b], 'sv'));
+    return LANDS.filter(land => land.counties.some(c => present.has(c)));
   }, [xData.values, yData.values]);
 
   useEffect(() => {
@@ -304,13 +304,13 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
 
   return (
     <div className="w-full h-full flex flex-col">
-      {/* Point colour = county. Mirrors the MultiLineChart legend row. */}
-      {counties.length > 1 && (
+      {/* Point colour = part of the country. Mirrors the MultiLineChart legend row. */}
+      {lands.length > 1 && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2 flex-shrink-0">
-          {counties.map(c => (
-            <span key={c} className="flex items-center gap-1.5 text-2xs text-neutral-600 whitespace-nowrap">
-              <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: countyColor(c) }} />
-              {COUNTY_NAMES[c]}
+          {lands.map(land => (
+            <span key={land.name} className="flex items-center gap-1.5 text-2xs text-neutral-600 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: land.color }} />
+              {land.name}
             </span>
           ))}
         </div>
@@ -322,8 +322,11 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
           className="fixed z-50 pointer-events-none bg-tooltip text-tooltip-foreground text-xs rounded px-2 py-1.5 shadow-lg"
           style={{ left: hovered.clientX + 14, top: hovered.clientY - 10 }}
         >
-          <div className="font-semibold mb-0.5">{hovered.point.label}</div>
-          <div className="text-tooltip-muted">
+          <div className="font-semibold">{hovered.point.label}</div>
+          {COUNTY_NAMES[hovered.point.countyCode] && COUNTY_NAMES[hovered.point.countyCode] !== hovered.point.label && (
+            <div className="text-tooltip-faint">{COUNTY_NAMES[hovered.point.countyCode]}</div>
+          )}
+          <div className="text-tooltip-muted mt-0.5">
             {xData.label}: <span className="text-tooltip-foreground">{formatWithUnit(hovered.point.x, xData.unit)}</span>
           </div>
           <div className="text-tooltip-muted">

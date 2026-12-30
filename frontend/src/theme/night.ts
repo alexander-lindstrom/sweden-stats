@@ -70,7 +70,6 @@ export const night: Theme = {
     trendDown:     '#eb6263',
     other:         gray[400],
     categorical: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
-    categoricalExtra: [],
     hue: {
       blue: '#338ced', cyan: '#22d3ee', sky: '#38bdf8', indigo: '#818cf8', violet: '#9887ef', purple: '#c084fc',
       rose: '#e24d8b', orange: '#e76624', amber: '#d28e05',

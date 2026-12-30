@@ -65,7 +65,6 @@ export const ink: Theme = {
     trendDown:     '#ec4647',
     other:         zinc[400],
     categorical: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
-    categoricalExtra: [],
     hue: {
       blue: '#257de0', cyan: '#06b6d4', sky: '#0ea5e9', indigo: '#6366f1', violet: '#6a4ce2', purple: '#a855f7',
       rose: '#ee7fac', orange: '#f47230', amber: '#f2a600',
