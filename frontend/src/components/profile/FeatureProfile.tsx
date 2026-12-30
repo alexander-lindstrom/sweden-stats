@@ -34,8 +34,8 @@ const PEER_LABEL: Record<AdminLevel, string> = {
 type AreaRole = 'primary' | 'comparison';
 
 const ROLE_DOT: Record<AreaRole, string> = {
-  primary:    'bg-blue-500',
-  comparison: 'bg-orange-500',
+  primary:    'bg-brand-500',
+  comparison: 'bg-compare-500',
 };
 
 function AreaDot({ role, className = '' }: { role: AreaRole; className?: string }) {
@@ -85,13 +85,13 @@ function StatMini({ label, value, mean, unit }: {
     <div className={`${UI.card} min-w-0`}>
       <SectionLabel className="mb-1 block whitespace-normal leading-tight">{label}</SectionLabel>
       {value === null ? (
-        <div className="text-sm text-slate-300">—</div>
+        <div className="text-sm text-neutral-300">—</div>
       ) : (
         <>
           <div className={`${UI.statValue} whitespace-nowrap`}>{formatNumber(value)}</div>
           {unit && <div className={UI.statUnit}>{unit}</div>}
           {delta !== null && (
-            <div className={`text-[11px] tabular-nums mt-1 leading-tight ${
+            <div className={`text-2xs tabular-nums mt-1 leading-tight ${
               delta > 0 ? UI.deltaPositive : delta < 0 ? UI.deltaNegative : UI.deltaNeutral
             }`}>
               {delta > 0
@@ -111,7 +111,7 @@ function StatValueRow({ role, value, loading = false }: { role: AreaRole; value:
   return (
     <div className="flex items-center gap-1.5 min-w-0">
       <AreaDot role={role} />
-      <span className="text-base font-bold tabular-nums text-slate-900 truncate">
+      <span className="text-base font-bold tabular-nums text-neutral-900 truncate">
         {loading ? '…' : value === null ? '—' : formatNumber(value)}
       </span>
     </div>
@@ -133,7 +133,7 @@ function StatCompareMini({ label, unit, a, b, bLoading }: {
   const delta      = a !== null && b !== null ? a - b : null;
   const deltaColor = delta === null || delta === 0
     ? UI.deltaNeutral
-    : delta > 0 ? 'text-blue-600' : 'text-orange-600';
+    : delta > 0 ? 'text-brand-600' : 'text-compare-600';
 
   return (
     <div className={`${UI.card} min-w-0`}>
@@ -142,7 +142,7 @@ function StatCompareMini({ label, unit, a, b, bLoading }: {
         <StatValueRow role="primary"    value={a} />
         <StatValueRow role="comparison" value={b} loading={bLoading} />
       </div>
-      <div className={`text-[11px] tabular-nums mt-1.5 leading-tight ${deltaColor}`}>
+      <div className={`text-2xs tabular-nums mt-1.5 leading-tight ${deltaColor}`}>
         {delta === null
           ? (bLoading ? '…' : '—')
           : `Skillnad ${formatSigned(delta)} ${unit}`.trim()}
@@ -156,12 +156,12 @@ function StatCompareMini({ label, unit, a, b, bLoading }: {
 function SeriesLegend({ primary, comparison }: { primary: string; comparison: string }) {
   return (
     <div className="flex items-center gap-3 mt-2 justify-center">
-      <span className="flex items-center gap-1 text-[11px] text-slate-500">
-        <span className="w-2.5 h-0.5 rounded bg-blue-500 inline-block" />
+      <span className="flex items-center gap-1 text-2xs text-neutral-500">
+        <span className="w-2.5 h-0.5 rounded bg-brand-500 inline-block" />
         {primary}
       </span>
-      <span className="flex items-center gap-1 text-[11px] text-slate-500">
-        <span className="w-2.5 h-0.5 rounded bg-orange-500 inline-block" />
+      <span className="flex items-center gap-1 text-2xs text-neutral-500">
+        <span className="w-2.5 h-0.5 rounded bg-compare-500 inline-block" />
         {comparison}
       </span>
     </div>
@@ -181,7 +181,7 @@ function PyramidCard({ role, label, tagged, pyramid }: {
         ? <Spinner />
         : pyramid.rows.length > 0
           ? <PopulationPyramid data={pyramid.rows} />
-          : <p className="text-sm text-slate-400">Ingen pyramiddata tillgänglig.</p>}
+          : <p className="text-sm text-neutral-400">Ingen pyramiddata tillgänglig.</p>}
     </ProfileCard>
   );
 }
@@ -213,7 +213,7 @@ export function FeatureProfile({ selectedFeature, comparisonFeature = null, admi
 
   if (!selectedFeature) {
     return (
-      <div className="flex items-center justify-center h-full text-slate-400 text-sm italic">
+      <div className="flex items-center justify-center h-full text-neutral-400 text-sm italic">
         {adminLevel === 'Country'
           ? 'Klicka på kartan för att se profil.'
           : 'Klicka på ett område på kartan, eller sök i panelen till höger.'}
@@ -239,20 +239,20 @@ export function FeatureProfile({ selectedFeature, comparisonFeature = null, admi
   const showElection  = ELECTION_LEVELS.includes(adminLevel);
 
   const heading = (label: string) => (
-    <h2 className="text-xl font-bold text-slate-900 truncate">{label}</h2>
+    <h2 className="text-xl font-bold text-neutral-900 truncate">{label}</h2>
   );
 
   return (
     <div className="max-w-3xl mx-auto px-6 py-6 space-y-8">
       {/* Area heading */}
       <div className="flex items-center gap-3 flex-wrap">
-        <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${LEVEL_BADGE[adminLevel]}`}>
+        <span className={`inline-block text-2xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${LEVEL_BADGE[adminLevel]}`}>
           {LEVEL_LABELS[adminLevel]}
         </span>
         {isComparing ? (
           <>
             <AreaTag role="primary">{heading(selectedFeature.label)}</AreaTag>
-            <span className="text-slate-300 text-sm">vs</span>
+            <span className="text-neutral-300 text-sm">vs</span>
             <AreaTag role="comparison">{heading(comparisonFeature!.label)}</AreaTag>
           </>
         ) : heading(selectedFeature.label)}
@@ -300,17 +300,17 @@ export function FeatureProfile({ selectedFeature, comparisonFeature = null, admi
                 {!votes.loading && !isComparing && (
                   votes.votes
                     ? <ElectionDonut votes={votes.votes} />
-                    : <p className="text-sm text-slate-400">Ingen data tillgänglig.</p>
+                    : <p className="text-sm text-neutral-400">Ingen data tillgänglig.</p>
                 )}
                 {isComparing && !votes.loading && !compVotes.loading && (
                   <div className="space-y-3">
                     <div>
-                      <AreaTag role="primary" className="text-[11px] font-semibold text-slate-700 mb-1">{selectedFeature.label}</AreaTag>
-                      {votes.votes ? <ElectionDonut votes={votes.votes} /> : <p className="text-xs text-slate-400">Ingen data</p>}
+                      <AreaTag role="primary" className="text-2xs font-semibold text-neutral-700 mb-1">{selectedFeature.label}</AreaTag>
+                      {votes.votes ? <ElectionDonut votes={votes.votes} /> : <p className="text-xs text-neutral-400">Ingen data</p>}
                     </div>
                     <div>
-                      <AreaTag role="comparison" className="text-[11px] font-semibold text-slate-700 mb-1">{comparisonFeature!.label}</AreaTag>
-                      {compVotes.votes ? <ElectionDonut votes={compVotes.votes} /> : <p className="text-xs text-slate-400">Ingen data</p>}
+                      <AreaTag role="comparison" className="text-2xs font-semibold text-neutral-700 mb-1">{comparisonFeature!.label}</AreaTag>
+                      {compVotes.votes ? <ElectionDonut votes={compVotes.votes} /> : <p className="text-xs text-neutral-400">Ingen data</p>}
                     </div>
                   </div>
                 )}
@@ -332,7 +332,7 @@ export function FeatureProfile({ selectedFeature, comparisonFeature = null, admi
                   width={640}
                   height={120}
                 />
-                <div className="flex justify-between text-xs text-slate-400 mt-1">
+                <div className="flex justify-between text-xs text-neutral-400 mt-1">
                   <span>{spark.points[0].year}</span>
                   <span>{spark.points[spark.points.length - 1].year}</span>
                 </div>
@@ -342,7 +342,7 @@ export function FeatureProfile({ selectedFeature, comparisonFeature = null, admi
               </>
             )}
             {!spark.loading && spark.points.length < 2 && (
-              <p className="text-sm text-slate-400">Ingen data tillgänglig.</p>
+              <p className="text-sm text-neutral-400">Ingen data tillgänglig.</p>
             )}
           </ProfileCard>
         </ProfileSection>

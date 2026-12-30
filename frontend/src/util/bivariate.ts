@@ -1,13 +1,11 @@
-// Joshua Stevens-style 3×3 bivariate palette.
-// Rows = Y bins (0=low, 1=mid, 2=high), columns = X bins (0=low, 1=mid, 2=high).
-// Blue axis = X (primary dataset), Purple axis = Y (secondary dataset).
-export const BIVARIATE_PALETTE: [string, string, string][] = [
-  ['#e8e8e8', '#ace4e4', '#5ac8c8'],  // y=low
-  ['#dfb0d6', '#a5b4c2', '#5698b9'],  // y=mid
-  ['#be64ac', '#8c62aa', '#3b4994'],  // y=high
-];
+import { theme } from '@/theme';
 
-const NO_DATA_COLOR = '#d4d4d4';
+// The theme's 3×3 two-variable palette.
+// Rows = Y bins (0=low, 1=mid, 2=high), columns = X bins (0=low, 1=mid, 2=high).
+// X is the primary dataset, Y the secondary one.
+export const BIVARIATE_PALETTE = theme.map.bivariate;
+
+const NO_DATA_COLOR = theme.map.bivariateNoData;
 
 function tercileBreaks(values: number[]): [number, number] {
   const sorted = [...values].sort((a, b) => a - b);

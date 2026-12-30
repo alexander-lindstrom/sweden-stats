@@ -21,6 +21,9 @@ export const PARTY_COLORS: Record<string, string> = {
   ÖVRIGA: '#AAAAAA',
 };
 
+/** A party code the table above does not know. */
+export const PARTY_FALLBACK = '#cccccc';
+
 /** Swedish display names. */
 export const PARTY_LABELS: Record<string, string> = {
   S:      'Socialdemokraterna',

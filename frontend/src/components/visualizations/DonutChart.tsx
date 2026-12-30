@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import useResizeObserver from '@/hooks/useResizeObserver';
 import { formatNumber } from '@/utils/format';
+import { theme } from '@/theme';
 
 export interface DonutItem {
   code:  string;
@@ -85,7 +86,7 @@ export function DonutChart({
       .join('path')
       .attr('d', arc)
       .attr('fill', d => d.data.color)
-      .attr('stroke', 'white')
+      .attr('stroke', theme.background)
       .attr('stroke-width', 1)
       .on('mousemove', function (event: MouseEvent, d) {
         const container = containerRef.current!.getBoundingClientRect();
@@ -105,7 +106,7 @@ export function DonutChart({
         .attr('dy', centerSub ? '-0.3em' : '0.35em')
         .attr('font-size', Math.round(size * 13 / 48))
         .attr('font-weight', 700)
-        .attr('fill', '#1e293b')
+        .attr('fill', theme.neutral[800])
         .text(centerLabel);
     }
     if (centerSub) {
@@ -113,7 +114,7 @@ export function DonutChart({
         .attr('text-anchor', 'middle').attr('dy', '1.1em')
         .attr('font-size', Math.round(size * 8 / 48))
         .attr('font-weight', 400)
-        .attr('fill', '#94a3b8')
+        .attr('fill', theme.neutral[400])
         .text(centerSub);
     }
   }, [items, size, centerLabel, centerSub, DONUT_HOLE, DONUT_R, DONUT_SIZE]);
@@ -133,18 +134,18 @@ export function DonutChart({
         return (
           <div key={item.code} className="flex items-baseline gap-1.5 text-xs min-w-0">
             <span className="w-2 h-2 rounded-sm flex-shrink-0 self-center" style={{ backgroundColor: item.color }} />
-            <span className={effectiveLegendPos === 'right' ? 'text-slate-600 flex-shrink-0' : 'text-slate-500 truncate flex-1 min-w-0'}>
+            <span className={effectiveLegendPos === 'right' ? 'text-neutral-600 flex-shrink-0' : 'text-neutral-500 truncate flex-1 min-w-0'}>
               {item.label}
             </span>
             {effectiveLegendPos === 'right' && (
-              <span className="flex-1 border-b border-dotted border-slate-300 min-w-[16px]" />
+              <span className="flex-1 border-b border-dotted border-neutral-300 min-w-[16px]" />
             )}
             {showCount && (
-              <span className="tabular-nums text-slate-400 flex-shrink-0">
+              <span className="tabular-nums text-neutral-400 flex-shrink-0">
                 {formatNumber(item.value)}
               </span>
             )}
-            <span className={`tabular-nums text-slate-700 flex-shrink-0 ${effectiveLegendPos !== 'right' && !showCount ? 'ml-auto' : ''}`}>
+            <span className={`tabular-nums text-neutral-700 flex-shrink-0 ${effectiveLegendPos !== 'right' && !showCount ? 'ml-auto' : ''}`}>
               {formatNumber(share, 1)}%
             </span>
           </div>
@@ -164,11 +165,11 @@ export function DonutChart({
 
       {tooltip && (
         <div
-          className="pointer-events-none absolute z-20 bg-gray-900 text-white rounded-md shadow-lg px-3 py-2 text-xs"
+          className="pointer-events-none absolute z-20 bg-tooltip text-tooltip-foreground rounded-md shadow-lg px-3 py-2 text-xs"
           style={{ left: tooltip.x, top: tooltip.y, maxWidth: 240 }}
         >
-          <div className="font-semibold text-slate-100">{tooltip.item.label}</div>
-          <div className="text-slate-300 mt-0.5">
+          <div className="font-semibold text-neutral-100">{tooltip.item.label}</div>
+          <div className="text-neutral-300 mt-0.5">
             {valueIsShare
               ? `${formatNumber(tooltip.share, 1)}%`
               : `${formatNumber(tooltip.item.value)} (${formatNumber(tooltip.share, 1)}%)`

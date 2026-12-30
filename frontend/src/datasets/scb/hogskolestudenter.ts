@@ -1,7 +1,7 @@
-import * as d3 from 'd3';
 import { buildStrides, buildReverseIndex, parseScbValue } from '@/util/jsonstat';
 import { AdminLevel, CategoryShare, CategoricalShareResult, DatasetDescriptor, DonutDatasetResult, TimeSeriesNode } from '../types';
 import { yearRange } from '../years';
+import { CT } from '@/components/visualizations/chartTokens';
 
 // ── TAB5325 ───────────────────────────────────────────────────────────────────
 // "Studenter i högskoleutbildning på grundnivå och avancerad nivå efter område"
@@ -25,12 +25,12 @@ const FIELD_LABELS: Record<string, string> = {
   '999': 'Övrigt',
 };
 
-// Stable field→Tableau10 slot mapping; indices chosen for color-semantic fit.
+// Stable field→slot mapping in the theme's series colours; indices chosen for color-semantic fit.
 const FIELD_COLOR_INDICES: Record<string, number> = {
   '20': 0, '10': 1, '45': 2, '40': 3, '70': 4, '60': 5, '80': 6, '999': 9,
 };
 const FIELD_COLORS: Record<string, string> = Object.fromEntries(
-  Object.entries(FIELD_COLOR_INDICES).map(([code, i]) => [code, d3.schemeTableau10[i] as string])
+  Object.entries(FIELD_COLOR_INDICES).map(([code, i]) => [code, CT.categorical[i]])
 );
 
 function yearToSchoolYear(year: number): string {
@@ -79,8 +79,8 @@ const MAN_CODE    = '1';
 const KVINNA_CODE = '2';
 
 const CATEGORIES: CategoryShare[] = [
-  { code: MAN_CODE,    label: 'Män',     color: '#3b82f6' }, // blue-500
-  { code: KVINNA_CODE, label: 'Kvinnor', color: '#f43f5e' }, // rose-500
+  { code: MAN_CODE,    label: 'Män',     color: CT.men },
+  { code: KVINNA_CODE, label: 'Kvinnor', color: CT.women },
 ];
 
 // ── hogskolestudenterAntal: enrollment counts ─────────────────────────────────
@@ -111,7 +111,7 @@ async function fetchAntalSnapshot(year: number): Promise<DonutDatasetResult> {
       code:  fc,
       label: FIELD_LABELS[fc] ?? fc,
       value: totals[fc],
-      color: FIELD_COLORS[fc] ?? '#bab0ac',
+      color: FIELD_COLORS[fc] ?? CT.categorical[9],
     }))
     // Largest first; Övrigt ('999') always last regardless of size.
     .sort((a, b) => {

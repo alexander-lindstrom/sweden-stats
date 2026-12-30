@@ -1,4 +1,4 @@
-import { PARTY_CODES, PARTY_COLORS, PARTY_LABELS } from '@/datasets/parties';
+import { PARTY_CODES, PARTY_COLORS, PARTY_FALLBACK, PARTY_LABELS } from '@/datasets/parties';
 import { DonutChart } from './DonutChart';
 
 export interface ElectionDonutProps {
@@ -13,7 +13,7 @@ export function ElectionDonut({ votes, size = 48, topN }: ElectionDonutProps) {
       code:  p,
       label: PARTY_LABELS[p] ?? p,
       value: votes[p] ?? 0,
-      color: PARTY_COLORS[p] ?? '#ccc',
+      color: PARTY_COLORS[p] ?? PARTY_FALLBACK,
     }))
     .filter(d => d.value > 0);
 

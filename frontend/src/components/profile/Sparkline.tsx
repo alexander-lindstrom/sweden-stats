@@ -1,4 +1,6 @@
 import type { SparkPoint } from '@/hooks/useAreaExtras';
+import { CT } from '@/components/visualizations/chartTokens';
+import { theme } from '@/theme';
 
 /**
  * Minimal population trend line. The stroke colour encodes direction (green
@@ -39,7 +41,7 @@ export function Sparkline({
     }).join(' ');
 
   const trend  = data[data.length - 1].value > data[0].value ? 'up' : data[data.length - 1].value < data[0].value ? 'down' : 'flat';
-  const primaryStroke = isComparing ? '#3b82f6' : (trend === 'up' ? '#22c55e' : trend === 'down' ? '#ef4444' : '#9ca3af');
+  const primaryStroke = isComparing ? CT.defaultFill : (trend === 'up' ? CT.trendUp : trend === 'down' ? CT.trendDown : CT.tickText);
 
   const lastPrimary = toXY(data[data.length - 1], data.length - 1, data.length);
   const lastComp    = isComparing ? toXY(comparisonData![comparisonData!.length - 1], comparisonData!.length - 1, comparisonData!.length) : null;
@@ -49,7 +51,7 @@ export function Sparkline({
   return (
     <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block overflow-visible">
       {/* Midrange reference line */}
-      <line x1={0} y1={midY} x2={W} y2={midY} stroke="#e2e8f0" strokeWidth={0.75} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+      <line x1={0} y1={midY} x2={W} y2={midY} stroke={theme.neutral[200]} strokeWidth={0.75} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
 
       {/* Comparison line (orange, dashed) */}
       {isComparing && (
@@ -57,7 +59,7 @@ export function Sparkline({
           <polyline
             points={toPoints(comparisonData!)}
             fill="none"
-            stroke="#f97316"
+            stroke={CT.comparison}
             strokeWidth="1.5"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -65,7 +67,7 @@ export function Sparkline({
             vectorEffect="non-scaling-stroke"
           />
           {lastComp && (
-            <circle cx={lastComp[0].toFixed(1)} cy={lastComp[1].toFixed(1)} r={3} fill="#f97316" />
+            <circle cx={lastComp[0].toFixed(1)} cy={lastComp[1].toFixed(1)} r={3} fill={CT.comparison} />
           )}
         </>
       )}

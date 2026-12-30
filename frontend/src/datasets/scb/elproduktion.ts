@@ -3,6 +3,8 @@ import { buildReverseIndex, buildStrides, parseScbValue, postScbQuery } from '@/
 import { AdminLevel, DatasetDescriptor, DatasetResult, DonutDatasetResult, ScalarDatasetResult, TimeSeriesNode } from '../types';
 import { stripCodePrefix } from '@/utils/labelFormatting';
 import { ALL_MUNICIPALITIES, getMunicipalityNames } from './areas';
+import { CT } from '@/components/visualizations/chartTokens';
+import { theme } from '@/theme';
 
 // ── TAB3451 ──────────────────────────────────────────────────────────────────
 // "Elproduktion och bränsleanvändning (MWh), efter län och kommun,
@@ -28,11 +30,11 @@ const PRODUCTION_LABELS: Record<string, string> = {
 };
 
 const PRODUCTION_COLORS: Record<string, string> = {
-  '4.1':     '#3b82f6', // blue-500 (hydro)
-  '4.2':     '#06b6d4', // cyan-500 (wind)
-  '4.7':     '#f59e0b', // amber-500 (solar)
-  '4.5+4.6': '#f97316', // orange-500 (CHP)
-  '4.3+4.4': '#8b5cf6', // violet-500 (nuclear)
+  '4.1':     CT.hue.blue,   // hydro
+  '4.2':     CT.hue.cyan,   // wind
+  '4.7':     CT.hue.amber,  // solar
+  '4.5+4.6': CT.hue.orange, // CHP
+  '4.3+4.4': CT.hue.violet, // nuclear
 };
 
 const FIRST_YEAR = 2009;
@@ -169,7 +171,7 @@ async function fetchCountryDonut(year: number): Promise<DonutDatasetResult> {
       code,
       label: PRODUCTION_LABELS[code] ?? code,
       value: Math.round(totals[code] / 1000),
-      color: PRODUCTION_COLORS[code] ?? '#94a3b8',
+      color: PRODUCTION_COLORS[code] ?? theme.neutral[400],
     }))
     .sort((a, b) => b.value - a.value);
 

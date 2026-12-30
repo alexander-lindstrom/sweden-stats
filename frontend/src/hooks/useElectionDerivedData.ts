@@ -3,7 +3,7 @@ import type {
   AdminLevel, ChartType, CategoricalShareResult, CategoryShare,
   DatasetDescriptor, DatasetResult, ElectionDatasetResult,
 } from '@/datasets/types';
-import { PARTY_CODES, PARTY_COLORS, PARTY_LABELS } from '@/datasets/parties';
+import { PARTY_CODES, PARTY_COLORS, PARTY_FALLBACK, PARTY_LABELS } from '@/datasets/parties';
 import { formatNumber } from '@/utils/format';
 
 export interface ElectionDerivedData {
@@ -69,7 +69,7 @@ export function useElectionDerivedData({
       code:         p,
       label:        p === 'ÖVRIGA' ? 'Övr.' : p,
       tooltipLabel: PARTY_LABELS[p] ?? p,
-      color:        PARTY_COLORS[p] ?? '#ccc',
+      color:        PARTY_COLORS[p] ?? PARTY_FALLBACK,
     }));
 
     const rows = sortedCodes.map(code => ({
@@ -150,7 +150,7 @@ export function useElectionDerivedData({
   // In winner mode, color each ranking bar by the winning party.
   const rankingColorFn = useMemo(() => {
     if (activeParty || !electionResult) { return null; }
-    return (code: string) => PARTY_COLORS[electionResult.winnerByGeo[code]] ?? '#ccc';
+    return (code: string) => PARTY_COLORS[electionResult.winnerByGeo[code]] ?? PARTY_FALLBACK;
   }, [activeParty, electionResult]);
 
   const rankingRowMeta = useMemo(() => {

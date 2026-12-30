@@ -16,7 +16,7 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
     <div
       ref={ref}
       style={{ visibility: visible ? 'visible' : 'hidden' }}
-      className="absolute z-50 pointer-events-none bg-gray-900/90 text-white text-xs px-2.5 py-1.5 rounded shadow-md whitespace-nowrap"
+      className="absolute z-50 pointer-events-none bg-tooltip/90 text-tooltip-foreground text-xs px-2.5 py-1.5 rounded shadow-md whitespace-nowrap"
     >
       {children}
     </div>

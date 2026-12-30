@@ -41,7 +41,7 @@ function CriterionRow({ criterion, sortedVals, filterableDatasets, onUpdate, onR
   const datasetOptions = filterableDatasets.map(d => ({ value: d.id, label: d.label }));
 
   return (
-    <div className="px-4 py-3 border-b border-slate-100 last:border-0">
+    <div className="px-4 py-3 border-b border-neutral-100 last:border-0">
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0 space-y-2.5">
           {/* Dataset selector */}
@@ -56,10 +56,10 @@ function CriterionRow({ criterion, sortedVals, filterableDatasets, onUpdate, onR
           <div className="flex items-center gap-2">
             <button
               onClick={() => onUpdate({ ...criterion, direction: criterion.direction === 'above' ? 'below' : 'above' })}
-              className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-colors flex-shrink-0"
+              className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-600 hover:border-brand-400 hover:text-brand-600 hover:bg-brand-50 transition-colors flex-shrink-0"
             >
               <span>{criterion.direction === 'above' ? '≥ Över' : '≤ Under'}</span>
-              <svg className="w-3 h-3 text-slate-400" fill="none" viewBox="0 0 10 14" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+              <svg className="w-3 h-3 text-neutral-400" fill="none" viewBox="0 0 10 14" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
                 <path d="M5 1v12M2 4l3-3 3 3M2 10l3 3 3-3" />
               </svg>
             </button>
@@ -71,11 +71,11 @@ function CriterionRow({ criterion, sortedVals, filterableDatasets, onUpdate, onR
               disabled={!hasData}
               onChange={e => handleAbsoluteChange(e.target.value)}
               placeholder="—"
-              className="flex-1 min-w-0 text-xs border border-slate-200 rounded-md px-2 py-1 text-right tabular-nums text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-400 disabled:text-slate-400 disabled:bg-slate-50"
+              className="flex-1 min-w-0 text-xs border border-neutral-200 rounded-md px-2 py-1 text-right tabular-nums text-neutral-700 focus:outline-none focus:ring-1 focus:ring-brand-400 disabled:text-neutral-400 disabled:bg-neutral-50"
             />
 
             {hasData && Number.isFinite(criterion.absoluteThreshold) && (
-              <span className="text-[11px] font-semibold text-blue-600 tabular-nums flex-shrink-0">
+              <span className="text-2xs font-semibold text-brand-600 tabular-nums flex-shrink-0">
                 p{sliderPct}
               </span>
             )}
@@ -90,7 +90,7 @@ function CriterionRow({ criterion, sortedVals, filterableDatasets, onUpdate, onR
             value={sliderPct}
             disabled={!hasData}
             onChange={e => handleSliderChange(Number(e.target.value))}
-            className="w-full h-1.5 accent-blue-500 disabled:opacity-40"
+            className="w-full h-1.5 accent-brand-500 disabled:opacity-40"
           />
         </div>
 
@@ -98,7 +98,7 @@ function CriterionRow({ criterion, sortedVals, filterableDatasets, onUpdate, onR
         <button
           onClick={onRemove}
           aria-label="Ta bort villkor"
-          className="flex-shrink-0 mt-0.5 w-5 h-5 flex items-center justify-center text-slate-300 hover:text-red-400 transition-colors rounded hover:bg-red-50"
+          className="flex-shrink-0 mt-0.5 w-5 h-5 flex items-center justify-center text-neutral-300 hover:text-danger-400 transition-colors rounded hover:bg-danger-50"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -189,7 +189,7 @@ export function FilterBrowsePanel({
         onClick={onClose}
       >
         <div
-          className="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 p-8 text-center text-slate-400 text-sm"
+          className="w-full max-w-lg bg-background rounded-xl shadow-2xl border border-neutral-200 p-8 text-center text-neutral-400 text-sm"
           onClick={e => e.stopPropagation()}
         >
           Inga filterbara dataset för denna nivå.
@@ -206,15 +206,15 @@ export function FilterBrowsePanel({
     >
       {/* Panel */}
       <div
-        className="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+        className="w-full max-w-lg bg-background rounded-xl shadow-2xl border border-neutral-200 flex flex-col overflow-hidden"
         style={{ maxHeight: 'calc(100vh - 8rem)' }}
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 flex-shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-200 flex-shrink-0">
           <div>
-            <h2 className="text-sm font-semibold text-slate-800">Filtrera</h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <h2 className="text-sm font-semibold text-neutral-800">Filtrera</h2>
+            <p className="text-2xs text-neutral-400 mt-0.5">
               {activeCriteria.length > 0
                 ? `${activeCriteria.length} ${activeCriteria.length === 1 ? 'aktivt' : 'aktiva'} villkor`
                 : 'Filtrera områden efter datavärden'}
@@ -223,18 +223,18 @@ export function FilterBrowsePanel({
           <div className="flex items-center gap-3">
             {/* Enable toggle */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500">{filterEnabled ? 'På' : 'Av'}</span>
+              <span className="text-xs text-neutral-500">{filterEnabled ? 'På' : 'Av'}</span>
               <Switch.Root
                 checked={filterEnabled}
                 onCheckedChange={onFilterEnabledChange}
-                className="relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500/30 data-[state=checked]:bg-blue-500 data-[state=unchecked]:bg-slate-300"
+                className="relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-brand-500/30 data-[state=checked]:bg-brand-500 data-[state=unchecked]:bg-neutral-300"
               >
-                <Switch.Thumb className="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition-transform duration-150 ease-in-out data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0" />
+                <Switch.Thumb className="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-background shadow-sm ring-0 transition-transform duration-150 ease-in-out data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0" />
               </Switch.Root>
             </div>
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-700 transition-colors p-1 rounded"
+              className="text-neutral-400 hover:text-neutral-700 transition-colors p-1 rounded"
             >
               <X className="w-4 h-4" />
             </button>
@@ -244,7 +244,7 @@ export function FilterBrowsePanel({
         {/* Body */}
         <div className="flex-1 overflow-y-auto min-h-0">
           {criteria.length === 0 ? (
-            <div className="px-4 py-12 text-center text-slate-400 text-sm">
+            <div className="px-4 py-12 text-center text-neutral-400 text-sm">
               Inga villkor ännu. Lägg till ett villkor för att filtrera på kartan.
             </div>
           ) : (
@@ -262,16 +262,16 @@ export function FilterBrowsePanel({
         </div>
 
         {/* Footer */}
-        <div className="flex-shrink-0 border-t border-slate-100 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="flex-shrink-0 border-t border-neutral-100 px-4 py-3 flex items-center justify-between gap-3">
           <button
             onClick={handleAdd}
-            className="text-xs font-medium text-slate-500 hover:text-blue-600 hover:bg-blue-50 px-3 py-1.5 border border-dashed border-slate-300 hover:border-blue-300 rounded-lg transition-colors"
+            className="text-xs font-medium text-neutral-500 hover:text-brand-600 hover:bg-brand-50 px-3 py-1.5 border border-dashed border-neutral-300 hover:border-brand-300 rounded-lg transition-colors"
           >
             + Lägg till villkor
           </button>
 
           {matchingCount !== null && criteria.length > 0 && (
-            <span className="text-xs tabular-nums text-slate-500">
+            <span className="text-xs tabular-nums text-neutral-500">
               {loading ? 'Laddar…' : `${matchingCount} träffar`}
             </span>
           )}

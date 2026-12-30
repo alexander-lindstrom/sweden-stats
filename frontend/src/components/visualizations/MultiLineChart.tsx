@@ -4,6 +4,7 @@ import { TimeSeriesNode } from '@/datasets/types';
 import useResizeObserver from '@/hooks/useResizeObserver';
 import { CT } from './chartTokens';
 import { formatCompact, formatWithUnit } from '@/utils/format';
+import { TEXT, theme } from '@/theme';
 
 const MARGIN    = { top: 12, bottom: 44, left: 62 };
 // End-of-line labels: approximate glyph width at font-size 10, and the bounds
@@ -68,11 +69,11 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
     });
   }, []);
 
-  // Stable per-series color: use overrides when provided (e.g. party colors), else Tableau10.
+  // Stable per-series color: use overrides when provided (e.g. party colors), else the theme's series colours.
   const colorMap = useMemo(
     () => colorOverrides
-      ? new Map(data.map(s => [s.id, colorOverrides.get(s.id) ?? (d3.schemeTableau10[0] as string)]))
-      : new Map(data.map((s, i) => [s.id, d3.schemeTableau10[i % 10] as string])),
+      ? new Map(data.map(s => [s.id, colorOverrides.get(s.id) ?? CT.categorical[0]]))
+      : new Map(data.map((s, i) => [s.id, CT.categorical[i % CT.categorical.length]])),
     [data, colorOverrides],
   );
 
@@ -82,7 +83,7 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
       .map(s => ({
         id:    s.id,
         label: s.label,
-        color: colorMap.get(s.id) ?? '#888',
+        color: colorMap.get(s.id) ?? theme.neutral[400],
         pts:   s.points
           .map(p => ({ parsed: parseDate(p.date), value: p.value }))
           .filter((p): p is { parsed: Date; value: number } => p.parsed !== null),
@@ -144,7 +145,7 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
       )
       .call(ax => ax.select('.domain').attr('stroke', CT.gridLine))
       .call(ax => ax.selectAll<SVGTextElement, unknown>('text')
-        .attr('fill', CT.tickText).attr('font-size', 12))
+        .attr('fill', CT.tickText).attr('font-size', TEXT.label))
       .call(ax => ax.selectAll<SVGLineElement, unknown>('.tick line')
         .attr('stroke', CT.gridLine));
 
@@ -153,7 +154,7 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
       .call(d3.axisLeft(yScale).ticks(6).tickSize(0).tickFormat(n => formatCompact(n.valueOf())))
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll<SVGTextElement, unknown>('text')
-        .attr('fill', CT.tickText).attr('font-size', 11).attr('dx', '-2'));
+        .attr('fill', CT.tickText).attr('font-size', TEXT.tick).attr('dx', '-2'));
 
     // The y axis names the measure; the area (label) is shown as the chart title instead.
     const axisLabel = unit ?? label;
@@ -163,7 +164,7 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
         .attr('x', -adjH / 2)
         .attr('y', -MARGIN.left + 13)
         .attr('text-anchor', 'middle')
-        .attr('font-size', 11)
+        .attr('font-size', TEXT.tick)
         .attr('fill', CT.tickText)
         .text(axisLabel);
     }
@@ -196,7 +197,7 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
           .attr('cy', p => yScale(p.value))
           .attr('r', 2.5)
           .attr('fill', series.color)
-          .attr('stroke', '#fff')
+          .attr('stroke', theme.background)
           .attr('stroke-width', 1);
       }
       const el = sg.node();
@@ -224,7 +225,7 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
     labelPos.forEach(lp => {
       g.append('text')
         .attr('x', adjW + 6).attr('y', Math.min(adjH, lp.y))
-        .attr('dy', '0.35em').attr('font-size', 10)
+        .attr('dy', '0.35em').attr('font-size', TEXT.fine)
         .attr('fill', lp.color)
         .text(lp.text);
     });
@@ -232,7 +233,7 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
     // ── Hover elements ────────────────────────────────────────────────────────
     const crosshair = g.append('line')
       .attr('y1', 0).attr('y2', adjH)
-      .attr('stroke', '#94a3b8').attr('stroke-width', 1)
+      .attr('stroke', theme.neutral[400]).attr('stroke-width', 1)
       .attr('stroke-dasharray', '4 3')
       .style('opacity', 0);
 
@@ -240,7 +241,7 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
       g.append('circle')
         .attr('r', 3.5)
         .attr('fill', series.color)
-        .attr('stroke', '#fff').attr('stroke-width', 1.5)
+        .attr('stroke', theme.background).attr('stroke-width', 1.5)
         .style('opacity', 0),
     );
 
@@ -303,7 +304,7 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
         ).join('');
 
         tooltip.html(
-          `<div style="color:#94a3b8;font-size:10px;font-weight:600;margin-bottom:5px;letter-spacing:0.05em;">` +
+          `<div style="color:${theme.neutral[400]};font-size:${TEXT.fine}px;font-weight:600;margin-bottom:5px;letter-spacing:0.05em;">` +
             `${dateStr}</div>${rowsHtml}`,
         );
 
@@ -336,16 +337,16 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
       {/* Legend — visibility toggles; end-of-line labels handle identification */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 flex-shrink-0">
         {unit && label && (
-          <span className="text-xs font-semibold text-slate-700 mr-1">{label}</span>
+          <span className="text-xs font-semibold text-neutral-700 mr-1">{label}</span>
         )}
         {data.map(series => {
-          const color = colorMap.get(series.id) ?? '#888';
+          const color = colorMap.get(series.id) ?? theme.neutral[400];
           const on    = visible[series.id] !== false;
           return (
             <button
               key={series.id}
               onClick={() => toggle(series.id)}
-              className="flex items-center gap-1.5 text-xs text-gray-600 hover:text-gray-900 transition-opacity whitespace-nowrap"
+              className="flex items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-900 transition-opacity whitespace-nowrap"
               style={{ opacity: on ? 1 : 0.3 }}
             >
               <svg width="22" height="12" viewBox="0 0 22 12" className="flex-shrink-0">
@@ -362,7 +363,7 @@ export function MultiLineChart({ data, label, unit, colorOverrides }: Props) {
         <svg ref={svgRef} className="w-full h-full" />
         <div
           ref={tooltipRef}
-          className="absolute z-10 pointer-events-none bg-gray-900 text-white text-xs px-3 py-2 rounded-lg shadow-xl"
+          className="absolute z-10 pointer-events-none bg-tooltip text-tooltip-foreground text-xs px-3 py-2 rounded-lg shadow-xl"
           style={{ opacity: 0, maxWidth: '260px' }}
         />
       </div>

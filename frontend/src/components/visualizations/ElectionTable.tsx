@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ElectionDatasetResult } from '@/datasets/types';
-import { PARTY_CODES, PARTY_COLORS, PARTY_LABELS } from '@/datasets/parties';
+import { PARTY_CODES, PARTY_COLORS, PARTY_FALLBACK, PARTY_LABELS } from '@/datasets/parties';
 import { stripLanSuffix } from '@/utils/labelFormatting';
 import { useTableSort, tableRowClass, TH } from '@/hooks/useTableSort';
 import { SortIndicator } from '@/components/ui/SortIndicator';
@@ -84,9 +84,9 @@ export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatur
     <>
     <div ref={parentRef} className="w-full h-full overflow-auto">
       <table className="w-full text-sm border-collapse">
-        <thead className="sticky top-0 bg-white z-10">
-          <tr className="border-b border-gray-200">
-            <th className="w-10 text-right pr-4 py-2 font-medium text-gray-500 text-xs uppercase tracking-wide">
+        <thead className="sticky top-0 bg-background z-10">
+          <tr className="border-b border-neutral-200">
+            <th className="w-10 text-right pr-4 py-2 font-medium text-neutral-500 text-xs uppercase tracking-wide">
               #
             </th>
             <th className={`text-left ${TH}`} onClick={() => handleSort('name')}>
@@ -120,13 +120,13 @@ export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatur
                 onMouseLeave={() => setTooltip(null)}
                 className={tableRowClass(isSelected, !!onFeatureSelect)}
               >
-                <td className="text-right pr-4 py-2 text-gray-400 tabular-nums text-xs">{virtualRow.index + 1}</td>
-                <td className="py-2 text-gray-800 whitespace-nowrap">{row.name}</td>
+                <td className="text-right pr-4 py-2 text-neutral-400 tabular-nums text-xs">{virtualRow.index + 1}</td>
+                <td className="py-2 text-neutral-800 whitespace-nowrap">{row.name}</td>
                 {presentParties.map(p => (
                   <td key={p} className="text-right px-2 py-2 tabular-nums text-xs">
                     {(row.votes[p] ?? 0) > 0
-                      ? <span className="text-gray-700">{formatNumber(row.votes[p], 1)}<span className="text-gray-400 ml-0.5">%</span></span>
-                      : <span className="text-gray-300">—</span>
+                      ? <span className="text-neutral-700">{formatNumber(row.votes[p], 1)}<span className="text-neutral-400 ml-0.5">%</span></span>
+                      : <span className="text-neutral-300">—</span>
                     }
                   </td>
                 ))}
@@ -139,19 +139,19 @@ export const ElectionTable: React.FC<Props> = ({ data, selectedFeature, onFeatur
     </div>
     {tooltipRow && tooltip && (
       <div
-        className="fixed z-50 pointer-events-none bg-gray-900 text-white text-xs rounded px-3 py-2 shadow-lg"
+        className="fixed z-50 pointer-events-none bg-tooltip text-tooltip-foreground text-xs rounded px-3 py-2 shadow-lg"
         style={{ left: tooltip.x + 14, top: tooltip.y - 10, minWidth: 200 }}
       >
-        <div className="font-semibold mb-1.5 text-slate-100">{tooltipRow.name}</div>
+        <div className="font-semibold mb-1.5 text-neutral-100">{tooltipRow.name}</div>
         <div className="space-y-0.5">
           {presentParties.map(p => {
             const share = tooltipRow.votes[p] ?? 0;
             if (share === 0) { return null; }
             return (
               <div key={p} className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ backgroundColor: PARTY_COLORS[p] ?? '#ccc' }} />
-                <span className="text-slate-300">{PARTY_LABELS[p] ?? p}</span>
-                <span className="ml-auto tabular-nums text-slate-100 pl-4">{formatNumber(share, 1)}%</span>
+                <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ backgroundColor: PARTY_COLORS[p] ?? PARTY_FALLBACK }} />
+                <span className="text-neutral-300">{PARTY_LABELS[p] ?? p}</span>
+                <span className="ml-auto tabular-nums text-neutral-100 pl-4">{formatNumber(share, 1)}%</span>
               </div>
             );
           })}

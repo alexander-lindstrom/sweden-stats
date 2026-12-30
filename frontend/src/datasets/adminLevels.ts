@@ -11,11 +11,11 @@ export const LEVEL_LABELS: Record<AdminLevel, string> = {
 };
 
 export const LEVEL_BADGE: Record<AdminLevel, string> = {
-  Country:      'bg-gray-100 text-slate-600',
-  Region:       'bg-blue-100 text-blue-700',
-  Municipality: 'bg-teal-100 text-teal-700',
-  RegSO:        'bg-orange-100 text-orange-700',
-  DeSO:         'bg-rose-100 text-rose-700',
+  Country:      'bg-level-country text-level-country-foreground',
+  Region:       'bg-level-region text-level-region-foreground',
+  Municipality: 'bg-level-municipality text-level-municipality-foreground',
+  RegSO:        'bg-level-regso text-level-regso-foreground',
+  DeSO:         'bg-level-deso text-level-deso-foreground',
 };
 
 // Stable county code → short name mapping (without "län" suffix or genitive "s").

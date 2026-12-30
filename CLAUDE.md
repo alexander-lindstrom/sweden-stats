@@ -62,9 +62,9 @@ Path alias `@/` resolves to `frontend/src/`.
 
 **State management**: React state in `MapPage`, split across hooks — `useNavigationState` (level, selection, drill stack; a level change is one call, `goToLevel`), `useDatasetState` (dataset, year, party), `useViewState` (view, chart type, bivariate/scatter), `useDatasetFetch` (data + colour scale).
 
-**Charts** (`frontend/src/components/visualizations/`): D3 charts — ranked bar, histogram, diverging, box plot, scatter, multi-line time series, sunburst + bar (state expenses), share bar, donut, population pyramid. Shared colour tokens in `chartTokens.ts`, frame helper in `chartFrame.ts`.
+**Charts** (`frontend/src/components/visualizations/`): D3 charts — ranked bar, histogram, diverging, box plot, scatter, multi-line time series, sunburst + bar (state expenses), share bar, donut, population pyramid. Colours come from `CT` in `chartTokens.ts` (the theme's chart colours), sizes from `TEXT`; frame helper in `chartFrame.ts`.
 
-**Map** (`frontend/src/components/map/`): MapLibre GL map (WebGL) with switchable base layers (Esri raster tiles) and Swedish administrative boundary overlays as static MVT vector tiles. Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO; their tile sets and properties are in `mapLevels.ts`, the map's fixed colours in `mapColors.ts`. `MapView` renders the map: one style built once, levels switched by layer visibility, area colours written as feature state, and the hovered, selected and compared outlines and a selected area's parts filtered on a second copy of each tile source (the header comments explain why). `MapSidebar` is the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`). MapLibre counts zoom on 512 px tiles, one less than the tile zoom in the URLs.
+**Map** (`frontend/src/components/map/`): MapLibre GL map (WebGL) with switchable base layers (Esri raster tiles) and Swedish administrative boundary overlays as static MVT vector tiles. Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO; their tile sets and properties are in `mapLevels.ts`, the map's fixed colours in `mapColors.ts` (the theme's). `MapView` renders the map: one style built once, levels switched by layer visibility, area colours written as feature state, and the hovered, selected and compared outlines and a selected area's parts filtered on a second copy of each tile source (the header comments explain why). `MapSidebar` is the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`). MapLibre counts zoom on 512 px tiles, one less than the tile zoom in the URLs.
 
 **KPI**: `datasets/scb/kpi.ts` fetches CPI per COICOP division (TAB6597, 2020 = 100) from SCB v2beta and renders it through the multi-line chart.
 
@@ -82,15 +82,22 @@ The processed JSON files (`state_expenses_1997_2025.json`, `state_revenue_2006_2
 
 These patterns are established and must be followed consistently. Full rationale in `docs/ui-design-system.md`.
 
+### Colours and the theme
+Every colour, the font and the radius are values in `src/theme/standard.ts` (shape: `src/theme/types.ts`). Never write a hex colour anywhere else; ESLint refuses it (the parties' colours in `datasets/parties.ts` are the exception).
+- **Markup**: theme classes only — `neutral-*` (text, borders, quiet fills), `brand-*` (accent, selected), `compare-*` (compared area), `danger-*`, `alt-*` (second variable), `positive` / `negative`, `tooltip*`, `level-*`, and the shadcn names (`background`, `border`, `primary`, …). Tailwind's own families (`slate`, `gray`, `blue`, …) are removed from the palette, so such a class produces no CSS. Page and panel backgrounds are `bg-background`, not `bg-white`. `text-2xs` is the 11 px size.
+- **D3 charts**: `CT.*` from `chartTokens.ts`, the scales (`theme.neutral[400]`), and `TEXT.fine / tick / label` for font sizes.
+- **Map**: `theme.map.*`.
+- A new kind of colour is a new field in `types.ts` and `standard.ts` (and in `cssVariables.ts` plus `tailwind.config.ts` if markup needs it as a class).
+
 ### Section / eyebrow labels
-Use `<SectionLabel>` (`src/components/ui/SectionLabel.tsx`) for every small-caps label that appears above a control, stat, or section of content. Never write ad-hoc strings like `text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400` inline. Use the `className` prop to layer dynamic styles (e.g. `group-hover`).
+Use `<SectionLabel>` (`src/components/ui/SectionLabel.tsx`) for every small-caps label that appears above a control, stat, or section of content. Never write ad-hoc strings like `text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-400` inline. Use the `className` prop to layer dynamic styles (e.g. `group-hover`).
 
 ### Select / dropdown controls
 `Dropdown` (`src/components/ui/Dropdown.tsx`, wraps Radix Select) is the only select pattern. Do not use native `<select>` elements or `SelectInput` (deleted). `Dropdown` supports `inputSize="sm"` for tight contexts.
 
 ### Tooltips
-- **Cursor-tracking tooltips** (D3 charts): use `UI.tooltip` from `src/theme.ts` as the className, `fixed` positioned.
-- **Absolute-positioned tooltips** (within a `relative` container): write the classes inline but always use `bg-gray-900` as the background. Never use `bg-slate-800`.
+- **Cursor-tracking tooltips** (D3 charts): use `UI.tooltip` from `@/theme` as the className, `fixed` positioned.
+- **Absolute-positioned tooltips** (within a `relative` container): write the classes inline but always use `bg-tooltip text-tooltip-foreground`, with `text-tooltip-muted` and `text-tooltip-faint` for lesser lines.
 - The existing `Tooltip` component (`src/components/ui/Tooltip.tsx`, forwardRef) is for D3 charts that need a permanently-mounted ref target.
 
 ### Number formatting

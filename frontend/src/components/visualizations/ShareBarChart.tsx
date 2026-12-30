@@ -4,6 +4,7 @@ import { CategoricalShareResult } from '@/datasets/types';
 import { useChartBase } from '@/hooks/useChartBase';
 import { CT } from './chartTokens';
 import { formatNumber } from '@/utils/format';
+import { TEXT, theme } from '@/theme';
 
 interface Props {
   data:          CategoricalShareResult;
@@ -92,7 +93,7 @@ export const ShareBarChart: React.FC<Props> = ({
           g.append('text')
             .attr('x', xOffset + w / 2).attr('y', y + BAR_H / 2)
             .attr('dy', '0.35em').attr('text-anchor', 'middle')
-            .attr('font-size', 11).attr('fill', 'rgba(255,255,255,0.92)')
+            .attr('font-size', TEXT.tick).attr('fill', CT.onFill).attr('fill-opacity', 0.92)
             .attr('pointer-events', 'none')
             .text(`${share.toFixed(0)}%`);
         }
@@ -134,8 +135,8 @@ export const ShareBarChart: React.FC<Props> = ({
       g.append('text')
         .attr('x', -8).attr('y', y + BAR_H / 2)
         .attr('dy', '0.35em').attr('text-anchor', 'end')
-        .attr('font-size', 12)
-        .attr('fill', isSelected ? CT.selected : '#475569')
+        .attr('font-size', TEXT.label)
+        .attr('fill', isSelected ? CT.selected : theme.neutral[600])
         .attr('font-weight', isSelected ? 600 : 400)
         .attr('pointer-events', 'none')
         .text(row.label)
@@ -162,7 +163,7 @@ export const ShareBarChart: React.FC<Props> = ({
       legend.append('rect').attr('x', x).attr('y', y).attr('width', 12).attr('height', 12)
         .attr('fill', cat.color).attr('rx', 2);
       legend.append('text').attr('x', x + 16).attr('y', y + 6).attr('dy', '0.35em')
-        .attr('font-size', 11).attr('fill', CT.axisLabel)
+        .attr('font-size', TEXT.tick).attr('fill', CT.axisLabel)
         .text(cat.label);
     });
 
@@ -178,16 +179,16 @@ export const ShareBarChart: React.FC<Props> = ({
 
       {tooltip && tooltipRowData && (
         <div
-          className="pointer-events-none absolute z-20 bg-gray-900 text-white rounded-md shadow-lg px-3 py-2 text-xs"
+          className="pointer-events-none absolute z-20 bg-tooltip text-tooltip-foreground rounded-md shadow-lg px-3 py-2 text-xs"
           style={{ left: tooltip.x, top: tooltip.y, maxWidth: 220 }}
         >
-          <div className="font-semibold mb-1.5 text-slate-100">{tooltipRowData.label}</div>
+          <div className="font-semibold mb-1.5 text-neutral-100">{tooltipRowData.label}</div>
           <div className="space-y-0.5">
             {data.categories.map(cat => (
               <div key={cat.code} className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ backgroundColor: cat.color }} />
-                <span className="text-slate-300">{cat.tooltipLabel ?? cat.label}</span>
-                <span className="ml-auto tabular-nums text-slate-100 pl-3">
+                <span className="text-neutral-300">{cat.tooltipLabel ?? cat.label}</span>
+                <span className="ml-auto tabular-nums text-neutral-100 pl-3">
                   {formatNumber(tooltipRowData.shares[cat.code] ?? 0, 1)}%
                 </span>
               </div>

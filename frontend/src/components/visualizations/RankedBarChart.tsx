@@ -7,6 +7,7 @@ import { findScrollParent } from '@/utils/scrollUtils';
 import { CT } from './chartTokens';
 import { drawChartFrame } from './chartFrame';
 import { formatCompact, formatWithUnit } from '@/utils/format';
+import { TEXT, theme } from '@/theme';
 
 interface Hovered { code: string; name: string; value: number; x: number; y: number; }
 
@@ -62,7 +63,7 @@ export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale
     const g = svg
       .attr('width',  svgWidth)
       .attr('height', svgHeight)
-      .attr('font-family', 'system-ui, sans-serif')
+      .attr('font-family', theme.fontFamily)
       .append('g')
       .attr('transform', `translate(${left},${MARGIN.top})`);
 
@@ -158,7 +159,7 @@ export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale
       .attr('y', d => yScale(d.code)! + yScale.bandwidth() / 2)
       .attr('dy', '0.35em')
       .attr('text-anchor', 'end')
-      .attr('font-size', 12)
+      .attr('font-size', TEXT.label)
       .attr('fill', CT.labelText)
       .attr('fill-opacity', d => matchingAreas && !matchingAreas.has(d.code) ? 0.3 : 1)
       .text(d => d.name);
@@ -173,14 +174,14 @@ export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale
       )
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll('line').attr('stroke', CT.gridLine))
-      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', 11));
+      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', TEXT.tick));
 
     // X-axis label.
     g.append('text')
       .attr('x', innerW / 2)
       .attr('y', innerH + MARGIN.bottom - 6)
       .attr('text-anchor', 'middle')
-      .attr('font-size', 11)
+      .attr('font-size', TEXT.tick)
       .attr('fill', CT.tickText)
       .text(`${data.label}${data.unit ? ` (${data.unit})` : ''}`);
 
@@ -205,13 +206,13 @@ export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale
       <svg ref={svgRef} />
       {hovered && (
         <div
-          className="fixed z-50 pointer-events-none bg-gray-900 text-white text-xs rounded px-2 py-1.5 shadow-lg"
+          className="fixed z-50 pointer-events-none bg-tooltip text-tooltip-foreground text-xs rounded px-2 py-1.5 shadow-lg"
           style={{ left: hovered.x + 14, top: hovered.y - 10 }}
         >
           <div className="font-semibold">{hovered.name}</div>
-          <div className="text-gray-300">{formatWithUnit(hovered.value, data.unit)}</div>
+          <div className="text-tooltip-muted">{formatWithUnit(hovered.value, data.unit)}</div>
           {rowMeta?.[hovered.code] && (
-            <div className="text-gray-400 mt-0.5">{rowMeta[hovered.code]}</div>
+            <div className="text-tooltip-faint mt-0.5">{rowMeta[hovered.code]}</div>
           )}
         </div>
       )}

@@ -17,13 +17,13 @@ export function Toaster() {
       {toasts.map(t => (
         <div
           key={t.id}
-          className="pointer-events-auto flex items-center gap-2 w-full sm:w-auto sm:max-w-md bg-gray-900 text-white text-sm rounded-lg shadow-lg pl-4 pr-1.5 py-2"
+          className="pointer-events-auto flex items-center gap-2 w-full sm:w-auto sm:max-w-md bg-tooltip text-tooltip-foreground text-sm rounded-lg shadow-lg pl-4 pr-1.5 py-2"
         >
           <span className="flex-1 leading-snug">{t.message}</span>
           {t.action && (
             <button
               onClick={() => { t.action!.onClick(); dismissToast(t.id); }}
-              className="flex-shrink-0 text-xs font-semibold text-blue-300 hover:text-white hover:bg-white/10 px-2 py-1 rounded transition-colors"
+              className="flex-shrink-0 text-xs font-semibold text-brand-300 hover:text-tooltip-foreground hover:bg-white/10 px-2 py-1 rounded transition-colors"
             >
               {t.action.label}
             </button>
@@ -31,7 +31,7 @@ export function Toaster() {
           <button
             onClick={() => dismissToast(t.id)}
             aria-label="Stäng"
-            className="flex-shrink-0 text-slate-400 hover:text-white hover:bg-white/10 w-6 h-6 flex items-center justify-center rounded text-lg leading-none transition-colors"
+            className="flex-shrink-0 text-neutral-400 hover:text-tooltip-foreground hover:bg-white/10 w-6 h-6 flex items-center justify-center rounded text-lg leading-none transition-colors"
           >
             ×
           </button>

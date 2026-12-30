@@ -72,7 +72,7 @@ export function FeatureSearch({
     <div className="relative">
       <div className="relative">
         <svg
-          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none"
+          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-neutral-400 pointer-events-none"
           fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}
         >
           <circle cx="11" cy="11" r="6" />
@@ -85,13 +85,13 @@ export function FeatureSearch({
           onChange={e => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="w-full pl-8 pr-7 py-1.5 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white placeholder:text-slate-400"
+          className="w-full pl-8 pr-7 py-1.5 text-sm border border-neutral-200 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400 bg-background placeholder:text-neutral-400"
         />
         {query && (
           <button
             tabIndex={-1}
             onClick={() => { setQuery(''); inputRef.current?.focus(); }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors leading-none"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 transition-colors leading-none"
           >
             ×
           </button>
@@ -99,7 +99,7 @@ export function FeatureSearch({
       </div>
 
       {open && (
-        <ul className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-md shadow-lg max-h-56 overflow-y-auto">
+        <ul className="absolute z-50 w-full mt-1 bg-background border border-neutral-200 rounded-md shadow-lg max-h-56 overflow-y-auto">
           {results.map((item, i) => (
             <li key={item.code}>
               <button
@@ -108,18 +108,18 @@ export function FeatureSearch({
                 className={[
                   'w-full text-left px-3 py-1.5 text-sm flex items-center gap-2 transition-colors',
                   i === activeIdx
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-700 hover:bg-slate-50',
+                    ? 'bg-brand-50 text-brand-700'
+                    : 'text-neutral-700 hover:bg-neutral-50',
                 ].join(' ')}
               >
                 <span className="flex-1 truncate">{item.label}</span>
-                <span className="text-[11px] text-slate-500 flex-shrink-0 font-mono">{item.code}</span>
+                <span className="text-2xs text-neutral-500 flex-shrink-0 font-mono">{item.code}</span>
               </button>
             </li>
           ))}
           {onComparisonSelect && (
-            <li className="px-3 py-1 border-t border-slate-100">
-              <span className="text-[11px] text-slate-500">Shift+klicka eller Shift+Enter för jämförelse</span>
+            <li className="px-3 py-1 border-t border-neutral-100">
+              <span className="text-2xs text-neutral-500">Shift+klicka eller Shift+Enter för jämförelse</span>
             </li>
           )}
         </ul>

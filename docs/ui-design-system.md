@@ -10,7 +10,7 @@ The project uses a coherent stack that is worth committing to rather than replac
 - **Lucide React** — icons
 - **class-variance-authority + tailwind-merge** — variant management and class merging
 
-`button.tsx` in `src/components/ui/` is a shadcn component (`card.tsx` and `badge.tsx` were removed as unused). The Tailwind config has the shadcn CSS variable setup (`--primary`, `--border`, `--ring`, etc.) and `src/index.css` defines those variables with the app's slate/blue palette. The foundation is in place — the gap is not using it consistently.
+`button.tsx` in `src/components/ui/` is a shadcn component (`card.tsx` and `badge.tsx` were removed as unused). The Tailwind config maps every colour class to a CSS variable that the theme (`src/theme`) fills in; section 5 below describes it.
 
 **Don't switch to Mantine or similar.** A full component library brings its own styling system (CSS modules), fights with Tailwind, and imposes a recognisable aesthetic. The current stack gives full visual control, which matters for a data app where the UI should recede.
 
@@ -63,7 +63,7 @@ A `Tooltip` component exists in `/ui` but inline tooltip markup is copy-pasted w
 
 | Location | Pattern |
 |---|---|
-| `src/components/ui/Tooltip.tsx` | `bg-gray-900/90`, position via forwarded ref |
+| `src/components/ui/Tooltip.tsx` | `bg-tooltip/90`, position via forwarded ref |
 | `SelectionPanel.tsx:89` | `bg-slate-800 text-[10px]`, inline absolute div |
 | `DonutChart.tsx:166` | `bg-slate-800 rounded-md shadow-lg px-3 py-2 text-xs` |
 | `ShareBarChart.tsx:180` | Same as DonutChart — copy-paste |
@@ -84,21 +84,39 @@ The sidebar nav items, the filter criterion toggle, the "Lägg till villkor" but
 
 ---
 
-### 5. CSS variables defined but not used
+### 5. One theme (done)
 
-`tailwind.config.ts` defines a full token set — `hsl(var(--primary))`, `hsl(var(--border))`, `hsl(var(--ring))`, etc. — but nearly all code uses concrete Tailwind palette values (`blue-500`, `slate-700`, `slate-200`) instead.
+Every colour, the font and the corner radius come from one file of values,
+`src/theme/standard.ts`, typed by `src/theme/types.ts`. Nothing else in `src/` holds
+a hex colour (ESLint refuses one), except the parties' own colours in
+`datasets/parties.ts`.
 
-This means there is no single place to change the theme. If the primary colour moved from blue to indigo, it would require a grep-and-replace across dozens of files.
-
-**Fix:** this is lower priority than the above but worth doing when a component is being touched anyway. Map the current concrete values to the CSS variable equivalents:
-
-| Current | Should be |
+| Reader | How it gets the theme |
 |---|---|
-| `blue-500` / `blue-600` | `primary` |
-| `slate-200` borders | `border` |
-| `blue-500/20` focus rings | `ring` |
+| Markup | Tailwind classes. `tailwind.config.ts` writes the theme into the stylesheet as CSS variables (`src/theme/cssVariables.ts` names them) and maps its colour names to them |
+| D3 charts | `CT` (`components/visualizations/chartTokens.ts`, which is `theme.chart`), the scales (`theme.neutral[400]`) and `TEXT` for sizes |
+| MapLibre map | `theme.map`, through `components/map/mapColors.ts` and `MapView` |
 
-Start in the shared UI components (`Dropdown.tsx`, `Button`, `Tooltip`) so the token usage grows from the bottom up.
+The colour names a class can use, and nothing else (Tailwind's own `slate`, `gray`,
+`blue`, … do not exist in this project, so such a class produces no CSS):
+
+| Name | For |
+|---|---|
+| `neutral-50` … `neutral-950` | Text, borders, quiet fills |
+| `brand-*` | The accent, and the selected area |
+| `compare-*` | The compared area |
+| `danger-*` | Removing and failing |
+| `alt-*` | The second variable of a two-variable map or scatter plot |
+| `positive`, `negative` | Above and below the average |
+| `tooltip`, `tooltip-foreground`, `tooltip-muted`, `tooltip-faint` | Tooltips and toasts |
+| `level-region`, `level-region-foreground`, … | The level badge beside an area's name |
+| `background`, `foreground`, `border`, `primary`, `muted`, `ring`, … | The names the shadcn components are written against, derived from the scales |
+| `white`, `black`, `transparent`, `current` | Scrims and text on a coloured fill |
+
+`text-2xs` is the 11 px size (`theme.text.tick`), shared with the charts' tick labels.
+
+A second theme is a second file of the same shape; the charts, the map and the
+classes follow it without a change to any component.
 
 ---
 

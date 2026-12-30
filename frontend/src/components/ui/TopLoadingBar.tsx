@@ -52,8 +52,8 @@ export function TopLoadingBar({ loading }: Props) {
   return (
     <div className="fixed top-0 left-0 right-0 z-50 h-1 pointer-events-none">
       <div
-        className="h-full bg-blue-500"
-        style={{ width: `${width}%`, opacity, transition, boxShadow: '0 0 8px rgba(59,130,246,0.7)' }}
+        className="h-full bg-brand-500"
+        style={{ width: `${width}%`, opacity, transition, boxShadow: '0 0 8px rgb(var(--brand-500) / 0.7)' }}
       />
     </div>
   );

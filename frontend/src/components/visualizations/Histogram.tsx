@@ -5,6 +5,7 @@ import { useChartBase } from '@/hooks/useChartBase';
 import { stripCommonPrefix, stripLanSuffix, stripOrphanParens, stripOuterParens } from '@/utils/labelFormatting';
 import { CT } from './chartTokens';
 import { formatCompact } from '@/utils/format';
+import { TEXT, theme } from '@/theme';
 
 interface HistogramProps {
   data: ScalarDatasetResult;
@@ -62,7 +63,7 @@ export const Histogram: React.FC<HistogramProps> = ({ data, colorScale }) => {
 
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
-    svg.attr('width', width).attr('height', height).attr('font-family', 'system-ui, sans-serif');
+    svg.attr('width', width).attr('height', height).attr('font-family', theme.fontFamily);
 
     const g = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
 
@@ -139,14 +140,14 @@ export const Histogram: React.FC<HistogramProps> = ({ data, colorScale }) => {
       )
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll('line').attr('stroke', CT.gridLine))
-      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', 11));
+      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', TEXT.tick));
 
     // X axis label.
     g.append('text')
       .attr('x', innerW / 2)
       .attr('y', innerH + 30)
       .attr('text-anchor', 'middle')
-      .attr('font-size', 11)
+      .attr('font-size', TEXT.tick)
       .attr('fill', CT.axisLabel)
       .text(data.label + (data.unit ? ` (${data.unit})` : ''));
 
@@ -159,7 +160,7 @@ export const Histogram: React.FC<HistogramProps> = ({ data, colorScale }) => {
       )
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll('line').attr('stroke', CT.gridLine))
-      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', 11));
+      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', TEXT.tick));
 
     // Y axis label.
     g.append('text')
@@ -167,7 +168,7 @@ export const Histogram: React.FC<HistogramProps> = ({ data, colorScale }) => {
       .attr('x', -innerH / 2)
       .attr('y', -38)
       .attr('text-anchor', 'middle')
-      .attr('font-size', 11)
+      .attr('font-size', TEXT.tick)
       .attr('fill', CT.axisLabel)
       .text('Antal');
 
@@ -178,18 +179,18 @@ export const Histogram: React.FC<HistogramProps> = ({ data, colorScale }) => {
       <svg ref={svgRef} className="w-full h-full" />
       {hovered && (
         <div
-          className="fixed z-50 pointer-events-none bg-gray-900 text-white text-xs rounded px-2 py-1.5 shadow-lg"
+          className="fixed z-50 pointer-events-none bg-tooltip text-tooltip-foreground text-xs rounded px-2 py-1.5 shadow-lg"
           style={{ left: hovered.x + 14, top: hovered.y - 10 }}
         >
           <div className="font-semibold">
             {formatCompact(hovered.x0)} – {formatCompact(hovered.x1)} {data.unit}
           </div>
-          <div className="text-gray-400 mb-1">{hovered.count} områden</div>
+          <div className="text-tooltip-faint mb-1">{hovered.count} områden</div>
           {hovered.names.map((n, i) => (
-            <div key={i} className="text-gray-300">{n}</div>
+            <div key={i} className="text-tooltip-muted">{n}</div>
           ))}
           {hovered.more > 0 && (
-            <div className="text-gray-400">+{hovered.more} till</div>
+            <div className="text-tooltip-faint">+{hovered.more} till</div>
           )}
         </div>
       )}

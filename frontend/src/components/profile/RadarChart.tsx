@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { RadarAxis } from '@/hooks/useAreaStats';
 import { formatNumber } from '@/utils/format';
+import { CT } from '@/components/visualizations/chartTokens';
+import { theme } from '@/theme';
 
 const RADAR_WEB = [0.25, 0.5, 0.75, 1] as const;
 
@@ -63,7 +65,7 @@ export function RadarChart({ axes, comparisonAxes }: { axes: RadarAxis[]; compar
       {/* Web grid */}
       {RADAR_WEB.map(v => (
         <path key={v} d={ring(v)} fill="none"
-          stroke={v === 0.5 ? '#94a3b8' : '#e2e8f0'}
+          stroke={v === 0.5 ? theme.neutral[400] : theme.neutral[200]}
           strokeWidth={v === 0.5 ? 1 : 0.75}
           strokeDasharray={v === 0.5 ? '3 3' : undefined}
         />
@@ -71,24 +73,24 @@ export function RadarChart({ axes, comparisonAxes }: { axes: RadarAxis[]; compar
       {/* Axis spokes */}
       {axes.map((_, i) => {
         const [x2, y2] = pt(1, i);
-        return <line key={i} x1={CX} y1={CY} x2={x2.toFixed(1)} y2={y2.toFixed(1)} stroke="#e2e8f0" strokeWidth={0.75} />;
+        return <line key={i} x1={CX} y1={CY} x2={x2.toFixed(1)} y2={y2.toFixed(1)} stroke={theme.neutral[200]} strokeWidth={0.75} />;
       })}
       {/* Comparison polygon (orange, behind primary) */}
       {compPath && (
         <>
-          <path d={compPath} fill="rgba(249,115,22,0.12)" stroke="#f97316" strokeWidth={1.5} strokeLinejoin="round" />
+          <path d={compPath} fill={CT.comparison} fillOpacity={0.12} stroke={CT.comparison} strokeWidth={1.5} strokeLinejoin="round" />
           {comparisonAxes!.map((a, i) => {
             const [cx, cy] = pt(a.percentile, i);
-            return <circle key={`comp-${i}`} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={2.5} fill="#f97316" />;
+            return <circle key={`comp-${i}`} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={2.5} fill={CT.comparison} />;
           })}
         </>
       )}
       {/* Primary value polygon (blue) */}
-      <path d={valuePath} fill="rgba(59,130,246,0.15)" stroke="#3b82f6" strokeWidth={1.5} strokeLinejoin="round" />
+      <path d={valuePath} fill={CT.defaultFill} fillOpacity={0.15} stroke={CT.defaultFill} strokeWidth={1.5} strokeLinejoin="round" />
       {/* Vertex dots */}
       {axes.map((a, i) => {
         const [cx, cy] = pt(a.percentile, i);
-        return <circle key={i} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={2.5} fill="#3b82f6" />;
+        return <circle key={i} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={2.5} fill={CT.defaultFill} />;
       })}
       {/* Large transparent hit areas for hover */}
       {axes.map((a, i) => {
@@ -107,22 +109,22 @@ export function RadarChart({ axes, comparisonAxes }: { axes: RadarAxis[]; compar
         const anchor = x < CX - 4 ? 'end' : x > CX + 4 ? 'start' : 'middle';
         return (
           <text key={i} x={x.toFixed(1)} y={y.toFixed(1)} textAnchor={anchor} dominantBaseline="middle"
-            fontSize={9} fontWeight={600} fill={hovered === i ? '#3b82f6' : '#64748b'}>
+            fontSize={9} fontWeight={600} fill={hovered === i ? CT.defaultFill : theme.neutral[500]}>
             {label}
           </text>
         );
       })}
-      <circle cx={CX} cy={CY} r={2} fill="#e2e8f0" />
+      <circle cx={CX} cy={CY} r={2} fill={theme.neutral[200]} />
       {/* Tooltip */}
       {tooltip && (
         <g style={{ pointerEvents: 'none' }}>
           <rect x={tooltip.tx} y={tooltip.ty} width={tooltip.boxW} height={tooltip.boxH}
-            rx={3} fill="white" stroke="#cbd5e1" strokeWidth={0.75} />
+            rx={3} fill={theme.background} stroke={theme.neutral[300]} strokeWidth={0.75} />
           {tooltip.lines.map(({ text, bold }, li) => (
             <text key={li}
               x={tooltip.tx + tooltip.padX}
               y={tooltip.ty + tooltip.padY + li * tooltip.lineH + tooltip.lineH * 0.75}
-              fontSize={8.5} fontWeight={bold ? 600 : 400} fill="#475569">
+              fontSize={8.5} fontWeight={bold ? 600 : 400} fill={theme.neutral[600]}>
               {text}
             </text>
           ))}

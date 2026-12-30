@@ -2,6 +2,8 @@ import { buildReverseIndex, buildStrides, parseScbValue, postScbQuery } from '@/
 import { AdminLevel, DatasetDescriptor, DatasetResult, DonutDatasetResult, ScalarDatasetResult, TimeSeriesNode } from '../types';
 import { stripCodePrefix } from '@/utils/labelFormatting';
 import { ALL_MUNICIPALITIES, getMunicipalityNames } from './areas';
+import { CT } from '@/components/visualizations/chartTokens';
+import { theme } from '@/theme';
 
 // ── TAB3654 ──────────────────────────────────────────────────────────────────
 // "Slutanvändning (MWh), efter län och kommun, förbrukarkategori samt
@@ -32,14 +34,14 @@ const CONSUMER_LABELS: Record<string, string> = {
 };
 
 const CONSUMER_COLORS: Record<string, string> = {
-  '911': '#22c55e', // green-500
-  '921': '#6366f1', // indigo-500
-  '931': '#0ea5e9', // sky-500
-  '941': '#f43f5e', // rose-500
-  '951': '#a855f7', // purple-500
-  '98':  '#f59e0b', // amber-500
-  '97':  '#14b8a6', // teal-500
-  '964': '#78716c', // stone-500
+  '911': CT.hue.green,
+  '921': CT.hue.indigo,
+  '931': CT.hue.sky,
+  '941': CT.hue.rose,
+  '951': CT.hue.purple,
+  '98':  CT.hue.amber,
+  '97':  CT.hue.teal,
+  '964': CT.hue.stone,
 };
 
 // ── Fuel / energy type (Bränsletyp) ──────────────────────────────────────────
@@ -58,14 +60,14 @@ const FUEL_LABELS: Record<string, string> = {
 };
 
 const FUEL_COLORS: Record<string, string> = {
-  '905': '#64748b', // slate-500
-  '910': '#78716c', // stone-500
-  '915': '#a1a1aa', // zinc-400
-  '920': '#22c55e', // green-500
-  '925': '#15803d', // green-700
-  '930': '#86efac', // green-300
-  '14':  '#f97316', // orange-500
-  '16':  '#3b82f6', // blue-500
+  '905': theme.neutral[500],
+  '910': CT.hue.stone,
+  '915': CT.hue.zinc,
+  '920': CT.hue.green,
+  '925': CT.hue.greenDark,
+  '930': CT.hue.greenLight,
+  '14':  CT.hue.orange,
+  '16':  CT.hue.blue,
 };
 
 const FIRST_YEAR = 2009;
@@ -202,7 +204,7 @@ async function fetchCountryDonut(year: number, breakdownId?: string): Promise<Do
       code,
       label: lbls[code] ?? code,
       value: Math.round(totals[code] / 1000),
-      color: colors[code] ?? '#94a3b8',
+      color: colors[code] ?? theme.neutral[400],
     }))
     .sort((a, b) => b.value - a.value);
 

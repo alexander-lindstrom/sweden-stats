@@ -5,6 +5,7 @@ import { COUNTY_NAMES } from '@/datasets/adminLevels';
 import { useChartBase } from '@/hooks/useChartBase';
 import { CT } from './chartTokens';
 import { formatCompact, formatWithUnit } from '@/utils/format';
+import { TEXT, theme } from '@/theme';
 
 interface Props {
   xData: ScalarDatasetResult;
@@ -37,10 +38,7 @@ const COUNTY_CODES = [
   '12','13','14','17','18','19','20','21','22','23','24','25',
 ];
 
-const PALETTE = [
-  ...d3.schemeTableau10,
-  '#e377c2','#bcbd22','#17becf','#aec7e8','#ffbb78','#98df8a',
-];
+const PALETTE = [...CT.categorical, ...CT.categoricalExtra];
 
 function countyColor(code: string): string {
   const idx = COUNTY_CODES.indexOf(code);
@@ -169,7 +167,7 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll('line').attr('stroke', CT.gridLine))
       .call(ax => ax.selectAll<SVGTextElement, unknown>('text')
-        .attr('fill', CT.tickText).attr('font-size', 11)
+        .attr('fill', CT.tickText).attr('font-size', TEXT.tick)
         .attr('text-anchor', rotateLabels ? 'end' : 'middle')
         .attr('transform', rotateLabels ? 'rotate(-45) translate(-4, 0)' : null));
 
@@ -177,18 +175,18 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
       .call(yAxisDef)
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll('line').attr('stroke', CT.gridLine))
-      .call(ax => ax.selectAll('text').attr('fill', '#9ca3af').attr('font-size', 11));
+      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', TEXT.tick));
 
     // Axis labels.
     g.append('text')
       .attr('x', innerW / 2).attr('y', innerH + MARGIN.bottom - 10)
-      .attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', CT.axisLabel)
+      .attr('text-anchor', 'middle').attr('font-size', TEXT.tick).attr('fill', CT.axisLabel)
       .text(`${xData.label}${xData.unit ? ` (${xData.unit})` : ''}`);
 
     g.append('text')
       .attr('transform', 'rotate(-90)')
       .attr('x', -innerH / 2).attr('y', -50)
-      .attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', CT.axisLabel)
+      .attr('text-anchor', 'middle').attr('font-size', TEXT.tick).attr('fill', CT.axisLabel)
       .text(`${yData.label}${yData.unit ? ` (${yData.unit})` : ''}`);
 
     // Dot radius and opacity — smaller dots need higher opacity to stay visible.
@@ -216,7 +214,7 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
       g.append('circle')
         .attr('cx', xFn(selPoint.x)).attr('cy', yFn(selPoint.y))
         .attr('r', r + 3)
-        .attr('fill', '#1d4ed8').attr('stroke', 'white').attr('stroke-width', 1.5)
+        .attr('fill', CT.selected).attr('stroke', theme.background).attr('stroke-width', 1.5)
         .attr('pointer-events', 'none');
 
       // Label the selected point.
@@ -227,9 +225,9 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
         .attr('x', lx + (labelRight ? r + 6 : -(r + 6)))
         .attr('y', ly + 4)
         .attr('text-anchor', labelRight ? 'start' : 'end')
-        .attr('font-size', 11)
+        .attr('font-size', TEXT.tick)
         .attr('font-weight', '600')
-        .attr('fill', '#1d4ed8')
+        .attr('fill', CT.selected)
         .attr('pointer-events', 'none')
         .text(selPoint.label);
     }
@@ -240,7 +238,7 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
       g.append('circle')
         .attr('cx', xFn(cmpPoint.x)).attr('cy', yFn(cmpPoint.y))
         .attr('r', r + 3)
-        .attr('fill', '#f97316').attr('stroke', 'white').attr('stroke-width', 1.5)
+        .attr('fill', CT.comparison).attr('stroke', theme.background).attr('stroke-width', 1.5)
         .attr('pointer-events', 'none');
 
       const lx = xFn(cmpPoint.x);
@@ -250,9 +248,9 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
         .attr('x', lx + (labelRight ? r + 6 : -(r + 6)))
         .attr('y', ly + 4)
         .attr('text-anchor', labelRight ? 'start' : 'end')
-        .attr('font-size', 11)
+        .attr('font-size', TEXT.tick)
         .attr('font-weight', '600')
-        .attr('fill', '#f97316')
+        .attr('fill', CT.comparison)
         .attr('pointer-events', 'none')
         .text(cmpPoint.label);
     }
@@ -261,7 +259,7 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
     const hoverRing = g.append('circle')
       .attr('r', r + 3)
       .attr('fill', 'none')
-      .attr('stroke', '#374151')
+      .attr('stroke', CT.labelText)
       .attr('stroke-width', 1.5)
       .attr('pointer-events', 'none')
       .attr('visibility', 'hidden');
@@ -309,7 +307,7 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
       {counties.length > 1 && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2 flex-shrink-0">
           {counties.map(c => (
-            <span key={c} className="flex items-center gap-1.5 text-[11px] text-slate-600 whitespace-nowrap">
+            <span key={c} className="flex items-center gap-1.5 text-2xs text-neutral-600 whitespace-nowrap">
               <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: countyColor(c) }} />
               {COUNTY_NAMES[c]}
             </span>
@@ -320,15 +318,15 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
       <svg ref={svgRef} className="w-full h-full" />
       {hovered && (
         <div
-          className="fixed z-50 pointer-events-none bg-gray-900 text-white text-xs rounded px-2 py-1.5 shadow-lg"
+          className="fixed z-50 pointer-events-none bg-tooltip text-tooltip-foreground text-xs rounded px-2 py-1.5 shadow-lg"
           style={{ left: hovered.clientX + 14, top: hovered.clientY - 10 }}
         >
           <div className="font-semibold mb-0.5">{hovered.point.label}</div>
-          <div className="text-gray-300">
-            {xData.label}: <span className="text-white">{formatWithUnit(hovered.point.x, xData.unit)}</span>
+          <div className="text-tooltip-muted">
+            {xData.label}: <span className="text-tooltip-foreground">{formatWithUnit(hovered.point.x, xData.unit)}</span>
           </div>
-          <div className="text-gray-300">
-            {yData.label}: <span className="text-white">{formatWithUnit(hovered.point.y, yData.unit)}</span>
+          <div className="text-tooltip-muted">
+            {yData.label}: <span className="text-tooltip-foreground">{formatWithUnit(hovered.point.y, yData.unit)}</span>
           </div>
         </div>
       )}

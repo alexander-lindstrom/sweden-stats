@@ -7,6 +7,7 @@ import { findScrollParent } from '@/utils/scrollUtils';
 import { CT } from './chartTokens';
 import { drawChartFrame } from './chartFrame';
 import { formatCompact, formatWithUnit } from '@/utils/format';
+import { TEXT, theme } from '@/theme';
 
 interface Hovered { name: string; value: number; x: number; y: number; }
 
@@ -82,7 +83,7 @@ export const DivergingBarChart: React.FC<Props> = ({ data, selectedFeature, onFe
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
     svg.attr('width', width).attr('height', svgHeight)
-       .attr('font-family', 'system-ui, sans-serif');
+       .attr('font-family', theme.fontFamily);
 
     const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
 
@@ -116,9 +117,9 @@ export const DivergingBarChart: React.FC<Props> = ({ data, selectedFeature, onFe
       .attr('rx', BAR_RADIUS)
       .attr('fill', d => d.value >= mean ? COLOR_ABOVE : COLOR_BELOW)
       .attr('stroke', d =>
-        d.code === comparisonFeature?.code ? '#f97316'
-          : d.code === selectedFeature?.code ? '#1e293b'
-          : '#000'
+        d.code === comparisonFeature?.code ? CT.comparison
+          : d.code === selectedFeature?.code ? theme.neutral[800]
+          : CT.barStroke
       )
       .attr('stroke-width', d =>
         d.code === comparisonFeature?.code || d.code === selectedFeature?.code ? 2 : 0.5
@@ -178,9 +179,9 @@ export const DivergingBarChart: React.FC<Props> = ({ data, selectedFeature, onFe
         .tickFormat(code => nameByCode.get(code) ?? code))
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll<SVGTextElement, string>('text')
-        .attr('font-size', 11)
+        .attr('font-size', TEXT.tick)
         .attr('fill', code =>
-          code === selectedFeature?.code || code === comparisonFeature?.code ? '#111827' : CT.axisLabel
+          code === selectedFeature?.code || code === comparisonFeature?.code ? theme.neutral[900] : CT.axisLabel
         )
         .attr('font-weight', code =>
           code === selectedFeature?.code || code === comparisonFeature?.code ? '500' : '400'
@@ -202,14 +203,14 @@ export const DivergingBarChart: React.FC<Props> = ({ data, selectedFeature, onFe
       .call(d3.axisBottom(xScale).ticks(tickCount).tickFormat(v => fmtVal(v.valueOf())))
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll('line').remove())
-      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', 10));
+      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', TEXT.fine));
 
     // X-axis label.
     g.append('text')
       .attr('x', innerW / 2)
       .attr('y', innerH + margin.bottom - 6)
       .attr('text-anchor', 'middle')
-      .attr('font-size', 10)
+      .attr('font-size', TEXT.fine)
       .attr('fill', CT.tickText)
       .text(`${data.label}${data.unit ? ` (${data.unit})` : ''}`);
 
@@ -236,11 +237,11 @@ export const DivergingBarChart: React.FC<Props> = ({ data, selectedFeature, onFe
       <svg ref={svgRef} style={{ height: svgH }} />
       {hovered && (
         <div
-          className="fixed z-50 pointer-events-none bg-gray-900 text-white text-xs rounded px-2 py-1.5 shadow-lg"
+          className="fixed z-50 pointer-events-none bg-tooltip text-tooltip-foreground text-xs rounded px-2 py-1.5 shadow-lg"
           style={{ left: hovered.x + 14, top: hovered.y - 10 }}
         >
           <div className="font-semibold">{hovered.name}</div>
-          <div className="text-gray-300">{formatWithUnit(hovered.value, data.unit)}</div>
+          <div className="text-tooltip-muted">{formatWithUnit(hovered.value, data.unit)}</div>
         </div>
       )}
     </div>

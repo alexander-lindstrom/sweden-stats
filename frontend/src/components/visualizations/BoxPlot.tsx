@@ -6,6 +6,7 @@ import { useChartBase } from '@/hooks/useChartBase';
 import { CT } from './chartTokens';
 import { drawChartFrame } from './chartFrame';
 import { formatCompact, formatWithUnit } from '@/utils/format';
+import { TEXT, theme } from '@/theme';
 
 interface Props {
   data: ScalarDatasetResult;
@@ -123,13 +124,13 @@ export const BoxPlot: React.FC<Props> = ({ data, colorScale, selectedFeature }) 
         g.append('rect')
           .attr('x', -MARGIN.left).attr('y', i * ROW_H)
           .attr('width', innerW + MARGIN.left).attr('height', ROW_H)
-          .attr('fill', '#f9fafb').attr('pointer-events', 'none');
+          .attr('fill', theme.neutral[50]).attr('pointer-events', 'none');
       }
       if (isSelCounty) {
         g.append('rect')
           .attr('x', -MARGIN.left).attr('y', i * ROW_H)
           .attr('width', innerW + MARGIN.left).attr('height', ROW_H)
-          .attr('fill', '#eff6ff').attr('pointer-events', 'none');
+          .attr('fill', theme.brand[50]).attr('pointer-events', 'none');
       }
     });
 
@@ -155,12 +156,12 @@ export const BoxPlot: React.FC<Props> = ({ data, colorScale, selectedFeature }) 
         .tickFormat(n => formatCompact(n.valueOf())))
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll('line').attr('stroke', CT.gridLine))
-      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', 11));
+      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', TEXT.tick));
 
     // X axis label.
     g.append('text')
       .attr('x', innerW / 2).attr('y', innerH + 40)
-      .attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', CT.axisLabel)
+      .attr('text-anchor', 'middle').attr('font-size', TEXT.tick).attr('fill', CT.axisLabel)
       .text(`${data.label}${data.unit ? ` (${data.unit})` : ''}`);
 
     // Per-row rendering.
@@ -175,7 +176,7 @@ export const BoxPlot: React.FC<Props> = ({ data, colorScale, selectedFeature }) 
       row.append('text')
         .attr('x', -8).attr('y', cy + 4)
         .attr('text-anchor', 'end')
-        .attr('font-size', 11)
+        .attr('font-size', TEXT.tick)
         .attr('font-weight', isSelCounty ? '700' : '400')
         .attr('fill', isSelCounty ? CT.selected : CT.labelText)
         .text(b.countyName);
@@ -184,14 +185,14 @@ export const BoxPlot: React.FC<Props> = ({ data, colorScale, selectedFeature }) 
       row.append('line')
         .attr('x1', xScale(b.lowerWhisker)).attr('x2', xScale(b.upperWhisker))
         .attr('y1', cy).attr('y2', cy)
-        .attr('stroke', '#94a3b8').attr('stroke-width', 1.5);
+        .attr('stroke', theme.neutral[400]).attr('stroke-width', 1.5);
 
       // Whisker caps.
       for (const wx of [b.lowerWhisker, b.upperWhisker]) {
         row.append('line')
           .attr('x1', xScale(wx)).attr('x2', xScale(wx))
           .attr('y1', cy - 4).attr('y2', cy + 4)
-          .attr('stroke', '#94a3b8').attr('stroke-width', 1.5);
+          .attr('stroke', theme.neutral[400]).attr('stroke-width', 1.5);
       }
 
       // IQR box.
@@ -210,7 +211,7 @@ export const BoxPlot: React.FC<Props> = ({ data, colorScale, selectedFeature }) 
       row.append('line')
         .attr('x1', xScale(b.median)).attr('x2', xScale(b.median))
         .attr('y1', cy - BOX_H / 2 - 1).attr('y2', cy + BOX_H / 2 + 1)
-        .attr('stroke', 'white')
+        .attr('stroke', theme.background)
         .attr('stroke-width', 2);
 
       // Outlier dots.
@@ -221,7 +222,7 @@ export const BoxPlot: React.FC<Props> = ({ data, colorScale, selectedFeature }) 
         .attr('cx', v => xScale(v))
         .attr('cy', cy)
         .attr('r', 2)
-        .attr('fill', '#94a3b8')
+        .attr('fill', theme.neutral[400])
         .attr('fill-opacity', 0.6)
         .attr('pointer-events', 'none');
 
@@ -239,7 +240,7 @@ export const BoxPlot: React.FC<Props> = ({ data, colorScale, selectedFeature }) 
       const hlRect = row.append('rect')
         .attr('x', -MARGIN.left).attr('y', i * ROW_H)
         .attr('width', innerW + MARGIN.left).attr('height', ROW_H)
-        .attr('fill', '#000').attr('fill-opacity', 0)
+        .attr('fill', 'transparent')
         .attr('pointer-events', 'none');
 
       // Invisible hover target.
@@ -273,15 +274,15 @@ export const BoxPlot: React.FC<Props> = ({ data, colorScale, selectedFeature }) 
       <svg ref={svgRef} style={{ display: 'block' }} />
       {hovered && (
         <div
-          className="fixed z-50 pointer-events-none bg-gray-900 text-white text-xs rounded px-2 py-1.5 shadow-lg"
+          className="fixed z-50 pointer-events-none bg-tooltip text-tooltip-foreground text-xs rounded px-2 py-1.5 shadow-lg"
           style={{ left: hovered.clientX + 14, top: hovered.clientY - 10 }}
         >
           <div className="font-semibold mb-0.5">{hovered.stats.countyName}</div>
-          <div className="text-gray-300">Median: <span className="text-white">{fmtVal(hovered.stats.median, data.unit)}</span></div>
-          <div className="text-gray-300">IQR: <span className="text-white">{fmtVal(hovered.stats.q1, data.unit)} – {fmtVal(hovered.stats.q3, data.unit)}</span></div>
-          <div className="text-gray-400 mt-0.5">{hovered.stats.count} områden · {hovered.stats.outliers.length} extremvärden</div>
+          <div className="text-tooltip-muted">Median: <span className="text-tooltip-foreground">{fmtVal(hovered.stats.median, data.unit)}</span></div>
+          <div className="text-tooltip-muted">IQR: <span className="text-tooltip-foreground">{fmtVal(hovered.stats.q1, data.unit)} – {fmtVal(hovered.stats.q3, data.unit)}</span></div>
+          <div className="text-tooltip-faint mt-0.5">{hovered.stats.count} områden · {hovered.stats.outliers.length} extremvärden</div>
           {hovered.stats.selectedValue !== null && (
-            <div className="text-blue-300 mt-0.5">
+            <div className="text-brand-300 mt-0.5">
               {selectedFeature?.label}: {fmtVal(hovered.stats.selectedValue, data.unit)}
             </div>
           )}

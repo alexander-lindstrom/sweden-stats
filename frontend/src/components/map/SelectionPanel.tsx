@@ -27,22 +27,22 @@ function PercentileBar({ percentile, rank, total }: { percentile: number; rank?:
       onMouseEnter={() => setShowTip(true)}
       onMouseLeave={() => setShowTip(false)}
     >
-      <div className="relative h-1.5 rounded-full bg-slate-100">
+      <div className="relative h-1.5 rounded-full bg-neutral-100">
         {/* Fill */}
         <div
-          className="absolute inset-y-0 left-0 rounded-full bg-blue-200"
+          className="absolute inset-y-0 left-0 rounded-full bg-brand-200"
           style={{ width: `${pct}%` }}
         />
         {/* Median tick */}
-        <div className="absolute top-0 bottom-0 w-px bg-slate-300" style={{ left: '50%' }} />
+        <div className="absolute top-0 bottom-0 w-px bg-neutral-300" style={{ left: '50%' }} />
         {/* Position dot */}
         <div
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-blue-500 ring-2 ring-white shadow-sm"
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-brand-500 ring-2 ring-background shadow-sm"
           style={{ left: `${pct}%` }}
         />
       </div>
       {showTip && rank != null && total != null && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-0.5 px-2 py-1 bg-gray-900 text-white text-[11px] rounded whitespace-nowrap pointer-events-none z-10 shadow-md">
+        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-0.5 px-2 py-1 bg-tooltip text-tooltip-foreground text-2xs rounded whitespace-nowrap pointer-events-none z-10 shadow-md">
           #{rank} av {total}
         </div>
       )}
@@ -52,17 +52,17 @@ function PercentileBar({ percentile, rank, total }: { percentile: number; rank?:
 
 function StatRow({ label, stat, accent = false }: { label: string; stat: StatData; accent?: boolean }) {
   return (
-    <div className={accent ? 'rounded-lg bg-blue-50/70 border border-blue-100 px-2.5 py-2' : undefined}>
-      <SectionLabel className={`mb-0.5 block ${accent ? 'text-blue-600' : ''}`}>{label}</SectionLabel>
+    <div className={accent ? 'rounded-lg bg-brand-50/70 border border-brand-100 px-2.5 py-2' : undefined}>
+      <SectionLabel className={`mb-0.5 block ${accent ? 'text-brand-600' : ''}`}>{label}</SectionLabel>
       {stat.value === null ? (
-        <div className="text-sm text-slate-400">—</div>
+        <div className="text-sm text-neutral-400">—</div>
       ) : (
         <>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
+            <span className="text-2xl font-bold text-neutral-900 tabular-nums tracking-tight">
               {formatNumber(stat.value)}
             </span>
-            <span className="text-xs text-slate-500 font-medium">{stat.unit}</span>
+            <span className="text-xs text-neutral-500 font-medium">{stat.unit}</span>
           </div>
           {stat.percentile !== null && (
             <PercentileBar percentile={stat.percentile} rank={stat.rank} total={stat.total} />
@@ -162,15 +162,15 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
     <div
       aria-hidden={!isOpen}
       className={[
-        'flex flex-col bg-white',
+        'flex flex-col bg-background',
         'transition-[transform,width] duration-300 ease-out',
         // Mobile (<sm): fixed bottom sheet
         'fixed bottom-0 left-0 right-0 z-30',
-        'max-h-[50vh] rounded-t-2xl shadow-2xl border-t border-slate-200',
+        'max-h-[50vh] rounded-t-2xl shadow-2xl border-t border-neutral-200',
         // sm–lg: absolute right-side overlay drawer within the positioned map container
         'sm:absolute sm:left-auto sm:right-0 sm:top-0 sm:bottom-auto',
         'sm:h-full sm:max-h-none sm:z-20',
-        'sm:rounded-none sm:shadow-xl sm:border-t-0 sm:border-l sm:border-slate-200',
+        'sm:rounded-none sm:shadow-xl sm:border-t-0 sm:border-l sm:border-neutral-200',
         // lg+: in-flow push sidebar
         'lg:static lg:h-auto lg:inset-auto lg:z-auto',
         'lg:[box-shadow:-4px_0_12px_rgba(0,0,0,0.06)]',
@@ -184,30 +184,30 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
     >
       {/* Drag handle — mobile only */}
       <div className="sm:hidden flex justify-center pt-2.5 pb-1 flex-shrink-0">
-        <div className="w-8 h-1 rounded-full bg-slate-300" />
+        <div className="w-8 h-1 rounded-full bg-neutral-300" />
       </div>
 
       {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-200 flex-shrink-0">
-        <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${LEVEL_BADGE[adminLevel]}`}>
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-neutral-200 flex-shrink-0">
+        <span className={`inline-block text-2xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${LEVEL_BADGE[adminLevel]}`}>
           {LEVEL_LABELS[adminLevel]}
         </span>
         {isComparing ? (
           <div className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
             <span className="flex items-center gap-1.5 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0" />
-              <span className="text-sm font-bold text-slate-800 truncate">{selectedFeature?.label}</span>
+              <span className="w-2 h-2 rounded-full bg-brand-500 flex-shrink-0" />
+              <span className="text-sm font-bold text-neutral-800 truncate">{selectedFeature?.label}</span>
             </span>
-            <span className="text-slate-300 text-[11px] font-medium">vs</span>
+            <span className="text-neutral-300 text-2xs font-medium">vs</span>
             <span className="flex items-center gap-1.5 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-orange-500 flex-shrink-0" />
-              <span className="text-sm font-bold text-slate-800 truncate">{comparisonFeature?.label}</span>
+              <span className="w-2 h-2 rounded-full bg-compare-500 flex-shrink-0" />
+              <span className="text-sm font-bold text-neutral-800 truncate">{comparisonFeature?.label}</span>
             </span>
           </div>
         ) : (
           <div className="flex-1 min-w-0">
-            <h2 className="text-base font-bold text-slate-900 leading-snug line-clamp-2 break-words" title={selectedFeature?.label}>
-              {selectedFeature?.label ?? <span className="text-slate-400 font-normal italic">Inget valt</span>}
+            <h2 className="text-base font-bold text-neutral-900 leading-snug line-clamp-2 break-words" title={selectedFeature?.label}>
+              {selectedFeature?.label ?? <span className="text-neutral-400 font-normal italic">Inget valt</span>}
             </h2>
           </div>
         )}
@@ -220,8 +220,8 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
               className={[
                 'flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded transition-colors',
                 comparePickMode
-                  ? 'bg-orange-50 text-orange-600'
-                  : 'text-slate-500 hover:text-orange-600 hover:bg-orange-50',
+                  ? 'bg-compare-50 text-compare-600'
+                  : 'text-neutral-500 hover:text-compare-600 hover:bg-compare-50',
               ].join(' ')}
             >
               <GitCompareArrows className="w-3.5 h-3.5" strokeWidth={2} />
@@ -233,7 +233,7 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
               onClick={onClearComparison}
               aria-label="Rensa jämförelse"
               title="Rensa jämförelse"
-              className="text-orange-400 hover:text-orange-600 transition-colors text-xs font-semibold px-1.5 py-0.5 rounded hover:bg-orange-50"
+              className="text-compare-400 hover:text-compare-600 transition-colors text-xs font-semibold px-1.5 py-0.5 rounded hover:bg-compare-50"
             >
               Rensa
             </button>
@@ -241,7 +241,7 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
           <button
             onClick={onClose}
             aria-label="Stäng panel"
-            className="text-slate-400 hover:text-slate-700 transition-colors text-xl leading-none w-6 h-6 flex items-center justify-center rounded hover:bg-slate-100"
+            className="text-neutral-400 hover:text-neutral-700 transition-colors text-xl leading-none w-6 h-6 flex items-center justify-center rounded hover:bg-neutral-100"
           >
             ×
           </button>
@@ -250,8 +250,8 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
 
       {/* Comparison pick banner */}
       {comparePickMode && (
-        <div className="flex items-center gap-2 px-4 py-2 bg-orange-50 border-b border-orange-100 text-xs text-orange-700 flex-shrink-0">
-          <span className="w-2 h-2 rounded-full bg-orange-500 flex-shrink-0" />
+        <div className="flex items-center gap-2 px-4 py-2 bg-compare-50 border-b border-compare-100 text-xs text-compare-700 flex-shrink-0">
+          <span className="w-2 h-2 rounded-full bg-compare-500 flex-shrink-0" />
           <span className="flex-1">Klicka på ett annat område, eller sök nedan, för att jämföra.</span>
           <button onClick={onCancelCompare} className="font-semibold hover:underline">Avbryt</button>
         </div>
@@ -259,7 +259,7 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
 
       {/* Search */}
       {searchItems && searchItems.length > 0 && onSearchSelect && (
-        <div className="px-3 py-2 border-b border-slate-100 flex-shrink-0">
+        <div className="px-3 py-2 border-b border-neutral-100 flex-shrink-0">
           <FeatureSearch
             items={searchItems}
             onSelect={onSearchSelect}
@@ -272,7 +272,7 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3.5">
 
         {!selectedFeature && (
-          <p className="text-sm text-slate-400 italic">
+          <p className="text-sm text-neutral-400 italic">
             Klicka på ett område på kartan för att se en sammanfattning.
           </p>
         )}
@@ -291,7 +291,7 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
               )}
               {(primaryAreaStats.loading || (isComparing && compAreaStats.loading)) && <Spinner />}
               {!primaryAreaStats.loading && statRows.length === 0 && (
-                <p className="text-sm text-slate-400">Ingen data tillgänglig.</p>
+                <p className="text-sm text-neutral-400">Ingen data tillgänglig.</p>
               )}
             </ProfileSection>
 
@@ -299,7 +299,7 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
             {onOpenProfile && (
               <button
                 onClick={onOpenProfile}
-                className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg py-2 border border-slate-200 transition-colors"
+                className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-brand-600 hover:text-brand-800 hover:bg-brand-50 rounded-lg py-2 border border-neutral-200 transition-colors"
               >
                 <LayoutDashboard className="w-3.5 h-3.5" strokeWidth={2} />
                 Visa profil{isComparing ? ' och jämförelse' : ''}
@@ -308,7 +308,7 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
 
             {/* Comparison hint — shown only when a single area is selected */}
             {!isComparing && !comparePickMode && (
-              <p className="text-[11px] text-slate-400 text-center hidden sm:block">
+              <p className="text-2xs text-neutral-400 text-center hidden sm:block">
                 Skift-klicka ett annat område, eller tryck Jämför, för att jämföra
               </p>
             )}
@@ -358,24 +358,24 @@ function ComparisonStatRow({
   };
 
   const deltaStr = fmtDelta(delta, a.unit);
-  const deltaColor = delta === null ? '' : delta > 0 ? 'text-blue-600' : delta < 0 ? 'text-orange-600' : 'text-slate-400';
+  const deltaColor = delta === null ? '' : delta > 0 ? 'text-brand-600' : delta < 0 ? 'text-compare-600' : 'text-neutral-400';
 
   return (
-    <div className={accent ? 'rounded-lg bg-blue-50/70 border border-blue-100 px-2.5 py-2' : undefined}>
-      <SectionLabel className={`mb-1 block ${accent ? 'text-blue-600' : ''}`}>{label}</SectionLabel>
+    <div className={accent ? 'rounded-lg bg-brand-50/70 border border-brand-100 px-2.5 py-2' : undefined}>
+      <SectionLabel className={`mb-1 block ${accent ? 'text-brand-600' : ''}`}>{label}</SectionLabel>
       {/* sm: 2-column (A | B); lg: 3-column (A | delta | B) */}
       <div className="grid grid-cols-2 lg:grid-cols-[1fr_auto_1fr] gap-x-2 items-start lg:items-baseline">
         {/* Area A */}
         <div className="min-w-0">
           <div className="flex items-baseline gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0 self-center" />
-            <span className="text-base font-bold text-slate-900 tabular-nums whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-500 flex-shrink-0 self-center" />
+            <span className="text-base font-bold text-neutral-900 tabular-nums whitespace-nowrap">
               {a.value !== null ? formatNumber(a.value) : '—'}
             </span>
-            <span className="text-[11px] text-slate-500 min-w-0 truncate">{a.unit}</span>
+            <span className="text-2xs text-neutral-500 min-w-0 truncate">{a.unit}</span>
           </div>
           {a.rank !== null && a.total !== null && (
-            <div className="text-[11px] text-slate-400 tabular-nums pl-2.5">#{a.rank}/{a.total}</div>
+            <div className="text-2xs text-neutral-400 tabular-nums pl-2.5">#{a.rank}/{a.total}</div>
           )}
         </div>
 
@@ -387,22 +387,22 @@ function ComparisonStatRow({
         {/* Area B */}
         <div className="min-w-0 text-right">
           {compLoading ? (
-            <span className="text-xs text-slate-300">…</span>
+            <span className="text-xs text-neutral-300">…</span>
           ) : b ? (
             <>
               <div className="flex items-baseline gap-1 justify-end">
-                <span className="text-base font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                <span className="text-base font-bold text-neutral-900 tabular-nums whitespace-nowrap">
                   {b.value !== null ? formatNumber(b.value) : '—'}
                 </span>
-                <span className="text-[11px] text-slate-500 min-w-0 truncate">{b.unit}</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-orange-500 flex-shrink-0 self-center" />
+                <span className="text-2xs text-neutral-500 min-w-0 truncate">{b.unit}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-compare-500 flex-shrink-0 self-center" />
               </div>
               {b.rank !== null && b.total !== null && (
-                <div className="text-[11px] text-slate-400 tabular-nums pr-2.5">#{b.rank}/{b.total}</div>
+                <div className="text-2xs text-neutral-400 tabular-nums pr-2.5">#{b.rank}/{b.total}</div>
               )}
             </>
           ) : (
-            <span className="text-xs text-slate-400">{fmtVal(null, '')}</span>
+            <span className="text-xs text-neutral-400">{fmtVal(null, '')}</span>
           )}
         </div>
       </div>
