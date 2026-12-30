@@ -5,6 +5,7 @@ import { UI } from '@/theme';
 import type { PyramidRow } from '@/datasets/scb/population';
 import { useChartBase } from '@/hooks/useChartBase';
 import { formatNumber } from '@/utils/format';
+import { TEXT, theme } from '@/theme';
 
 export interface PopulationPyramidProps {
   data: PyramidRow[];
@@ -86,7 +87,7 @@ export function PopulationPyramid({ data }: PopulationPyramidProps) {
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
     svg.attr('width', width).attr('height', svgH)
-       .attr('font-family', 'system-ui, sans-serif');
+       .attr('font-family', theme.fontFamily);
 
     const g = svg.append('g').attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
 
@@ -94,13 +95,13 @@ export function PopulationPyramid({ data }: PopulationPyramidProps) {
 
     g.append('text')
       .attr('x', barColW / 2).attr('y', -7)
-      .attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', '600')
-      .attr('fill', CT.menFill).text('Män');
+      .attr('text-anchor', 'middle').attr('font-size', TEXT.fine).attr('font-weight', '600')
+      .attr('fill', CT.men).text('Män');
 
     g.append('text')
       .attr('x', barColW + LABEL_W + barColW / 2).attr('y', -7)
-      .attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', '600')
-      .attr('fill', CT.womenFill).text('Kvinnor');
+      .attr('text-anchor', 'middle').attr('font-size', TEXT.fine).attr('font-weight', '600')
+      .attr('fill', CT.women).text('Kvinnor');
 
     // ── Vertical grid lines (behind bars) ────────────────────────────────────
 
@@ -146,14 +147,14 @@ export function PopulationPyramid({ data }: PopulationPyramidProps) {
         .attr('x', barColW - menW).attr('y', y)
         .attr('width', menW).attr('height', ROW_H)
         .attr('rx', BAR_R)
-        .attr('fill', CT.menFill).attr('fill-opacity', BAR_OP)
+        .attr('fill', CT.men).attr('fill-opacity', BAR_OP)
         .attr('stroke', CT.barStroke).attr('stroke-width', 0.5);
 
       rg.append('rect').attr('class', 'wom-bar')
         .attr('x', barColW + LABEL_W).attr('y', y)
         .attr('width', womW).attr('height', ROW_H)
         .attr('rx', BAR_R)
-        .attr('fill', CT.womenFill).attr('fill-opacity', BAR_OP)
+        .attr('fill', CT.women).attr('fill-opacity', BAR_OP)
         .attr('stroke', CT.barStroke).attr('stroke-width', 0.5);
 
       // Age label — centered in label column, shifted slightly upward to leave
@@ -169,7 +170,7 @@ export function PopulationPyramid({ data }: PopulationPyramidProps) {
       const relDiff  = (row.men - row.women) / (row.men + row.women || 1);
       const sliverW  = (Math.abs(relDiff) / maxRelDiff) * maxSliverW;
       const sliverX  = relDiff > 0 ? labelCx - sliverW : labelCx;
-      const sliverFill = relDiff > 0 ? CT.menFill : CT.womenFill;
+      const sliverFill = relDiff > 0 ? CT.men : CT.women;
       rg.append('rect').attr('class', 'diff-sliver')
         .attr('x', sliverX).attr('y', y + ROW_H - 3.5)
         .attr('width', sliverW).attr('height', 2.5)
@@ -246,10 +247,10 @@ export function PopulationPyramid({ data }: PopulationPyramidProps) {
           style={{ left: tooltip.clientX + 14, top: tooltip.clientY - 10 }}
         >
           <div className="font-semibold">{tooltip.ageLabel}</div>
-          <div className="text-blue-300">
+          <div style={{ color: CT.menOnDark }}>
             Män: {formatNumber(tooltip.men)} ({formatNumber(tooltip.men / tooltip.total * 100, 1)}%)
           </div>
-          <div className="text-rose-300">
+          <div style={{ color: CT.womenOnDark }}>
             Kvinnor: {formatNumber(tooltip.women)} ({formatNumber(tooltip.women / tooltip.total * 100, 1)}%)
           </div>
           {(() => {
@@ -257,7 +258,7 @@ export function PopulationPyramid({ data }: PopulationPyramidProps) {
             const diffPct = Math.abs(diff) / (tooltip.men + tooltip.women) * 100;
             const label   = diff > 0 ? 'fler Kvinnor' : 'fler Män';
             return (
-              <div className={`mt-0.5 ${diff > 0 ? 'text-rose-300' : 'text-blue-300'}`}>
+              <div className="mt-0.5" style={{ color: diff > 0 ? CT.womenOnDark : CT.menOnDark }}>
                 +{formatNumber(diffPct, 1)}% {label}
               </div>
             );

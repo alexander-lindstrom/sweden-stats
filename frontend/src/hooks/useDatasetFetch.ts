@@ -3,9 +3,10 @@ import * as d3 from 'd3';
 import type { AdminLevel, DatasetDescriptor, DatasetResult } from '@/datasets/types';
 import { DATASETS } from '@/datasets/registry';
 import { fetchCached, isCached } from '@/datasets/cache';
-import { PARTY_COLORS } from '@/datasets/parties';
+import { PARTY_COLORS, PARTY_FALLBACK } from '@/datasets/parties';
 import { describeFetchError } from '@/datasets/fetchErrors';
 import { showToast } from '@/components/ui/toast';
+import { theme } from '@/theme';
 
 /** Describes the active colour scale so the legend can draw it. */
 export type ColorLegendSpec =
@@ -21,6 +22,10 @@ interface DatasetFetchResult {
   loading:       boolean;
 }
 
+/** The theme's ramp for classed values, 0 (light) to 1 (dark). */
+const sequential = d3.interpolateRgbBasis([...theme.map.sequential]);
+const start = theme.map.sequentialStart;
+
 /**
  * Equal-count classes: each colour covers the same number of areas, so skewed
  * count data (three large counties, eighteen small ones) still shows variation
@@ -29,15 +34,16 @@ interface DatasetFetchResult {
 function buildQuantileScale(vals: number[]): { scale: (v: number) => string; breaks: number[]; colors: string[] } {
   const distinct = new Set(vals).size;
   const k        = Math.max(2, Math.min(vals.length <= 40 ? 5 : 7, distinct));
-  const colors   = d3.range(k).map(i => d3.interpolateYlOrBr(0.15 + (i / (k - 1)) * 0.85));
+  const colors   = d3.range(k).map(i => sequential(start + (i / (k - 1)) * (1 - start)));
   const scale    = d3.scaleQuantile<string>().domain(vals).range(colors);
   return { scale: (v: number) => scale(v), breaks: scale.quantiles(), colors };
 }
 
 function divergingInterpolator(t: number): string {
+  const [low, mid, high] = theme.map.diverging;
   return t <= 0.5
-    ? d3.interpolateRgb('#3b82f6', '#f5f5f0')(t * 2)
-    : d3.interpolateRgb('#f5f5f0', '#e05c5c')((t - 0.5) * 2);
+    ? d3.interpolateRgb(low, mid)(t * 2)
+    : d3.interpolateRgb(mid, high)((t - 0.5) * 2);
 }
 
 export function useDatasetFetch(
@@ -99,13 +105,13 @@ export function useDatasetFetch(
         if (result.kind === 'election') {
           if (activeParty) {
             // Party choropleth mode: build a gradient from white → party color.
-            const partyColor = PARTY_COLORS[activeParty] ?? '#888';
+            const partyColor = PARTY_COLORS[activeParty] ?? PARTY_FALLBACK;
             const shares = Object.values(result.partyVotes)
               .map(v => v[activeParty] ?? 0)
               .filter(Number.isFinite);
             const maxShare = shares.length > 0 ? Math.max(...shares) : 50;
             const scale = d3
-              .scaleSequential((t: number) => d3.interpolate('#f1f5f9', partyColor)(t))
+              .scaleSequential((t: number) => d3.interpolate(theme.map.partyRampStart, partyColor)(t))
               .domain([0, maxShare])
               .clamp(true);
             setColorScale(() => scale);
@@ -116,9 +122,9 @@ export function useDatasetFetch(
             const winnerByGeo = result.winnerByGeo;
             setColorScale(null);
             setColorLegend(null);
-            // '#c8bfb2' is a warm beige — visually distinct from the Övriga gray (#AAAAAA)
-            // and all party colors, so areas with no election data are clearly "no data".
-            setMapColorFn(() => (code: string) => PARTY_COLORS[winnerByGeo[code]] ?? '#c8bfb2');
+            // The theme's "no result" colour is distinct from the Övriga gray and from
+            // every party colour, so areas with no election data are clearly "no data".
+            setMapColorFn(() => (code: string) => PARTY_COLORS[winnerByGeo[code]] ?? theme.map.noResult);
           }
         } else if (result.kind === 'scalar') {
           // Scalar: quantile classes, or a diverging gradient around a centre value.

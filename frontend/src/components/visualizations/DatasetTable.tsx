@@ -93,9 +93,9 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
   return (
     <div ref={parentRef} className="w-full h-full overflow-auto">
       <table className="w-full text-sm border-collapse">
-        <thead className="sticky top-0 bg-white z-10">
-          <tr className="border-b border-gray-200">
-            <th className="w-12 text-right pr-4 py-2 font-medium text-gray-500 text-xs uppercase tracking-wide" title="Placering efter värde">
+        <thead className="sticky top-0 bg-background z-10">
+          <tr className="border-b border-neutral-200">
+            <th className="w-12 text-right pr-4 py-2 font-medium text-neutral-500 text-xs uppercase tracking-wide" title="Placering efter värde">
               Rang
             </th>
             <th className={`text-left ${TH}`} onClick={() => handleSort('name')}>
@@ -108,7 +108,7 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
             )}
             <th className={`text-right pr-4 ${TH}`} onClick={() => handleSort('value')}>
               {data.label}
-              {data.unit && <span className="normal-case tracking-normal text-gray-400 ml-1">({data.unit})</span>}
+              {data.unit && <span className="normal-case tracking-normal text-neutral-400 ml-1">({data.unit})</span>}
               {' '}<SortIndicator active={sortKey === 'value'} dir={sortDir} />
             </th>
           </tr>
@@ -132,14 +132,14 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
                 }}
                 className={[
                   tableRowClass(isSelected, !!(onFeatureSelect || onComparisonSelect)),
-                  isComparison ? '!bg-orange-50' : '',
+                  isComparison ? '!bg-compare-50' : '',
                   isDimmed ? 'opacity-30' : '',
                 ].join(' ')}
               >
-                <td className="text-right pr-4 py-2 text-gray-400 tabular-nums text-xs">{row.rank}</td>
-                <td className="py-2 text-gray-800">{row.name}</td>
-                {hasParent && <td className="py-2 text-gray-500">{row.parent}</td>}
-                <td className="text-right pr-4 py-2 text-gray-700 tabular-nums">
+                <td className="text-right pr-4 py-2 text-neutral-400 tabular-nums text-xs">{row.rank}</td>
+                <td className="py-2 text-neutral-800">{row.name}</td>
+                {hasParent && <td className="py-2 text-neutral-500">{row.parent}</td>}
+                <td className="text-right pr-4 py-2 text-neutral-700 tabular-nums">
                   {formatNumber(row.value)}
                 </td>
               </tr>
@@ -147,12 +147,12 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
           })}
           {paddingBottom > 0 && <tr><td style={{ height: paddingBottom }} /></tr>}
         </tbody>
-        <tfoot className="sticky bottom-0 bg-white z-10">
-          <tr className="border-t border-gray-200">
-            <td colSpan={colCount} className="py-2 pr-4 text-right text-xs text-gray-500 tabular-nums">
+        <tfoot className="sticky bottom-0 bg-background z-10">
+          <tr className="border-t border-neutral-200">
+            <td colSpan={colCount} className="py-2 pr-4 text-right text-xs text-neutral-500 tabular-nums">
               {formatNumber(summary.count)} områden
               {summary.median !== null && (
-                <> · median <span className="text-gray-700">{formatNumber(summary.median)}{data.unit ? ` ${data.unit}` : ''}</span></>
+                <> · median <span className="text-neutral-700">{formatNumber(summary.median)}{data.unit ? ` ${data.unit}` : ''}</span></>
               )}
             </td>
           </tr>

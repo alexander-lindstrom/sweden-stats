@@ -30,6 +30,7 @@ import type { AdminLevel } from '@/datasets/types';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { cleanCountyLabel } from '@/utils/labelFormatting';
 import { formatWithUnit } from '@/utils/format';
+import { theme } from '@/theme';
 
 // The worker ships as its own file; the library cannot find it once bundled.
 setWorkerUrl(workerUrl);
@@ -58,15 +59,18 @@ const LEVEL_MAX_ZOOM: Record<MapLevel, number> = {
 // ── Colours ────────────────────────────────────────────────────────────────────
 // Water. Light and low in saturation, so saturated party colours (Moderaterna's light
 // blue in particular) stay distinct from the sea.
-const SEA          = '#cfd8df';
+const SEA          = theme.map.sea;
+const NEIGHBOUR    = theme.map.neighbour;
+// Land outside Sweden (processing/build_neighbours.py), drawn under everything else.
+const NEIGHBOURS_URL = `${import.meta.env.BASE_URL}neighbours.geojson`;
 // Boundaries are one dark ink at low opacity: it darkens whatever colour is under it,
 // so it reads on the palest and the darkest class alike.
-const INK          = '#0f172a';
-const HALO         = '#ffffff';
+const INK          = theme.map.ink;
+const HALO         = theme.map.halo;
 // The selected area wears the interface's accent, the compared one its counterpart; a
 // white halo keeps both readable on any fill.
-const SELECTED     = '#2563eb';
-const COMPARED     = '#ea580c';
+const SELECTED     = theme.map.selected;
+const COMPARED     = theme.map.compared;
 
 type Zoomed = ExpressionSpecification | number;
 const byZoom = (...stops: number[]): ExpressionSpecification =>
@@ -113,6 +117,9 @@ function buildStyle(): StyleSpecification {
   const fills: LayerSpecification[] = [], subHits: LayerSpecification[] = [];
   const lines: LayerSpecification[] = [], subLines: LayerSpecification[] = [];
   const outlines: LayerSpecification[] = [];
+
+  // Coarse on purpose, like Sweden's own coast: no detail beyond zoom 9.
+  sources.neighbours = { type: 'geojson', data: new URL(NEIGHBOURS_URL, window.location.origin).href, maxzoom: 9 };
 
   for (const level of MAP_LEVELS) {
     const { name, maxZoom, codeProp } = TILE_SETS[level];
@@ -164,6 +171,7 @@ function buildStyle(): StyleSpecification {
     sources,
     layers: [
       { id: 'sea', type: 'background', paint: { 'background-color': SEA } },
+      { id: 'neighbours', type: 'fill', source: 'neighbours', paint: { 'fill-color': NEIGHBOUR } },
       ...fills, ...subHits, ...lines, ...subLines, ...outlines,
     ],
   };
@@ -603,9 +611,9 @@ const MapView: React.FC<MapViewProps> = (props) => {
 
       {unsupported && (
         <div className="absolute inset-0 flex items-center justify-center p-6">
-          <div className="max-w-sm rounded-lg bg-white/90 px-5 py-4 text-center shadow-sm">
-            <p className="text-sm font-semibold text-slate-800">Kartan kan inte visas</p>
-            <p className="mt-1 text-sm text-slate-600">
+          <div className="max-w-sm rounded-lg bg-background/90 px-5 py-4 text-center shadow-sm">
+            <p className="text-sm font-semibold text-neutral-800">Kartan kan inte visas</p>
+            <p className="mt-1 text-sm text-neutral-600">
               Webbläsaren saknar stöd för WebGL 2, som kartan ritas med. Diagram, tabell och
               profil fungerar som vanligt.
             </p>
@@ -618,10 +626,10 @@ const MapView: React.FC<MapViewProps> = (props) => {
           <>
             <div className="font-semibold">{hoveredFeature.label}</div>
             {hoveredFeature.tooltip !== null && (
-              <div className="text-gray-300">{hoveredFeature.tooltip}</div>
+              <div className="text-tooltip-muted">{hoveredFeature.tooltip}</div>
             )}
             {hoveredFeature.tooltip === null && hoveredFeature.value !== null && (
-              <div className="text-gray-300">
+              <div className="text-tooltip-muted">
                 {formatWithUnit(hoveredFeature.value, props.unit)}
               </div>
             )}

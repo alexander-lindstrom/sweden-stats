@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as Accordion from '@radix-ui/react-accordion';
 import { ChevronDown, LibraryBig, SlidersHorizontal } from 'lucide-react';
-import { Dropdown } from '@/components/ui/Dropdown';
 import { SectionLabel } from '@/components/ui/SectionLabel';
-import { BaseMapKey, baseMapTiles, baseMapLabels } from '@/components/map/BaseMaps';
+import * as Switch from '@radix-ui/react-switch';
+import type { BaseMapKey } from '@/components/map/BaseMaps';
 import { ADMIN_LEVELS, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { getDatasetsForLevel } from '@/datasets/registry';
 import type { AdminLevel, DatasetCategory, DatasetDescriptor, FilterCriterion } from '@/datasets/types';
 import { DATASET_CATEGORY_LABELS, DATASET_CATEGORY_ORDER } from '@/datasets/types';
+import { Button } from '@/components/ui/button';
 
 interface MapSidebarProps {
   selectedLevel:      AdminLevel;
@@ -43,23 +44,23 @@ function SidebarItem({
   value: string;
   label: string;
   children: React.ReactNode;
-  /** Use when the item sits on a bg-slate-50 zone so hover is visible. */
+  /** Use when the item sits on a bg-neutral-50 zone so hover is visible. */
   onDimBg?: boolean;
 }) {
   return (
-    <Accordion.Item value={value} className="border-b border-slate-100">
+    <Accordion.Item value={value} className="border-b border-neutral-100">
       <Accordion.Header>
         <Accordion.Trigger
           className={[
             'group w-full flex items-center justify-between px-4 py-2.5 transition-colors',
-            onDimBg ? 'hover:bg-slate-100' : 'hover:bg-slate-50',
+            onDimBg ? 'hover:bg-neutral-100' : 'hover:bg-neutral-50',
           ].join(' ')}
         >
-          <SectionLabel className="font-bold text-slate-500 group-hover:text-slate-700 transition-colors">
+          <SectionLabel className="font-bold text-neutral-500 group-hover:text-neutral-700 transition-colors">
             {label}
           </SectionLabel>
           <ChevronDown
-            className="w-3.5 h-3.5 text-slate-400 flex-shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180"
+            className="w-3.5 h-3.5 text-neutral-400 flex-shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180"
             strokeWidth={2.5}
           />
         </Accordion.Trigger>
@@ -105,8 +106,8 @@ function NavItem({ active, onClick, onIntent, children }: {
       className={[
         'w-full text-left py-2 pr-4 pl-3.5 text-sm transition-colors border-l-[3px]',
         active
-          ? 'border-l-blue-500 bg-blue-50 text-blue-700 font-semibold'
-          : 'border-l-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+          ? 'border-l-brand-500 bg-brand-50 text-brand-700 font-semibold'
+          : 'border-l-transparent text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900',
       ].join(' ')}
     >
       {children}
@@ -153,8 +154,8 @@ function SegmentedControl({ items, selectedDatasetId, onDatasetChange, onDataset
           className={[
             'flex-1 text-xs py-1 rounded-md text-center transition-colors font-medium',
             selectedDatasetId === ds.id
-              ? 'bg-blue-500 text-white'
-              : 'bg-white text-slate-500 border border-slate-200 hover:bg-slate-50',
+              ? 'bg-brand-500 text-primary-foreground'
+              : 'bg-background text-neutral-500 border border-neutral-200 hover:bg-neutral-50',
           ].join(' ')}
         >
           {ds.shortLabel ?? ds.label}
@@ -173,7 +174,7 @@ function renderGroupEntry(
 ) {
   if (entry.kind === 'single') {
     return (
-      <li key={entry.ds.id} className="border-b border-slate-100 last:border-0">
+      <li key={entry.ds.id} className="border-b border-neutral-100 last:border-0">
         <NavItem
           active={selectedDatasetId === entry.ds.id}
           onClick={() => onDatasetChange(entry.ds.id)}
@@ -195,14 +196,14 @@ function renderGroupEntry(
   // render its sub-selector directly instead of a redundant nav row.
   if (groupLabel === categoryLabel) {
     return (
-      <li key={key} className="border-b border-slate-100 last:border-0 px-3.5 py-2.5">
+      <li key={key} className="border-b border-neutral-100 last:border-0 px-3.5 py-2.5">
         <SegmentedControl items={items} selectedDatasetId={selectedDatasetId} onDatasetChange={onDatasetChange} onDatasetIntent={onDatasetIntent} />
       </li>
     );
   }
 
   return (
-    <li key={key} className="border-b border-slate-100 last:border-0">
+    <li key={key} className="border-b border-neutral-100 last:border-0">
       <NavItem
         active={isGroupActive}
         onClick={() => onDatasetChange(groupTarget)}
@@ -285,39 +286,39 @@ export function MapSidebar({
   return (
     <aside className={[
       desktopOpen
-        ? 'md:relative md:inset-auto md:z-auto md:translate-x-0 md:w-52 md:flex-shrink-0 md:border-r md:border-slate-200 md:bg-white md:flex md:flex-col md:[box-shadow:4px_0_12px_rgba(0,0,0,0.06)]'
+        ? 'md:relative md:inset-auto md:z-auto md:translate-x-0 md:w-52 md:flex-shrink-0 md:border-r md:border-neutral-200 md:bg-background md:flex md:flex-col md:[box-shadow:4px_0_12px_rgba(0,0,0,0.06)]'
         : 'md:hidden',
-      'fixed top-11 bottom-0 left-0 z-30 w-1/2 border-r border-slate-200 bg-white flex flex-col',
+      'fixed top-11 bottom-0 left-0 z-30 w-1/2 border-r border-neutral-200 bg-background flex flex-col',
       'transition-transform duration-300 ease-out shadow-xl',
       mobileOpen ? 'translate-x-0' : '-translate-x-full',
     ].join(' ')}>
 
       {/* Wordmark */}
-      <div className="h-11 hidden md:flex items-center px-4 border-b border-slate-200 flex-shrink-0">
+      <div className="h-11 hidden md:flex items-center px-4 border-b border-neutral-200 flex-shrink-0">
         <button
           onClick={onReset}
           className="flex items-center flex-1 hover:opacity-80 transition-opacity"
         >
-          <span className="text-sm font-bold tracking-tight text-slate-800">Riks</span>
-          <span className="text-sm font-bold tracking-tight text-blue-600">kartan</span>
+          <span className="text-sm font-bold tracking-tight text-neutral-800">Riks</span>
+          <span className="text-sm font-bold tracking-tight text-brand-600">kartan</span>
         </button>
-        <button
+        <Button variant="ghost" size="icon-sm"
           onClick={onMobileClose}
           aria-label="Stäng meny"
-          className="md:hidden text-slate-400 hover:text-slate-700 text-xl leading-none ml-2"
+          className="md:hidden ml-2 text-xl leading-none text-neutral-400"
         >
           ×
-        </button>
+        </Button>
       </div>
 
       {/* ── Zone 1: NIVÅ (fixed, always visible) ────────────────────────────── */}
-      <div className="flex-shrink-0 bg-slate-50 border-b-2 border-slate-200">
+      <div className="flex-shrink-0 bg-neutral-50 border-b-2 border-neutral-200">
         <div className="px-4 pt-3 pb-1">
           <SectionLabel className="font-bold">Nivå</SectionLabel>
         </div>
         <ul className="pb-1">
           {ADMIN_LEVELS.map(level => (
-            <li key={level} className="border-b border-slate-100 last:border-0">
+            <li key={level} className="border-b border-neutral-100 last:border-0">
               <NavItem active={selectedLevel === level} onClick={() => onLevelChange(level)}>
                 {LEVEL_LABELS[level]}
               </NavItem>
@@ -351,9 +352,9 @@ export function MapSidebar({
           <div className="px-4 py-3">
             <button
               onClick={onOpenKoladaBrowse}
-              className="w-full flex items-center gap-2 text-xs text-slate-400 hover:text-blue-600 transition-colors group"
+              className="w-full flex items-center gap-2 text-xs text-neutral-400 hover:text-brand-600 transition-colors group"
             >
-              <LibraryBig className="w-3.5 h-3.5 flex-shrink-0 group-hover:text-blue-500" />
+              <LibraryBig className="w-3.5 h-3.5 flex-shrink-0 group-hover:text-brand-500" />
               <span>Utforska Kolada-katalogen</span>
             </button>
           </div>
@@ -361,31 +362,31 @@ export function MapSidebar({
       </div>
 
       {/* ── Zone 3: Settings (fixed at bottom) ──────────────────────────────── */}
-      <div className="flex-shrink-0 bg-slate-50 border-t-2 border-slate-200">
+      <div className="flex-shrink-0 bg-neutral-50 border-t-2 border-neutral-200">
         {/* Filter trigger */}
-        <div className="px-4 py-2.5 border-b border-slate-100">
+        <div className="px-4 py-2.5 border-b border-neutral-100">
           <button
             onClick={onOpenFilterPanel}
             className={[
               'w-full flex items-center gap-2 text-xs transition-colors group',
               filterActive
-                ? 'text-blue-600 hover:text-blue-700'
-                : 'text-slate-400 hover:text-blue-600',
+                ? 'text-brand-600 hover:text-brand-700'
+                : 'text-neutral-400 hover:text-brand-600',
             ].join(' ')}
           >
             <SlidersHorizontal className={[
               'w-3.5 h-3.5 flex-shrink-0',
               filterActive
-                ? 'text-blue-500'
-                : 'group-hover:text-blue-500',
+                ? 'text-brand-500'
+                : 'group-hover:text-brand-500',
             ].join(' ')} />
             <span>Filter</span>
             {activeCriteriaCount > 0 && (
               <span className={[
-                'ml-auto text-[11px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums',
+                'ml-auto text-2xs font-semibold px-1.5 py-0.5 rounded-full tabular-nums',
                 filterEnabled
-                  ? 'bg-blue-100 text-blue-600'
-                  : 'bg-slate-200 text-slate-500',
+                  ? 'bg-brand-100 text-brand-600'
+                  : 'bg-neutral-200 text-neutral-500',
               ].join(' ')}>
                 {activeCriteriaCount}
               </span>
@@ -400,16 +401,21 @@ export function MapSidebar({
         >
           <SidebarItem value="basemap" label="Bakgrundskarta" onDimBg>
             <div className="px-4 pt-1 pb-3 flex flex-col gap-3">
-              <Dropdown
-                value={selectedBase}
-                onChange={val => onBaseChange(val as BaseMapKey)}
-                options={(['None', ...Object.keys(baseMapTiles)] as BaseMapKey[]).map(key => ({ value: key, label: baseMapLabels[key] }))}
-              />
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="text-sm text-neutral-700">Satellitbild</span>
+                <Switch.Root
+                  checked={selectedBase === 'Satellite'}
+                  onCheckedChange={on => onBaseChange(on ? 'Satellite' : 'None')}
+                  className="relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-brand-500/30 data-[state=checked]:bg-brand-500 data-[state=unchecked]:bg-neutral-300"
+                >
+                  <Switch.Thumb className="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-background shadow-sm ring-0 transition-transform duration-150 ease-in-out data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0" />
+                </Switch.Root>
+              </label>
               {selectedBase !== 'None' && (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs text-slate-500">Datafyllnad</span>
-                    <span className="text-xs font-medium text-slate-700 tabular-nums">
+                    <span className="text-xs text-neutral-500">Datafyllnad</span>
+                    <span className="text-xs font-medium text-neutral-700 tabular-nums">
                       {Math.round(fillOpacity * 100)}%
                     </span>
                   </div>
@@ -420,7 +426,7 @@ export function MapSidebar({
                     step={5}
                     value={Math.round(fillOpacity * 100)}
                     onChange={e => onFillOpacityChange(Number(e.target.value) / 100)}
-                    className="w-full accent-blue-500"
+                    className="w-full accent-brand-500"
                   />
                 </div>
               )}

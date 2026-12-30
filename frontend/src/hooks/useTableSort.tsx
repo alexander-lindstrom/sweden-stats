@@ -25,13 +25,13 @@ export function useTableSort<K extends string>(defaultKey: K, defaultDir: SortDi
 /** Consistent row className for all data tables. */
 export function tableRowClass(isSelected: boolean, clickable: boolean): string {
   return [
-    'border-b border-gray-100 transition-colors',
+    'border-b border-neutral-100 transition-colors',
     clickable ? 'cursor-pointer' : '',
     isSelected
-      ? 'bg-blue-50 shadow-[inset_3px_0_0_#1e40af]'
-      : 'hover:bg-slate-100',
+      ? 'bg-brand-50 shadow-[inset_3px_0_0_rgb(var(--brand-800))]'
+      : 'hover:bg-neutral-100',
   ].join(' ');
 }
 
 /** Consistent sortable column header className. */
-export const TH = 'py-2 font-medium text-gray-500 text-xs uppercase tracking-wide cursor-pointer select-none hover:text-gray-700 whitespace-nowrap';
+export const TH = 'py-2 font-medium text-neutral-500 text-xs uppercase tracking-wide cursor-pointer select-none hover:text-neutral-700 whitespace-nowrap';

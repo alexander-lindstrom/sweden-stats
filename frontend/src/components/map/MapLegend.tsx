@@ -30,7 +30,7 @@ function LegendTitle({ label, detail }: { label: string; detail: (string | numbe
     <div className="flex flex-col">
       <SectionLabel className="leading-tight whitespace-normal">{label}</SectionLabel>
       {parts.length > 0 && (
-        <span className="text-[11px] leading-tight text-slate-500">{parts.join(' · ')}</span>
+        <span className="text-2xs leading-tight text-neutral-500">{parts.join(' · ')}</span>
       )}
     </div>
   );
@@ -38,7 +38,7 @@ function LegendTitle({ label, detail }: { label: string; detail: (string | numbe
 
 function EmptyLegend() {
   return (
-    <div className="flex flex-col items-center justify-center h-full text-slate-400 text-sm text-center p-4">
+    <div className="flex flex-col items-center justify-center h-full text-neutral-400 text-sm text-center p-4">
       Välj ett dataset för att visa teckenförklaringen.
     </div>
   );
@@ -62,7 +62,7 @@ function NoDataRow({ count, size = BAR_WIDTH }: { count: number; size?: number }
   return (
     <div className="flex items-center gap-2">
       <span className="rounded-sm flex-shrink-0" style={{ width: size, height: size, backgroundColor: NO_DATA }} />
-      <span className="text-[11px] text-slate-500">Ingen data</span>
+      <span className="text-2xs text-neutral-500">Ingen data</span>
     </div>
   );
 }
@@ -89,7 +89,7 @@ function ClassedLegend({ breaks, colors, extent }: { breaks: number[]; colors: s
           return (
             <span
               key={i}
-              className={`absolute left-0 text-[11px] leading-none tabular-nums whitespace-nowrap ${end ? 'text-slate-400' : 'text-slate-700'}`}
+              className={`absolute left-0 text-2xs leading-none tabular-nums whitespace-nowrap ${end ? 'text-neutral-400' : 'text-neutral-700'}`}
               style={{ top: i * STEP_HEIGHT, transform: 'translateY(-50%)' }}
             >
               {fmt(value)}
@@ -137,18 +137,18 @@ function GradientLegend({ domain, center, scale }: {
       </svg>
       <div className="relative" style={{ height: GRADIENT_HEIGHT, minWidth: '2.5rem' }}>
         {showMax && (
-          <span className="absolute top-0 left-0 -translate-y-1/2 text-[11px] leading-none text-slate-700 tabular-nums whitespace-nowrap">
+          <span className="absolute top-0 left-0 -translate-y-1/2 text-2xs leading-none text-neutral-700 tabular-nums whitespace-nowrap">
             {fmt(maxVal)}
           </span>
         )}
         <span
-          className={`absolute left-0 -translate-y-1/2 text-[11px] leading-none tabular-nums whitespace-nowrap ${center !== undefined ? 'font-medium text-slate-700' : 'text-slate-500'}`}
+          className={`absolute left-0 -translate-y-1/2 text-2xs leading-none tabular-nums whitespace-nowrap ${center !== undefined ? 'font-medium text-neutral-700' : 'text-neutral-500'}`}
           style={{ top: `${midPct}%` }}
         >
           {fmt(midVal)}
         </span>
         {showMin && (
-          <span className="absolute bottom-0 left-0 translate-y-1/2 text-[11px] leading-none text-slate-700 tabular-nums whitespace-nowrap">
+          <span className="absolute bottom-0 left-0 translate-y-1/2 text-2xs leading-none text-neutral-700 tabular-nums whitespace-nowrap">
             {fmt(minVal)}
           </span>
         )}
@@ -169,8 +169,8 @@ function WinnerLegend({ winnerByGeo }: { winnerByGeo: Record<string, string> }) 
       {rows.map(({ party, areas }) => (
         <React.Fragment key={party}>
           <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: PARTY_COLORS[party] }} />
-          <span className="text-[11px] leading-tight text-slate-700 whitespace-nowrap">{PARTY_LABELS[party] ?? party}</span>
-          <span className="text-[11px] leading-tight text-slate-500 tabular-nums text-right">{formatNumber(areas)}</span>
+          <span className="text-2xs leading-tight text-neutral-700 whitespace-nowrap">{PARTY_LABELS[party] ?? party}</span>
+          <span className="text-2xs leading-tight text-neutral-500 tabular-nums text-right">{formatNumber(areas)}</span>
         </React.Fragment>
       ))}
     </div>

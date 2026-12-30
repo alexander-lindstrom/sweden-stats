@@ -36,6 +36,7 @@ Requires Python with `fastapi`, `uvicorn`, `httpx` installed.
 python parse_esv_utgifter.py   # State expenses CSV → data/economy/state_expenses_<years>.json
 python parse_esv_inkomster.py  # State revenue CSV → data/economy/state_revenue_<years>.json
 python build_geodata.py        # Build the boundaries and their vector tiles into data/tiles/ (README: Geodata)
+python build_neighbours.py     # Land outside Sweden, from Natural Earth → frontend/public/neighbours.geojson
 ```
 The budget scripts write straight into `data/economy/`, which the backend serves (README: State budget data).
 
@@ -62,9 +63,9 @@ Path alias `@/` resolves to `frontend/src/`.
 
 **State management**: React state in `MapPage`, split across hooks — `useNavigationState` (level, selection, drill stack; a level change is one call, `goToLevel`), `useDatasetState` (dataset, year, party), `useViewState` (view, chart type, bivariate/scatter), `useDatasetFetch` (data + colour scale).
 
-**Charts** (`frontend/src/components/visualizations/`): D3 charts — ranked bar, histogram, diverging, box plot, scatter, multi-line time series, sunburst + bar (state expenses), share bar, donut, population pyramid. Shared colour tokens in `chartTokens.ts`, frame helper in `chartFrame.ts`.
+**Charts** (`frontend/src/components/visualizations/`): D3 charts — ranked bar, histogram, diverging, box plot, scatter, multi-line time series, sunburst + bar (state expenses), share bar, donut, population pyramid. Colours come from `CT` in `chartTokens.ts` (the theme's chart colours), sizes from `TEXT`; frame helper in `chartFrame.ts`.
 
-**Map** (`frontend/src/components/map/`): MapLibre GL map (WebGL) with switchable base layers (Esri raster tiles) and Swedish administrative boundary overlays as static MVT vector tiles. Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO; their tile sets and properties are in `mapLevels.ts`, the map's fixed colours in `mapColors.ts`. `MapView` renders the map: one style built once, levels switched by layer visibility, area colours written as feature state, and the hovered, selected and compared outlines and a selected area's parts filtered on a second copy of each tile source (the header comments explain why). `MapSidebar` is the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`). MapLibre counts zoom on 512 px tiles, one less than the tile zoom in the URLs.
+**Map** (`frontend/src/components/map/`): MapLibre GL map (WebGL) with a flat background (sea, neighbouring land), an optional satellite image (Esri) and Swedish administrative boundary overlays as static MVT vector tiles. Admin levels: Region (län), Municipality (kommuner), RegSO, DeSO; their tile sets and properties are in `mapLevels.ts`, the map's fixed colours in `mapColors.ts` (the theme's). `MapView` renders the map: one style built once, levels switched by layer visibility, area colours written as feature state, and the hovered, selected and compared outlines and a selected area's parts filtered on a second copy of each tile source (the header comments explain why). `MapSidebar` is the level/dataset nav, `MapLegend` the classed or gradient legend, `SelectionPanel` the detail panel. Zooming to an area uses the extent tables shipped with the tiles (`featureExtents.ts`). Land outside Sweden is one quiet shape under everything (`public/neighbours.geojson`, built by `processing/build_neighbours.py`; the script's header explains the strip along the Norwegian and Finnish border). MapLibre counts zoom on 512 px tiles, one less than the tile zoom in the URLs.
 
 **KPI**: `datasets/scb/kpi.ts` fetches CPI per COICOP division (TAB6597, 2020 = 100) from SCB v2beta and renders it through the multi-line chart.
 
@@ -82,22 +83,29 @@ The processed JSON files (`state_expenses_1997_2025.json`, `state_revenue_2006_2
 
 These patterns are established and must be followed consistently. Full rationale in `docs/ui-design-system.md`.
 
+### Colours and the theme
+Every colour, the font and the radius are values in a theme file: `src/theme/ink.ts` (Bläck, light, the default) and `src/theme/night.ts` (Natt, dark), both of the shape in `src/theme/types.ts` and listed in `themes.ts`. The toolbar's light/dark button stores the choice and reloads the page, since charts and map read the theme once. Never write a hex colour anywhere else; ESLint refuses it (the parties' colours in `datasets/parties.ts` are the exception).
+- **Markup**: theme classes only — `neutral-*` (text, borders, quiet fills), `brand-*` (accent, selected), `compare-*` (compared area), `danger-*`, `alt-*` (second variable), `positive` / `negative`, `tooltip*`, `level-*`, and the shadcn names (`background`, `border`, `primary`, …). Tailwind's own families (`slate`, `gray`, `blue`, …) are removed from the palette, so such a class produces no CSS. Page and panel backgrounds are `bg-background`, not `bg-white`. `text-2xs` is the 11 px size.
+- **D3 charts**: `CT.*` from `chartTokens.ts`, the scales (`theme.neutral[400]`), and `TEXT.fine / tick / label` for font sizes.
+- **Map**: `theme.map.*`.
+- A new kind of colour is a new field in `types.ts` and in both theme files (and in `cssVariables.ts` plus `tailwind.config.ts` if markup needs it as a class).
+
 ### Section / eyebrow labels
-Use `<SectionLabel>` (`src/components/ui/SectionLabel.tsx`) for every small-caps label that appears above a control, stat, or section of content. Never write ad-hoc strings like `text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400` inline. Use the `className` prop to layer dynamic styles (e.g. `group-hover`).
+Use `<SectionLabel>` (`src/components/ui/SectionLabel.tsx`) for every small-caps label that appears above a control, stat, or section of content. Never write ad-hoc strings like `text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-400` inline. Use the `className` prop to layer dynamic styles (e.g. `group-hover`).
 
 ### Select / dropdown controls
 `Dropdown` (`src/components/ui/Dropdown.tsx`, wraps Radix Select) is the only select pattern. Do not use native `<select>` elements or `SelectInput` (deleted). `Dropdown` supports `inputSize="sm"` for tight contexts.
 
 ### Tooltips
-- **Cursor-tracking tooltips** (D3 charts): use `UI.tooltip` from `src/theme.ts` as the className, `fixed` positioned.
-- **Absolute-positioned tooltips** (within a `relative` container): write the classes inline but always use `bg-gray-900` as the background. Never use `bg-slate-800`.
+- **Cursor-tracking tooltips** (D3 charts): use `UI.tooltip` from `@/theme` as the className, `fixed` positioned.
+- **Absolute-positioned tooltips** (within a `relative` container): write the classes inline but always use `bg-tooltip text-tooltip-foreground`, with `text-tooltip-muted` and `text-tooltip-faint` for lesser lines.
 - The existing `Tooltip` component (`src/components/ui/Tooltip.tsx`, forwardRef) is for D3 charts that need a permanently-mounted ref target.
 
 ### Number formatting
 Every number that reaches the screen goes through `src/utils/format.ts` (`formatNumber`, `formatCompact`, `formatWithUnit`, `formatPercent`, `formatSigned`), which is sv-SE only. Do not call `toLocaleString`, `toFixed` or `d3.format` for display text or axis ticks.
 
 ### Buttons
-`Button` (`src/components/ui/button.tsx`, shadcn) with `variant="ghost"` or `variant="outline"` is preferred over raw `<button className="...border...hover:...">` for non-navigation actions. Nav items with a left-border active style can remain bespoke. Audit button usages when touching a component.
+`Button` (`src/components/ui/button.tsx`) is the button for every action: `variant="outline"` (the toolbar's bordered button) or `variant="ghost"` (anything quieter), `size` `xs` / `sm` / `md` for text and `icon` / `icon-sm` for a lone icon. `active` marks one that is on (a pressed toggle, an open popover); add `aria-pressed` or `aria-expanded` to say which. A tone other than neutral is classes on top (`hover:text-danger-400 hover:bg-danger-50`). Do not write a raw `<button>` for an action. Navigation stays bespoke: the sidebar's levels and datasets, view tabs, chart-type pills, breadcrumbs, list rows and legend toggles.
 
 ---
 

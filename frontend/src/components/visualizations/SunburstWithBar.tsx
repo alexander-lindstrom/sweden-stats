@@ -6,6 +6,7 @@ import useResizeObserver from '@/hooks/useResizeObserver';
 import { CT } from './chartTokens';
 import { drawChartFrame } from './chartFrame';
 import { axisFormat, formatWithUnit } from '@/utils/format';
+import { TEXT, theme } from '@/theme';
 
 interface Props {
   root: GeoHierarchyNode;
@@ -129,7 +130,7 @@ export const SunburstWithBar: React.FC<Props> = ({ root, unit, label, onFeatureS
     const ch = focus.children ?? [];
     return d3.scaleOrdinal<string>()
       .domain(ch.map(c => c.name))
-      .range([...d3.schemeTableau10]);
+      .range([...CT.categorical]);
   }, [focus]);
 
   // ── Sunburst ───────────────────────────────────────────────────────────────
@@ -161,7 +162,7 @@ export const SunburstWithBar: React.FC<Props> = ({ root, unit, label, onFeatureS
     const backFontSize = Math.max(5,  Math.min(8,  centerR * 0.17));
 
     function nodeColor(d: PN): string {
-      if (d.depth === 0) {return '#e0e0e0';}
+      if (d.depth === 0) {return theme.neutral[200];}
       let a: PN = d;
       while (a.depth > 1 && a.parent) {a = a.parent as PN;}
       return colorScale(a.data.name);
@@ -182,7 +183,7 @@ export const SunburstWithBar: React.FC<Props> = ({ root, unit, label, onFeatureS
       .join('path')
       .attr('d', arc)
       .attr('fill', nodeColor)
-      .attr('stroke', 'rgba(255,255,255,0.35)')
+      .attr('stroke', theme.background).attr('stroke-opacity', 0.35)
       .attr('stroke-width', 0.5)
       .style('cursor', d => (drillable(d) ? 'pointer' : 'default'))
       .on('click', (e, d) => {
@@ -214,18 +215,18 @@ export const SunburstWithBar: React.FC<Props> = ({ root, unit, label, onFeatureS
     const drilled = historyRef.current.length > 0;
     g.append('text')
       .attr('text-anchor', 'middle').attr('dy', drilled ? '-0.9em' : '-0.3em')
-      .attr('font-size', nameFontSize).attr('font-weight', '600').attr('fill', '#1f2937')
+      .attr('font-size', nameFontSize).attr('font-weight', '600').attr('fill', theme.neutral[800])
       .attr('pointer-events', 'none')
       .text(focus.name);
     g.append('text')
       .attr('text-anchor', 'middle').attr('dy', drilled ? '0.6em' : '1em')
-      .attr('font-size', valFontSize).attr('fill', '#6b7280')
+      .attr('font-size', valFontSize).attr('fill', CT.axisLabel)
       .attr('pointer-events', 'none')
       .text(formatWithUnit(focus.value, unit, true));
     if (drilled) {
       g.append('text')
         .attr('text-anchor', 'middle').attr('dy', '2.2em')
-        .attr('font-size', backFontSize).attr('fill', '#3b82f6')
+        .attr('font-size', backFontSize).attr('fill', theme.brand[500])
         .attr('pointer-events', 'none')
         .text('↑ tillbaka');
     }
@@ -328,7 +329,7 @@ export const SunburstWithBar: React.FC<Props> = ({ root, unit, label, onFeatureS
       .call(d3.axisLeft(yScale).tickSize(0).tickPadding(8))
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll<SVGTextElement, string>('text')
-        .attr('font-size', 12).attr('fill', '#374151')
+        .attr('font-size', TEXT.label).attr('fill', CT.labelText)
         .text(name => name)
         .each(function() {
           const el  = this as SVGTextElement;
@@ -347,14 +348,14 @@ export const SunburstWithBar: React.FC<Props> = ({ root, unit, label, onFeatureS
       .call(d3.axisBottom(xScale).ticks(Math.max(2, Math.floor(innerW / 55))).tickFormat(n => axis.tick(n.valueOf())))
       .call(ax => ax.select('.domain').remove())
       .call(ax => ax.selectAll('line').attr('stroke', CT.gridLine))
-      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', 11));
+      .call(ax => ax.selectAll('text').attr('fill', CT.tickText).attr('font-size', TEXT.tick));
 
     // X-axis label.
     g.append('text')
       .attr('x', innerW / 2)
       .attr('y', vOffset + effH + BAR_M.bottom - 10)
       .attr('text-anchor', 'middle')
-      .attr('font-size', 11).attr('fill', CT.tickText)
+      .attr('font-size', TEXT.tick).attr('fill', CT.tickText)
       .text(`${label}${axis.unit ? ` (${axis.unit})` : ''}`);
 
   }, [focus, dims, colorScale, unit, label, drillDown, upgradePrimaryToLeaf]);
@@ -364,11 +365,11 @@ export const SunburstWithBar: React.FC<Props> = ({ root, unit, label, onFeatureS
   return (
     <div ref={containerRef} className={['relative w-full h-full flex', isNarrow ? 'flex-col' : ''].join(' ')}>
       <svg ref={sunRef} className="flex-shrink-0" />
-      <div className={isNarrow ? 'h-px w-full bg-gray-100 flex-shrink-0' : 'w-px bg-gray-100 self-stretch flex-shrink-0'} />
+      <div className={isNarrow ? 'h-px w-full bg-neutral-100 flex-shrink-0' : 'w-px bg-neutral-100 self-stretch flex-shrink-0'} />
       <svg ref={barRef} className="flex-1 min-w-0" />
       <Tooltip ref={tooltipRef} visible={tt.visible}>
         <div className="font-medium">{tt.name}</div>
-        <div className="text-gray-400 mt-0.5">{formatWithUnit(tt.value, unit)}</div>
+        <div className="text-tooltip-faint mt-0.5">{formatWithUnit(tt.value, unit)}</div>
       </Tooltip>
     </div>
   );

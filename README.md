@@ -97,6 +97,21 @@ versions of the tools that built it.
 `geodata-2025.0` is from before the tiles: GeoPackages for the GeoServer that served
 them until then, clipped to the generalised coast alone.
 
+### Land outside Sweden
+
+The map draws Norway, Finland, Denmark and the rest as one quiet shape behind the
+areas, so that Sweden does not float in a sea-coloured void. It is a single small
+file in the repo, `frontend/public/neighbours.geojson` (about 150 kB compressed),
+not part of the geodata release. `processing/build_neighbours.py` makes it from
+Natural Earth 5.1.2 (public domain), which it downloads and checks against known
+fingerprints: detailed outlines near Sweden, coarse ones for the rest of the world.
+
+Natural Earth's border with Norway and Finland is not SCB's, so the file also holds
+a strip of Natural Earth's Sweden along those two countries. Sweden's own areas are
+drawn on top of it, which closes the gap between the two borders. Nothing else of
+Sweden is in the file, so the Swedish coast stays the one the boundaries were
+clipped to. Rerun the script only if that border or the look should change.
+
 ## Election data
 
 At län and kommun level the election datasets come from SCB. SCB has no results

@@ -1,5 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleHelp } from 'lucide-react';
+import { CircleHelp, Moon, Sun } from 'lucide-react';
+import { isDark, toggleDarkMode } from '@/theme';
 import { FeatureProfile } from '@/components/profile/FeatureProfile';
 import { MapLegend } from '@/components/map/MapLegend';
 import { MapSidebar } from '@/components/map/MapSidebar';
@@ -30,7 +31,7 @@ import { DATASETS } from '@/datasets/registry';
 import { prefetch, warmInBackground } from '@/datasets/cache';
 import { ADMIN_LEVELS, COUNTY_NAMES, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { PARTY_CODES, PARTY_LABELS } from '@/datasets/parties';
-import { BaseMapKey } from '@/components/map/BaseMaps';
+import { type BaseMapKey, FILL_OVER_IMAGERY } from '@/components/map/BaseMaps';
 import { isMapLevel, type MapLevel } from '@/components/map/mapLevels';
 import { useDatasetFetch } from '@/hooks/useDatasetFetch';
 import { useHierarchyFetch } from '@/hooks/useHierarchyFetch';
@@ -53,6 +54,7 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import BivariateMapLegend from '@/components/map/BivariateMapLegend';
 import { buildBivariateColorFn } from '@/util/bivariate';
+import { Button } from '@/components/ui/button';
 
 // Sub-level for tooltip value lookup — when a feature is selected, fetch data
 // one level down so hovering sub-boundaries can show their own values.
@@ -110,6 +112,11 @@ export default function MapPage() {
   const [mapResetToken,       setMapResetToken]       = useState(0);
   const [selectedBase,        setSelectedBase]        = useState<BaseMapKey>('None');
   const [fillOpacity,         setFillOpacity]         = useState(1.0);
+  // The imagery has to show through the data; without it the colours are the legend's again.
+  const changeBase = useCallback((base: BaseMapKey) => {
+    setSelectedBase(base);
+    setFillOpacity(base === 'None' ? 1 : FILL_OVER_IMAGERY);
+  }, []);
   const [shortcutsOpen,       setShortcutsOpen]       = useState(false);
   /** "Jämför" was pressed: the next selection anywhere becomes the comparison area. */
   const [comparePickMode,     setComparePickMode]     = useState(false);
@@ -469,7 +476,7 @@ export default function MapPage() {
   // Content-sized charts should shrink the render area to content height instead of filling.
   // Fill charts (sunburst, multiline, scatter) and the map still need the full-height flex container.
   // Charts whose SVG height is data-driven (not container-driven) get a content-sized render area —
-  // the bg-slate-50 card shrinks to content height and bg-white shows below as a clean terminus.
+  // the bg-neutral-50 card shrinks to content height and bg-background shows below as a clean terminus.
   // Only add a chart type here once it has been refactored to be truly content-sized.
   const isContentSized = activeView === 'profile' || (activeView === 'chart' && (
     activeChartType === 'diverging' ||
@@ -481,7 +488,7 @@ export default function MapPage() {
   ));
 
   return (
-    <main className="flex h-screen overflow-hidden bg-white">
+    <main className="flex h-screen overflow-hidden bg-background">
       <TopLoadingBar loading={loading || hierarchyLoading || timeSeriesLoading} />
       <Toaster />
 
@@ -500,7 +507,7 @@ export default function MapPage() {
         onDatasetChange={(id) => { setSelectedDatasetId(id); setMobileSidebarOpen(false); }}
         onDatasetIntent={handleDatasetIntent}
         selectedBase={selectedBase}
-        onBaseChange={setSelectedBase}
+        onBaseChange={changeBase}
         onReset={handleReset}
         desktopOpen={desktopSidebarOpen}
         mobileOpen={mobileSidebarOpen}
@@ -517,35 +524,30 @@ export default function MapPage() {
       {/* ── Centre panel ─────────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* View toggle bar */}
-        <div className="flex items-stretch h-11 border-b border-slate-200 px-3 bg-white flex-shrink-0">
+        <div className="flex items-stretch h-11 border-b border-neutral-200 px-3 bg-background flex-shrink-0">
           {/* Hamburger — below md only */}
-          <button
+          <Button variant="ghost" size="icon"
             onClick={() => setMobileSidebarOpen(o => !o)}
             aria-label="Öppna meny"
-            className="md:hidden flex items-center justify-center w-8 mr-1 text-slate-500 hover:text-slate-800 transition-colors"
+            className="md:hidden self-center mr-1"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
-          </button>
+          </Button>
 
           {/* Sidebar toggle — md+ only */}
-          <button
+          <Button variant="outline" size="sm"
             onClick={() => setDesktopSidebarOpen(o => !o)}
             title={desktopSidebarOpen ? 'Dölj meny' : 'Visa meny'}
-            className={[
-              'hidden md:flex self-center mr-2 items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border',
-              desktopSidebarOpen
-                ? 'bg-blue-50 border-blue-200 text-blue-600'
-                : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700',
-            ].join(' ')}
+            active={desktopSidebarOpen} aria-pressed={desktopSidebarOpen} className="hidden md:inline-flex self-center mr-2"
           >
             <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 16 16" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
               <rect x="1.5" y="1.5" width="13" height="13" rx="1.5" />
               <line x1="5.5" y1="1.5" x2="5.5" y2="14.5" />
             </svg>
             <span className="hidden lg:inline">Meny</span>
-          </button>
+          </Button>
 
           {/* View tabs. The one part of the bar that gives way: on a narrow screen it
               scrolls sideways, and the controls to its right stay on screen. */}
@@ -554,17 +556,17 @@ export default function MapPage() {
             const supported = (key === 'profile' && selectedLevel !== 'Country') || availableViews.includes(key);
             return (
               <Fragment key={key}>
-                {index > 0 && <span className="h-4 w-px bg-slate-200 self-center flex-shrink-0" />}
+                {index > 0 && <span className="h-4 w-px bg-neutral-200 self-center flex-shrink-0" />}
                 <button
                   onClick={() => { if (supported) { setActiveView(key); } }}
                   disabled={!supported}
                   className={[
                     'px-2 sm:px-3 text-sm font-medium transition-colors border-b-2 whitespace-nowrap',
                     !supported
-                      ? 'text-slate-300 border-transparent cursor-not-allowed'
+                      ? 'text-neutral-300 border-transparent cursor-not-allowed'
                       : activeView === key
-                        ? 'text-blue-600 border-blue-500'
-                        : 'text-slate-500 border-transparent hover:text-slate-800 hover:border-slate-300',
+                        ? 'text-brand-600 border-brand-500'
+                        : 'text-neutral-500 border-transparent hover:text-neutral-800 hover:border-neutral-300',
                   ].join(' ')}
                 >
                   {label}
@@ -579,14 +581,14 @@ export default function MapPage() {
 
           {/* Source attribution */}
           {activeDescriptor?.source && (
-            <span className="hidden lg:flex flex-shrink-0 items-center self-center mr-2 px-2 py-0.5 rounded bg-slate-100 text-[11px] text-slate-500 whitespace-nowrap">
+            <span className="hidden lg:flex flex-shrink-0 items-center self-center mr-2 px-2 py-0.5 rounded bg-neutral-100 text-2xs text-neutral-500 whitespace-nowrap">
               Källa: {activeDescriptor.sourceByLevel?.[selectedLevel] ?? activeDescriptor.source}
             </span>
           )}
 
           {/* Party selector */}
           {electionResult && (activeView === 'map' || activeChartType === 'party-ranking') && (
-            <div className="flex flex-shrink-0 items-center gap-2 self-center pl-2 sm:pl-3 border-l border-slate-200">
+            <div className="flex flex-shrink-0 items-center gap-2 self-center pl-2 sm:pl-3 border-l border-neutral-200">
               <SectionLabel className="hidden lg:inline">Parti</SectionLabel>
               <Dropdown
                 inputSize="sm"
@@ -602,42 +604,32 @@ export default function MapPage() {
 
           {/* Bivariate toggle */}
           {activeView === 'map' && scalarResult && !electionResult && (
-            <div className="hidden md:flex flex-shrink-0 items-center self-center pl-3 border-l border-slate-200">
-              <button
+            <div className="hidden md:flex flex-shrink-0 items-center self-center pl-3 border-l border-neutral-200">
+              <Button variant="outline" size="sm"
                 onClick={() => setBivariateMode(m => !m)}
                 title={bivariateMode ? 'Visa en variabel' : 'Visa två variabler på kartan (bivariat)'}
-                className={[
-                  'flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border',
-                  bivariateMode
-                    ? 'bg-violet-50 border-violet-200 text-violet-700'
-                    : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700',
-                ].join(' ')}
+                active={bivariateMode} aria-pressed={bivariateMode} className="gap-1 data-[active]:bg-alt-50 data-[active]:border-alt-200 data-[active]:text-alt-700"
               >
                 Två variabler
-              </button>
+              </Button>
             </div>
           )}
 
           {/* Interaction help: mouse and keyboard gestures, so not on a phone */}
           <div className="relative hidden sm:block flex-shrink-0 self-center ml-3">
-            <button
+            <Button variant="outline" size="icon"
               onClick={() => setShortcutsOpen(o => !o)}
               aria-label="Så här navigerar du"
               aria-expanded={shortcutsOpen}
               title="Så här navigerar du"
-              className={[
-                'flex items-center justify-center w-7 h-7 rounded-lg transition-colors border',
-                shortcutsOpen
-                  ? 'bg-blue-50 border-blue-200 text-blue-600'
-                  : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700',
-              ].join(' ')}
+              active={shortcutsOpen}
             >
               <CircleHelp className="w-4 h-4" strokeWidth={1.75} />
-            </button>
+            </Button>
             {shortcutsOpen && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setShortcutsOpen(false)} />
-                <div className="absolute right-0 top-full mt-2 z-40 w-72 bg-white rounded-xl shadow-xl border border-slate-200 p-3">
+                <div className="absolute right-0 top-full mt-2 z-40 w-72 bg-background rounded-xl shadow-xl border border-neutral-200 p-3">
                   <SectionLabel className="block mb-2">Så här navigerar du</SectionLabel>
                   <dl className="space-y-1.5 text-xs">
                     {[
@@ -649,8 +641,8 @@ export default function MapPage() {
                       ['Reglaget År',              'Byt år utan att tappa urvalet'],
                     ].map(([key, what]) => (
                       <div key={key} className="flex items-baseline gap-2">
-                        <dt className="flex-shrink-0 font-mono text-[11px] text-slate-700 bg-slate-100 rounded px-1.5 py-0.5 whitespace-nowrap">{key}</dt>
-                        <dd className="text-slate-500">{what}</dd>
+                        <dt className="flex-shrink-0 font-mono text-2xs text-neutral-700 bg-neutral-100 rounded px-1.5 py-0.5 whitespace-nowrap">{key}</dt>
+                        <dd className="text-neutral-500">{what}</dd>
                       </div>
                     ))}
                   </dl>
@@ -659,20 +651,25 @@ export default function MapPage() {
             )}
           </div>
 
+          {/* Light or dark */}
+          <Button variant="outline" size="icon"
+            onClick={toggleDarkMode}
+            aria-label={isDark ? 'Byt till ljust läge' : 'Byt till mörkt läge'}
+            title={isDark ? 'Ljust läge' : 'Mörkt läge'}
+            className="self-center flex-shrink-0 ml-2"
+          >
+            {isDark ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
+          </Button>
+
           {/* Panel toggle */}
-          <button
+          <Button variant="outline" size="sm"
             onClick={() => {
               const opening = !isPanelOpen;
               userDismissedPanel.current = !opening;
               setIsPanelOpen(opening);
             }}
             title={isPanelOpen ? 'Dölj panel' : 'Visa panel'}
-            className={[
-              'self-center flex-shrink-0 ml-2 sm:ml-3 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border',
-              isPanelOpen
-                ? 'bg-blue-50 border-blue-200 text-blue-600'
-                : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700',
-            ].join(' ')}
+            active={isPanelOpen} aria-pressed={isPanelOpen} className="self-center flex-shrink-0 ml-2 sm:ml-3"
           >
             <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 16 16" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
               <rect x="1.5" y="1.5" width="13" height="13" rx="1.5" />
@@ -687,25 +684,25 @@ export default function MapPage() {
                     : selectedFeature.label
                   : 'Panel'}
             </span>
-          </button>
+          </Button>
         </div>
 
         {/* Context strip — always visible: where am I (breadcrumb) + what am I looking at (dataset · level · year) */}
-        <div className="h-9 flex items-center px-3 border-b border-slate-100 bg-white flex-shrink-0 text-xs gap-2">
+        <div className="h-9 flex items-center px-3 border-b border-neutral-100 bg-background flex-shrink-0 text-xs gap-2">
           <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto no-scrollbar">
             {selectedFeature ? (
-              <button onClick={handleClearSelection} className="text-blue-600 hover:text-blue-800 transition-colors whitespace-nowrap" title="Avmarkera och zooma ut">
+              <button onClick={handleClearSelection} className="text-brand-600 hover:text-brand-800 transition-colors whitespace-nowrap" title="Avmarkera och zooma ut">
                 Sverige
               </button>
             ) : (
-              <span className="text-slate-700 font-medium whitespace-nowrap">Sverige</span>
+              <span className="text-neutral-700 font-medium whitespace-nowrap">Sverige</span>
             )}
             {selectedFeature && breadcrumbAncestors.map(entry => (
               <span key={`${entry.level}-${entry.code}`} className="hidden sm:flex items-center gap-1">
-                <span className="text-slate-300 mx-0.5">›</span>
+                <span className="text-neutral-300 mx-0.5">›</span>
                 <button
                   onClick={() => handleBreadcrumbGoto(entry.code, entry.label, entry.level)}
-                  className="text-blue-600 hover:text-blue-800 transition-colors whitespace-nowrap max-w-[9rem] truncate"
+                  className="text-brand-600 hover:text-brand-800 transition-colors whitespace-nowrap max-w-[9rem] truncate"
                   title={entry.label}
                 >
                   {entry.label}
@@ -714,8 +711,8 @@ export default function MapPage() {
             ))}
             {selectedFeature && (
               <span className="flex items-center gap-1">
-                <span className="text-slate-300 mx-0.5">›</span>
-                <span className="text-slate-700 font-medium whitespace-nowrap max-w-[10rem] truncate" title={selectedFeature.label}>
+                <span className="text-neutral-300 mx-0.5">›</span>
+                <span className="text-neutral-700 font-medium whitespace-nowrap max-w-[10rem] truncate" title={selectedFeature.label}>
                   {selectedFeature.label}
                 </span>
               </span>
@@ -724,14 +721,14 @@ export default function MapPage() {
 
           <div className="flex items-center gap-3 flex-shrink-0">
             {activeDescriptor && (
-              <span className="hidden sm:inline text-slate-500 whitespace-nowrap">
-                <span className="text-slate-700 font-medium">{activeDescriptor.label}</span>
+              <span className="hidden sm:inline text-neutral-500 whitespace-nowrap">
+                <span className="text-neutral-700 font-medium">{activeDescriptor.label}</span>
                 {' · '}{LEVEL_LABELS[selectedLevel]}
                 {!showYearSlider && ` · ${displayYear}`}
               </span>
             )}
             {showYearSlider && activeDescriptor && (
-              <div className="flex items-center gap-2 sm:pl-3 sm:border-l sm:border-slate-200">
+              <div className="flex items-center gap-2 sm:pl-3 sm:border-l sm:border-neutral-200">
                 <SectionLabel className="hidden md:inline">År</SectionLabel>
                 <div className="w-28 sm:w-40">
                   <YearSlider
@@ -741,7 +738,7 @@ export default function MapPage() {
                     onYearChange={y => handleYearChange(Number(y))}
                   />
                 </div>
-                <span className="text-xs font-semibold text-slate-700 tabular-nums w-8 text-right">{displayYear}</span>
+                <span className="text-xs font-semibold text-neutral-700 tabular-nums w-8 text-right">{displayYear}</span>
               </div>
             )}
           </div>
@@ -752,7 +749,7 @@ export default function MapPage() {
           <div className={`flex-1 flex flex-col min-h-0 min-w-0 ${isContentSized ? '' : 'overflow-hidden'}`}>
           {/* Chart type sub-selector */}
           {activeView === 'chart' && availableChartTypes.length > 1 && (
-            <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b border-slate-100 flex-shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b border-neutral-100 flex-shrink-0">
               {availableChartTypes.map(ct => (
                 <button
                   key={ct}
@@ -760,8 +757,8 @@ export default function MapPage() {
                   className={[
                     'px-3 py-1 rounded-full text-xs font-medium transition-colors',
                     activeChartType === ct
-                      ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
-                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700',
+                      ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-200'
+                      : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700',
                   ].join(' ')}
                 >
                   {CHART_TYPE_LABELS[ct]}
@@ -769,7 +766,7 @@ export default function MapPage() {
               ))}
               {activeDescriptor?.breakdownOptions && activeDescriptor.breakdownOptions.length > 1 && (activeChartType === 'donut' || activeChartType === 'multiline') && (
                 <>
-                  <span className="w-px h-4 bg-slate-200 mx-1" />
+                  <span className="w-px h-4 bg-neutral-200 mx-1" />
                   <Dropdown
                     value={activeBreakdownId ?? activeDescriptor.defaultBreakdownId ?? activeDescriptor.breakdownOptions[0].id}
                     onChange={setActiveBreakdownId}
@@ -783,7 +780,7 @@ export default function MapPage() {
 
           {/* Area selector for multiline election time series at Region/Municipality level */}
           {activeView === 'chart' && needsMultilineAreaFilter && (
-            <div className="flex items-center gap-3 px-4 py-2 border-b border-slate-100 bg-slate-50 flex-shrink-0">
+            <div className="flex items-center gap-3 px-4 py-2 border-b border-neutral-100 bg-neutral-50 flex-shrink-0">
               <SectionLabel className="whitespace-nowrap">Län</SectionLabel>
               <Dropdown
                 inputSize="sm"
@@ -816,7 +813,7 @@ export default function MapPage() {
 
           {/* Lan / Municipality filter */}
           {activeView === 'chart' && needsLanFilter && (
-            <div className="flex items-center gap-3 px-4 py-2 border-b border-slate-100 bg-slate-50 flex-shrink-0">
+            <div className="flex items-center gap-3 px-4 py-2 border-b border-neutral-100 bg-neutral-50 flex-shrink-0">
               <SectionLabel className="whitespace-nowrap">Län</SectionLabel>
               <Dropdown
                 inputSize="sm"
@@ -840,8 +837,8 @@ export default function MapPage() {
 
           {/* Y-axis dataset selector for bivariate map */}
           {activeView === 'map' && bivariateMode && bivariateDatasets.length > 0 && (
-            <div className="flex items-center gap-3 px-4 py-2 border-b border-slate-100 bg-violet-50/60 flex-shrink-0">
-              <label className="text-xs font-semibold uppercase tracking-wider text-violet-500 whitespace-nowrap">Y-axel</label>
+            <div className="flex items-center gap-3 px-4 py-2 border-b border-neutral-100 bg-alt-50/60 flex-shrink-0">
+              <label className="text-xs font-semibold uppercase tracking-wider text-alt-500 whitespace-nowrap">Y-axel</label>
               <Dropdown
                 inputSize="sm"
                 value={bivariateYDatasetId ?? ''}
@@ -853,7 +850,7 @@ export default function MapPage() {
 
           {/* Y-axis dataset selector for scatter chart */}
           {activeView === 'chart' && activeChartType === 'scatter' && scatterableDatasets.length > 0 && (
-            <div className="flex items-center gap-3 px-4 py-2 border-b border-slate-100 bg-slate-50 flex-shrink-0">
+            <div className="flex items-center gap-3 px-4 py-2 border-b border-neutral-100 bg-neutral-50 flex-shrink-0">
               <SectionLabel className="whitespace-nowrap">Y-axel</SectionLabel>
               <Dropdown
                 inputSize="sm"
@@ -864,7 +861,7 @@ export default function MapPage() {
             </div>
           )}
 
-            <div className={`relative min-w-0 bg-slate-50 ${isContentSized ? '' : 'flex-1 overflow-hidden'}`} style={{ isolation: 'isolate' }}>
+            <div className={`relative min-w-0 bg-neutral-50 ${isContentSized ? '' : 'flex-1 overflow-hidden'}`} style={{ isolation: 'isolate' }}>
               <Suspense fallback={<Spinner />}>
                 {activeView === 'map' && (
                   <MapView
@@ -894,7 +891,7 @@ export default function MapPage() {
               </Suspense>
 
               {activeView === 'map' && bivariateFn && activeDescriptor && bivariateYDescriptor && (
-                <div className="absolute bottom-4 right-4 z-10 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm border border-slate-200/60 p-2.5 pointer-events-none">
+                <div className="absolute bottom-4 right-4 z-10 bg-background/90 backdrop-blur-sm rounded-lg shadow-sm border border-neutral-200/60 p-2.5 pointer-events-none">
                   <BivariateMapLegend
                     xLabel={`${activeDescriptor.label}${scalarResult?.unit ? ` (${scalarResult.unit})` : ''}`}
                     yLabel={`${bivariateYDescriptor.label}${bivariateYScalar?.unit ? ` (${bivariateYScalar.unit})` : ''}`}
@@ -902,7 +899,7 @@ export default function MapPage() {
                 </div>
               )}
               {activeView === 'map' && !bivariateFn && legendData && (
-                <div className="absolute bottom-4 right-4 z-10 bg-white/90 backdrop-blur-sm rounded-lg shadow-sm border border-slate-200/60 p-2.5 pointer-events-none">
+                <div className="absolute bottom-4 right-4 z-10 bg-background/90 backdrop-blur-sm rounded-lg shadow-sm border border-neutral-200/60 p-2.5 pointer-events-none">
                   <MapLegend data={legendData} legend={colorLegend} level={selectedLevel} year={selectedYear} />
                 </div>
               )}
@@ -1018,7 +1015,7 @@ export default function MapPage() {
                   <Spinner />
                 )}
                 {activeView === 'chart' && activeChartType !== 'sunburst' && activeChartType !== 'diverging' && activeChartType !== 'multiline' && activeChartType !== 'election-bar' && activeChartType !== 'party-ranking' && activeChartType !== 'scatter' && activeChartType !== 'boxplot' && activeChartType !== 'donut' && !datasetResult && (
-                  <div className="flex items-center justify-center h-full text-gray-400 text-sm">
+                  <div className="flex items-center justify-center h-full text-neutral-400 text-sm">
                     Välj ett dataset för att visa diagram.
                   </div>
                 )}
@@ -1035,7 +1032,7 @@ export default function MapPage() {
                 </div>
               )}
               {activeView === 'table' && !datasetResult && (
-                <div className="flex items-center justify-center h-full text-gray-400 text-sm">
+                <div className="flex items-center justify-center h-full text-neutral-400 text-sm">
                   Välj ett dataset för att visa tabell.
                 </div>
               )}
