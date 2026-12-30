@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 
 export interface FeatureSearchItem {
   code:  string;
@@ -88,13 +89,13 @@ export function FeatureSearch({
           className="w-full pl-8 pr-7 py-1.5 text-sm border border-neutral-200 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-400 bg-background placeholder:text-neutral-400"
         />
         {query && (
-          <button
+          <Button variant="ghost" size="icon-sm"
             tabIndex={-1}
             onClick={() => { setQuery(''); inputRef.current?.focus(); }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 transition-colors leading-none"
+            className="absolute right-1 top-1/2 -translate-y-1/2 leading-none text-neutral-400"
           >
             ×
-          </button>
+          </Button>
         )}
       </div>
 

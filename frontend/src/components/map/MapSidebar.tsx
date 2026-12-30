@@ -8,6 +8,7 @@ import { ADMIN_LEVELS, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { getDatasetsForLevel } from '@/datasets/registry';
 import type { AdminLevel, DatasetCategory, DatasetDescriptor, FilterCriterion } from '@/datasets/types';
 import { DATASET_CATEGORY_LABELS, DATASET_CATEGORY_ORDER } from '@/datasets/types';
+import { Button } from '@/components/ui/button';
 
 interface MapSidebarProps {
   selectedLevel:      AdminLevel;
@@ -301,13 +302,13 @@ export function MapSidebar({
           <span className="text-sm font-bold tracking-tight text-neutral-800">Riks</span>
           <span className="text-sm font-bold tracking-tight text-brand-600">kartan</span>
         </button>
-        <button
+        <Button variant="ghost" size="icon-sm"
           onClick={onMobileClose}
           aria-label="Stäng meny"
-          className="md:hidden text-neutral-400 hover:text-neutral-700 text-xl leading-none ml-2"
+          className="md:hidden ml-2 text-xl leading-none text-neutral-400"
         >
           ×
-        </button>
+        </Button>
       </div>
 
       {/* ── Zone 1: NIVÅ (fixed, always visible) ────────────────────────────── */}

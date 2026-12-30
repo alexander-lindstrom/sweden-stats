@@ -1,4 +1,5 @@
 import { dismissToast, useToasts } from './toast';
+import { Button } from '@/components/ui/button';
 
 /**
  * Bottom-centre snackbar stack. Mount once, near the top of the page; hooks
@@ -21,20 +22,20 @@ export function Toaster() {
         >
           <span className="flex-1 leading-snug">{t.message}</span>
           {t.action && (
-            <button
+            <Button variant="ghost" size="xs"
               onClick={() => { t.action!.onClick(); dismissToast(t.id); }}
-              className="flex-shrink-0 text-xs font-semibold text-brand-300 hover:text-tooltip-foreground hover:bg-white/10 px-2 py-1 rounded transition-colors"
+              className="flex-shrink-0 px-2 font-semibold text-brand-300 hover:text-tooltip-foreground hover:bg-white/10"
             >
               {t.action.label}
-            </button>
+            </Button>
           )}
-          <button
+          <Button variant="ghost" size="icon-sm"
             onClick={() => dismissToast(t.id)}
             aria-label="Stäng"
-            className="flex-shrink-0 text-neutral-400 hover:text-tooltip-foreground hover:bg-white/10 w-6 h-6 flex items-center justify-center rounded text-lg leading-none transition-colors"
+            className="flex-shrink-0 text-lg leading-none text-neutral-400 hover:text-tooltip-foreground hover:bg-white/10"
           >
             ×
-          </button>
+          </Button>
         </div>
       ))}
     </div>

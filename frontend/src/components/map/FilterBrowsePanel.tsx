@@ -5,6 +5,7 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { DATASETS } from '@/datasets/registry';
 import { percentileOf, valueAtPercentile } from '@/hooks/useFilterMode';
 import type { AdminLevel, DatasetDescriptor, FilterCriterion } from '@/datasets/types';
+import { Button } from '@/components/ui/button';
 
 // ── Criterion row ─────────────────────────────────────────────────────────────
 
@@ -54,15 +55,15 @@ function CriterionRow({ criterion, sortedVals, filterableDatasets, onUpdate, onR
 
           {/* Direction toggle + current value */}
           <div className="flex items-center gap-2">
-            <button
+            <Button variant="outline" size="sm"
               onClick={() => onUpdate({ ...criterion, direction: criterion.direction === 'above' ? 'below' : 'above' })}
-              className="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-600 hover:border-brand-400 hover:text-brand-600 hover:bg-brand-50 transition-colors flex-shrink-0"
+              className="flex-shrink-0 bg-neutral-50 text-neutral-600 hover:border-brand-400 hover:text-brand-600 hover:bg-brand-50"
             >
               <span>{criterion.direction === 'above' ? '≥ Över' : '≤ Under'}</span>
               <svg className="w-3 h-3 text-neutral-400" fill="none" viewBox="0 0 10 14" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
                 <path d="M5 1v12M2 4l3-3 3 3M2 10l3 3 3-3" />
               </svg>
-            </button>
+            </Button>
 
             <input
               type="text"
@@ -95,13 +96,13 @@ function CriterionRow({ criterion, sortedVals, filterableDatasets, onUpdate, onR
         </div>
 
         {/* Remove */}
-        <button
+        <Button variant="ghost" size="icon-sm"
           onClick={onRemove}
           aria-label="Ta bort villkor"
-          className="flex-shrink-0 mt-0.5 w-5 h-5 flex items-center justify-center text-neutral-300 hover:text-danger-400 transition-colors rounded hover:bg-danger-50"
+          className="flex-shrink-0 mt-0.5 h-5 w-5 rounded text-neutral-300 hover:text-danger-400 hover:bg-danger-50"
         >
           <X className="w-3.5 h-3.5" />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -232,12 +233,12 @@ export function FilterBrowsePanel({
                 <Switch.Thumb className="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-background shadow-sm ring-0 transition-transform duration-150 ease-in-out data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0" />
               </Switch.Root>
             </div>
-            <button
+            <Button variant="ghost" size="icon-sm"
               onClick={onClose}
-              className="text-neutral-400 hover:text-neutral-700 transition-colors p-1 rounded"
+              className="text-neutral-400"
             >
               <X className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -263,12 +264,12 @@ export function FilterBrowsePanel({
 
         {/* Footer */}
         <div className="flex-shrink-0 border-t border-neutral-100 px-4 py-3 flex items-center justify-between gap-3">
-          <button
+          <Button variant="outline" size="md"
             onClick={handleAdd}
-            className="text-xs font-medium text-neutral-500 hover:text-brand-600 hover:bg-brand-50 px-3 py-1.5 border border-dashed border-neutral-300 hover:border-brand-300 rounded-lg transition-colors"
+            className="border-dashed border-neutral-300 hover:text-brand-600 hover:bg-brand-50 hover:border-brand-300"
           >
             + Lägg till villkor
-          </button>
+          </Button>
 
           {matchingCount !== null && criteria.length > 0 && (
             <span className="text-xs tabular-nums text-neutral-500">

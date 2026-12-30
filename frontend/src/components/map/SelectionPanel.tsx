@@ -8,6 +8,7 @@ import { FeatureSearch, FeatureSearchItem } from '@/components/ui/FeatureSearch'
 import { ProfileSection } from '@/components/profile/ProfileSection';
 import { useAreaStats, AREA_STATS_YEAR, toStat, toPanelStats, type StatData } from '@/hooks/useAreaStats';
 import { formatNumber, formatSigned } from '@/utils/format';
+import { Button } from '@/components/ui/button';
 
 const STAT_YEAR = AREA_STATS_YEAR;
 
@@ -219,38 +220,33 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
         )}
         <div className="flex items-center gap-1 flex-shrink-0">
           {selectedFeature && !isComparing && onCompareRequest && (
-            <button
+            <Button variant="ghost" size="xs"
               onClick={comparePickMode ? onCancelCompare : onCompareRequest}
               aria-pressed={comparePickMode}
               title="Jämför med ett annat område"
-              className={[
-                'flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded transition-colors',
-                comparePickMode
-                  ? 'bg-compare-50 text-compare-600'
-                  : 'text-neutral-500 hover:text-compare-600 hover:bg-compare-50',
-              ].join(' ')}
+              active={comparePickMode} className="gap-1 font-semibold hover:text-compare-600 hover:bg-compare-50 data-[active]:bg-compare-50 data-[active]:text-compare-600"
             >
               <GitCompareArrows className="w-3.5 h-3.5" strokeWidth={2} />
               Jämför
-            </button>
+            </Button>
           )}
           {isComparing && (
-            <button
+            <Button variant="ghost" size="xs"
               onClick={onClearComparison}
               aria-label="Rensa jämförelse"
               title="Rensa jämförelse"
-              className="text-compare-400 hover:text-compare-600 transition-colors text-xs font-semibold px-1.5 py-0.5 rounded hover:bg-compare-50"
+              className="font-semibold text-compare-400 hover:text-compare-600 hover:bg-compare-50"
             >
               Rensa
-            </button>
+            </Button>
           )}
-          <button
+          <Button variant="ghost" size="icon-sm"
             onClick={onClose}
             aria-label="Stäng panel"
-            className="text-neutral-400 hover:text-neutral-700 transition-colors text-xl leading-none w-6 h-6 flex items-center justify-center rounded hover:bg-neutral-100"
+            className="text-xl leading-none text-neutral-400"
           >
             ×
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -303,13 +299,13 @@ export function SelectionPanel({ selectedFeature, adminLevel, isOpen, onClose, c
 
             {/* Deep dive lives in the profile view */}
             {onOpenProfile && (
-              <button
+              <Button variant="outline" size="md"
                 onClick={onOpenProfile}
-                className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-brand-600 hover:text-brand-800 hover:bg-brand-50 rounded-lg py-2 border border-neutral-200 transition-colors"
+                className="w-full text-brand-600 hover:text-brand-800 hover:bg-brand-50"
               >
                 <LayoutDashboard className="w-3.5 h-3.5" strokeWidth={2} />
                 Visa profil{isComparing ? ' och jämförelse' : ''}
-              </button>
+              </Button>
             )}
 
             {/* Comparison hint — shown only when a single area is selected */}

@@ -105,7 +105,7 @@ Use `<SectionLabel>` (`src/components/ui/SectionLabel.tsx`) for every small-caps
 Every number that reaches the screen goes through `src/utils/format.ts` (`formatNumber`, `formatCompact`, `formatWithUnit`, `formatPercent`, `formatSigned`), which is sv-SE only. Do not call `toLocaleString`, `toFixed` or `d3.format` for display text or axis ticks.
 
 ### Buttons
-`Button` (`src/components/ui/button.tsx`, shadcn) with `variant="ghost"` or `variant="outline"` is preferred over raw `<button className="...border...hover:...">` for non-navigation actions. Nav items with a left-border active style can remain bespoke. Audit button usages when touching a component.
+`Button` (`src/components/ui/button.tsx`) is the button for every action: `variant="outline"` (the toolbar's bordered button) or `variant="ghost"` (anything quieter), `size` `xs` / `sm` / `md` for text and `icon` / `icon-sm` for a lone icon. `active` marks one that is on (a pressed toggle, an open popover); add `aria-pressed` or `aria-expanded` to say which. A tone other than neutral is classes on top (`hover:text-danger-400 hover:bg-danger-50`). Do not write a raw `<button>` for an action. Navigation stays bespoke: the sidebar's levels and datasets, view tabs, chart-type pills, breadcrumbs, list rows and legend toggles.
 
 ---
 

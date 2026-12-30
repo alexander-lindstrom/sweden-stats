@@ -54,6 +54,7 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import BivariateMapLegend from '@/components/map/BivariateMapLegend';
 import { buildBivariateColorFn } from '@/util/bivariate';
+import { Button } from '@/components/ui/button';
 
 // Sub-level for tooltip value lookup — when a feature is selected, fetch data
 // one level down so hovering sub-boundaries can show their own values.
@@ -525,33 +526,28 @@ export default function MapPage() {
         {/* View toggle bar */}
         <div className="flex items-stretch h-11 border-b border-neutral-200 px-3 bg-background flex-shrink-0">
           {/* Hamburger — below md only */}
-          <button
+          <Button variant="ghost" size="icon"
             onClick={() => setMobileSidebarOpen(o => !o)}
             aria-label="Öppna meny"
-            className="md:hidden flex items-center justify-center w-8 mr-1 text-neutral-500 hover:text-neutral-800 transition-colors"
+            className="md:hidden self-center mr-1"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
-          </button>
+          </Button>
 
           {/* Sidebar toggle — md+ only */}
-          <button
+          <Button variant="outline" size="sm"
             onClick={() => setDesktopSidebarOpen(o => !o)}
             title={desktopSidebarOpen ? 'Dölj meny' : 'Visa meny'}
-            className={[
-              'hidden md:flex self-center mr-2 items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border',
-              desktopSidebarOpen
-                ? 'bg-brand-50 border-brand-200 text-brand-600'
-                : 'bg-background border-neutral-200 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700',
-            ].join(' ')}
+            active={desktopSidebarOpen} aria-pressed={desktopSidebarOpen} className="hidden md:inline-flex self-center mr-2"
           >
             <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 16 16" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
               <rect x="1.5" y="1.5" width="13" height="13" rx="1.5" />
               <line x1="5.5" y1="1.5" x2="5.5" y2="14.5" />
             </svg>
             <span className="hidden lg:inline">Meny</span>
-          </button>
+          </Button>
 
           {/* View tabs. The one part of the bar that gives way: on a narrow screen it
               scrolls sideways, and the controls to its right stay on screen. */}
@@ -609,37 +605,27 @@ export default function MapPage() {
           {/* Bivariate toggle */}
           {activeView === 'map' && scalarResult && !electionResult && (
             <div className="hidden md:flex flex-shrink-0 items-center self-center pl-3 border-l border-neutral-200">
-              <button
+              <Button variant="outline" size="sm"
                 onClick={() => setBivariateMode(m => !m)}
                 title={bivariateMode ? 'Visa en variabel' : 'Visa två variabler på kartan (bivariat)'}
-                className={[
-                  'flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border',
-                  bivariateMode
-                    ? 'bg-alt-50 border-alt-200 text-alt-700'
-                    : 'bg-background border-neutral-200 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700',
-                ].join(' ')}
+                active={bivariateMode} aria-pressed={bivariateMode} className="gap-1 data-[active]:bg-alt-50 data-[active]:border-alt-200 data-[active]:text-alt-700"
               >
                 Två variabler
-              </button>
+              </Button>
             </div>
           )}
 
           {/* Interaction help: mouse and keyboard gestures, so not on a phone */}
           <div className="relative hidden sm:block flex-shrink-0 self-center ml-3">
-            <button
+            <Button variant="outline" size="icon"
               onClick={() => setShortcutsOpen(o => !o)}
               aria-label="Så här navigerar du"
               aria-expanded={shortcutsOpen}
               title="Så här navigerar du"
-              className={[
-                'flex items-center justify-center w-7 h-7 rounded-lg transition-colors border',
-                shortcutsOpen
-                  ? 'bg-brand-50 border-brand-200 text-brand-600'
-                  : 'bg-background border-neutral-200 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700',
-              ].join(' ')}
+              active={shortcutsOpen}
             >
               <CircleHelp className="w-4 h-4" strokeWidth={1.75} />
-            </button>
+            </Button>
             {shortcutsOpen && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setShortcutsOpen(false)} />
@@ -666,29 +652,24 @@ export default function MapPage() {
           </div>
 
           {/* Light or dark */}
-          <button
+          <Button variant="outline" size="icon"
             onClick={toggleDarkMode}
             aria-label={isDark ? 'Byt till ljust läge' : 'Byt till mörkt läge'}
             title={isDark ? 'Ljust läge' : 'Mörkt läge'}
-            className="self-center flex-shrink-0 ml-2 flex items-center justify-center w-7 h-7 rounded-lg transition-colors border bg-background border-neutral-200 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700"
+            className="self-center flex-shrink-0 ml-2"
           >
             {isDark ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
-          </button>
+          </Button>
 
           {/* Panel toggle */}
-          <button
+          <Button variant="outline" size="sm"
             onClick={() => {
               const opening = !isPanelOpen;
               userDismissedPanel.current = !opening;
               setIsPanelOpen(opening);
             }}
             title={isPanelOpen ? 'Dölj panel' : 'Visa panel'}
-            className={[
-              'self-center flex-shrink-0 ml-2 sm:ml-3 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border',
-              isPanelOpen
-                ? 'bg-brand-50 border-brand-200 text-brand-600'
-                : 'bg-background border-neutral-200 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700',
-            ].join(' ')}
+            active={isPanelOpen} aria-pressed={isPanelOpen} className="self-center flex-shrink-0 ml-2 sm:ml-3"
           >
             <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 16 16" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
               <rect x="1.5" y="1.5" width="13" height="13" rx="1.5" />
@@ -703,7 +684,7 @@ export default function MapPage() {
                     : selectedFeature.label
                   : 'Panel'}
             </span>
-          </button>
+          </Button>
         </div>
 
         {/* Context strip — always visible: where am I (breadcrumb) + what am I looking at (dataset · level · year) */}
