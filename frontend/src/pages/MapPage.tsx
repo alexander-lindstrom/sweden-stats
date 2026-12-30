@@ -402,6 +402,7 @@ export default function MapPage() {
               {activeView === 'table' && (
                 <TableStage
                   data={data}
+                  descriptor={activeDescriptor}
                   selectedFeature={selectedFeature}
                   comparisonFeature={comparisonFeature}
                   onSelect={selectFeature}

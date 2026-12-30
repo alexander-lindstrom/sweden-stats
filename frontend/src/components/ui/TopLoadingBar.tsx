@@ -7,7 +7,8 @@ interface Props {
 type Phase = 'hidden' | 'running' | 'completing' | 'fading';
 
 /**
- * Thin progress bar fixed to the top of the viewport.
+ * Thin bar fixed to the top of the viewport: the quiet sign that something is being
+ * fetched. What is being fetched is said where it will appear (StageLoading, the map's legend).
  * Mounts at 0 %, animates quickly to ~80 %, then snaps to 100 % and fades out.
  */
 export function TopLoadingBar({ loading }: Props) {
@@ -50,10 +51,10 @@ export function TopLoadingBar({ loading }: Props) {
     : 'width 0.22s ease-out, opacity 0.4s ease-out';
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 h-1 pointer-events-none">
+    <div className="fixed top-0 left-0 right-0 z-50 h-0.5 pointer-events-none">
       <div
         className="h-full bg-brand-500"
-        style={{ width: `${width}%`, opacity, transition, boxShadow: '0 0 8px rgb(var(--brand-500) / 0.7)' }}
+        style={{ width: `${width}%`, opacity, transition, boxShadow: '0 0 6px rgb(var(--brand-500) / 0.5)' }}
       />
     </div>
   );

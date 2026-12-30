@@ -7,6 +7,8 @@ import BivariateMapLegend from '@/components/map/BivariateMapLegend';
 import { Spinner } from '@/components/ui/Spinner';
 import type { PageData } from '@/hooks/usePageData';
 import type { NavigationState } from '@/hooks/useNavigationState';
+import { loadingText, useLoadingPhase } from '@/hooks/useLoadingPhase';
+import { SectionLabel } from '@/components/ui/SectionLabel';
 
 const MapView = lazy(() => import('@/components/map/MapView'));
 
@@ -51,6 +53,13 @@ export function MapStage({
   selectedFeature, comparisonFeature, onSelect, onCompare, onDrillDown,
 }: Props) {
   const { scalarResult, bivariateFn, bivariateYScalar, election } = data;
+  // Nothing to colour the areas by yet: said in the legend's place, so the bare map is
+  // not taken for one without data. (A change of year keeps the old colours until the
+  // new are in, and is not this.)
+  const loading = useLoadingPhase(data.loading && !data.datasetResult);
+  // An answer with no value in it (a year the source has nothing for at this level):
+  // said in the legend's place, so the empty map is not taken for one still loading.
+  const empty = !data.loading && !bivariateFn && scalarResult !== null && Object.keys(scalarResult.values).length === 0;
 
   return (
     <>
@@ -88,7 +97,20 @@ export function MapStage({
           />
         </div>
       )}
-      {!bivariateFn && election.legendData && (
+      {loading !== 'idle' && descriptor && (
+        <div className={LEGEND_BOX} role="status">
+          <SectionLabel className="leading-tight whitespace-normal">{descriptor.label}</SectionLabel>
+          <p className="text-2xs text-neutral-500">{loadingText(loading, descriptor.source)}</p>
+        </div>
+      )}
+      {empty && descriptor && (
+        <div className={LEGEND_BOX}>
+          <p className="text-xs text-neutral-600 max-w-[13rem]">
+            {descriptor.source} har inga värden för {descriptor.label} {year} på den här nivån.
+          </p>
+        </div>
+      )}
+      {!bivariateFn && !empty && election.legendData && (
         <div className={LEGEND_BOX}>
           <MapLegend data={election.legendData} legend={data.colorLegend} level={level} year={year} />
         </div>

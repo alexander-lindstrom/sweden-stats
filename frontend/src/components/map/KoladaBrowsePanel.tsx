@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Bookmark, BookmarkCheck, Search } from 'lucide-react';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import type { KoladaDescriptorConfig } from '@/datasets/kolada/factory';
-import { extractUnit, stripUnit, makeKoladaDescriptorFromMeta } from '@/datasets/kolada/factory';
+import { describeYears, extractUnit, stripUnit, makeKoladaDescriptorFromMeta } from '@/datasets/kolada/factory';
 import { getKoladaKpiCatalog } from '@/datasets/kolada/catalogCache';
 import type { KoladaKpiMeta } from '@/datasets/kolada/api';
 import { getKoladaPresetIds } from '@/datasets/registry';
@@ -99,6 +99,18 @@ function KpiRow({
 
 // ── Pinned KPI row (shown in the "your indicators" section) ───────────────────
 
+/** "Kommun, län · 2015–2026", or the years per level where they differ. Empty until Kolada has answered. */
+function coverage(cfg: KoladaDescriptorConfig): string {
+  if (!cfg.yearsByLevel) { return ''; }
+  const name   = (level: string) => level === 'Region' ? 'län' : 'kommun';
+  const levels = cfg.supportedLevels.map(level => ({ level, years: describeYears(cfg.yearsByLevel?.[level] ?? []) }));
+  if (levels.every(l => l.years === levels[0].years)) {
+    const names = levels.map(l => name(l.level)).join(', ');
+    return `${names.charAt(0).toUpperCase()}${names.slice(1)} · ${levels[0].years}`;
+  }
+  return levels.map(l => `${name(l.level)} ${l.years}`).join(' · ').replace(/^./, c => c.toUpperCase());
+}
+
 function PinnedRow({
   cfg,
   onUnpin,
@@ -110,7 +122,10 @@ function PinnedRow({
     <div className="flex items-center gap-3 px-4 py-2 border-b border-neutral-100 last:border-0 group">
       <div className="flex-1 min-w-0">
         <span className="text-sm text-neutral-700 truncate block">{cfg.label}</span>
-        <span className="text-2xs font-mono text-neutral-400">{cfg.kpiId}</span>
+        <span className="text-2xs text-neutral-400">
+          <span className="font-mono">{cfg.kpiId}</span>
+          {coverage(cfg) && <span className="text-neutral-500"> · {coverage(cfg)}</span>}
+        </span>
       </div>
       <Button variant="ghost" size="icon-sm"
         onClick={() => onUnpin(cfg.kpiId)}

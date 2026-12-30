@@ -1,10 +1,12 @@
-import type { SelectedFeature } from '@/datasets/types';
+import type { DatasetDescriptor, SelectedFeature } from '@/datasets/types';
 import { DatasetTable } from '@/components/visualizations/DatasetTable';
 import { ElectionTable } from '@/components/visualizations/ElectionTable';
 import type { PageData } from '@/hooks/usePageData';
+import { StageLoading } from './StageLoading';
 
 interface Props {
   data:              PageData;
+  descriptor:        DatasetDescriptor | null;
   selectedFeature:   SelectedFeature | null;
   comparisonFeature: SelectedFeature | null;
   /** A click on a row: selects it, or picks the comparison while "Jämför" is armed. */
@@ -13,7 +15,7 @@ interface Props {
 }
 
 /** The table view: one row per area, or per area and party for an election. */
-export function TableStage({ data, selectedFeature, comparisonFeature, onSelect, onCompare }: Props) {
+export function TableStage({ data, descriptor, selectedFeature, comparisonFeature, onSelect, onCompare }: Props) {
   const { scalarResult, electionResult, datasetResult, matchingAreas } = data;
   return (
     <>
@@ -27,7 +29,8 @@ export function TableStage({ data, selectedFeature, comparisonFeature, onSelect,
           <ElectionTable data={electionResult} selectedFeature={selectedFeature} onFeatureSelect={onSelect} />
         </div>
       )}
-      {!datasetResult && (
+      {!datasetResult && data.loading && <StageLoading descriptor={descriptor} />}
+      {!datasetResult && !data.loading && (
         <div className="flex items-center justify-center h-full text-neutral-400 text-sm">
           Välj ett dataset för att visa tabell.
         </div>

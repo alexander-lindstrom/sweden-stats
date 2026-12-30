@@ -40,8 +40,10 @@ function parseInitialValues(p: URLSearchParams): UrlInitialValues {
     ? rawLevel as AdminLevel
     : null;
 
+  // A Kolada indicator the reader has added is not in the registry: its id is let
+  // through, and the page falls back to a dataset the level has if it is not added here.
   const rawDataset = p.get('dataset');
-  const selectedDatasetId = rawDataset && DATASETS.some(d => d.id === rawDataset)
+  const selectedDatasetId = rawDataset && (DATASETS.some(d => d.id === rawDataset) || rawDataset.startsWith('kolada-'))
     ? rawDataset
     : null;
 
