@@ -51,6 +51,9 @@ export function MapStage({
   selectedFeature, comparisonFeature, onSelect, onCompare, onDrillDown,
 }: Props) {
   const { scalarResult, bivariateFn, bivariateYScalar, election } = data;
+  // An answer with no value in it (a year the source has nothing for at this level):
+  // said in the legend's place, so the empty map is not taken for one still loading.
+  const empty = !data.loading && !bivariateFn && scalarResult !== null && Object.keys(scalarResult.values).length === 0;
 
   return (
     <>
@@ -88,7 +91,14 @@ export function MapStage({
           />
         </div>
       )}
-      {!bivariateFn && election.legendData && (
+      {empty && descriptor && (
+        <div className={LEGEND_BOX}>
+          <p className="text-xs text-neutral-600 max-w-[13rem]">
+            {descriptor.source} har inga värden för {descriptor.label} {year} på den här nivån.
+          </p>
+        </div>
+      )}
+      {!bivariateFn && !empty && election.legendData && (
         <div className={LEGEND_BOX}>
           <MapLegend data={election.legendData} legend={data.colorLegend} level={level} year={year} />
         </div>

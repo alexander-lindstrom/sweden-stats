@@ -184,6 +184,43 @@ export function fetchKoladaMunicipality(kpiId: string, year: number): Promise<Re
   return dataCache.get(key)!;
 }
 
+// ── The years an indicator has ───────────────────────────────────────────────
+
+// Kolada does not say which years an indicator has, and they differ a great deal:
+// some start in 1990, some in 2023, surveys come every other year. What it does
+// answer in one small request is every year's value for a handful of areas. These
+// are spread over the country and over sizes, since a survey is not answered by
+// every municipality every time.
+const SAMPLE_MUNICIPALITIES = ['0180', '1480', '1280', '0380', '2480', '2584', '1060', '2361', '0114', '1883'];
+const SAMPLE_REGIONS        = ['0001', '0014', '0012', '0024'];
+
+export interface KoladaYears {
+  Region:       number[];
+  Municipality: number[];
+}
+
+/** The years an indicator has a total for, per level, in a sample of areas. */
+export async function fetchKoladaYears(kpiId: string): Promise<KoladaYears> {
+  const regions        = new Set<number>();
+  const municipalities = new Set<number>();
+  let url: string | null =
+    `${BASE_URL}/data/kpi/${kpiId}/municipality/${[...SAMPLE_MUNICIPALITIES, ...SAMPLE_REGIONS].join(',')}?per_page=5000`;
+
+  while (url) {
+    const res = await koladaFetch(url, `years fetch (${kpiId})`);
+    const page: KoladaPage = await res.json();
+    for (const entry of page.values) {
+      if (!entry.values.some(v => v.gender === 'T' && v.value != null)) { continue; }
+      if (REGION_CODE_RE.test(entry.municipality))            { regions.add(entry.period); }
+      else if (MUNICIPALITY_CODE_RE.test(entry.municipality)) { municipalities.add(entry.period); }
+    }
+    url = proxyUrl(page.next_url);
+  }
+
+  const sorted = (years: Set<number>) => [...years].sort((a, b) => a - b);
+  return { Region: sorted(regions), Municipality: sorted(municipalities) };
+}
+
 // ── KPI catalog ───────────────────────────────────────────────────────────────
 
 export interface KoladaKpiMeta {

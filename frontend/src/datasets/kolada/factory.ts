@@ -1,5 +1,5 @@
 import type { AdminLevel, ChartType, DatasetDescriptor } from '../types';
-import type { KoladaKpiMeta } from './api';
+import type { KoladaKpiMeta, KoladaYears } from './api';
 import { fetchKoladaScalar } from './api';
 import { yearRange } from '../years';
 
@@ -43,12 +43,43 @@ export interface KoladaDescriptorConfig {
   unit:            string;
   availableYears:  number[];
   supportedLevels: AdminLevel[];
+  /** The years Kolada has per level, once asked (withKoladaYears). Absent until then. */
+  yearsByLevel?:   Partial<Record<AdminLevel, number[]>>;
 }
 
-// Default year range applied when exact available years are not known (pinned KPIs
-// from the catalog). Kolada metadata does not expose a year range, so we use a wide
-// window — some years will return empty data silently, which is benign.
+// The years offered until Kolada has been asked which ones the indicator has (the
+// catalogue does not say). Most indicators have far fewer; the rest show as empty.
 export const DEFAULT_KOLADA_YEARS = yearRange(2000, 2026);
+
+/**
+ * A config with the years Kolada has for it, and without a level it has nothing
+ * for. If the sample found nothing at all the config is returned as it was, and is
+ * asked about again another time.
+ */
+export function withKoladaYears(cfg: KoladaDescriptorConfig, years: KoladaYears): KoladaDescriptorConfig {
+  const withData = (['Region', 'Municipality'] as const).filter(level => years[level].length > 0);
+  if (withData.length === 0) { return cfg; }
+  // The catalogue's levels where they have data. (A few indicators are filed under
+  // one level and reported at the other: then the levels that have data.)
+  const declared = cfg.supportedLevels.filter(level => (withData as AdminLevel[]).includes(level)) as typeof withData;
+  const levels   = declared.length > 0 ? declared : withData;
+  return {
+    ...cfg,
+    supportedLevels: levels,
+    availableYears:  [...new Set(levels.flatMap(level => years[level]))].sort((a, b) => a - b),
+    yearsByLevel:    Object.fromEntries(levels.map(level => [level, years[level]])),
+  };
+}
+
+/** "2015–2026", or "2010–2026, 9 år" where years are missing in between. */
+export function describeYears(years: number[]): string {
+  if (years.length === 0) { return ''; }
+  const first = years[0];
+  const last  = years[years.length - 1];
+  if (first === last) { return String(first); }
+  const whole = last - first + 1 === years.length;
+  return `${first}–${last}${whole ? '' : `, ${years.length} år`}`;
+}
 
 // ── Config builder from catalog metadata ──────────────────────────────────────
 
@@ -79,6 +110,7 @@ export function makeKoladaDescriptor(cfg: KoladaDescriptorConfig): DatasetDescri
     category:        'kolada',
     source:          'Kolada',
     availableYears:  cfg.availableYears,
+    yearsByLevel:    cfg.yearsByLevel,
     supportedLevels: levels,
     supportedViews:  ['map', 'chart', 'table'],
     chartTypes,
