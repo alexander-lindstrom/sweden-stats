@@ -129,8 +129,9 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
     }
     if (useLogY) {
       const s = d3.scaleLog().domain([yMin, yMax]).range([innerH, 0]).nice();
-      yTickVals = s.ticks(5);
-      yFn = s; yAxisDef = d3.axisLeft(s).ticks(5).tickFormat(yTickFmt);
+      // A log scale ignores a tick count below one per decade, so thin them here too.
+      yTickVals = sparseLogTicks(s.ticks());
+      yFn = s; yAxisDef = d3.axisLeft(s).tickValues(yTickVals).tickFormat(yTickFmt);
     } else {
       const s = d3.scaleLinear().domain([yMin, yMax]).range([innerH, 0]).nice();
       yTickVals = s.ticks(5);

@@ -27,11 +27,12 @@ const FIELD_LABELS: Record<string, string> = {
 
 // Stable field→slot mapping in the theme's series colours; indices chosen for color-semantic fit.
 const FIELD_COLOR_INDICES: Record<string, number> = {
-  '20': 0, '10': 1, '45': 2, '40': 3, '70': 4, '60': 5, '80': 6, '999': 9,
+  '20': 0, '10': 1, '45': 2, '40': 3, '70': 4, '60': 5, '80': 6,
 };
-const FIELD_COLORS: Record<string, string> = Object.fromEntries(
-  Object.entries(FIELD_COLOR_INDICES).map(([code, i]) => [code, CT.categorical[i]])
-);
+const FIELD_COLORS: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(FIELD_COLOR_INDICES).map(([code, i]) => [code, CT.categorical[i]])),
+  '999': CT.other,
+};
 
 function yearToSchoolYear(year: number): string {
   return `${year - 1}/${String(year).slice(2)}`;
@@ -111,7 +112,7 @@ async function fetchAntalSnapshot(year: number): Promise<DonutDatasetResult> {
       code:  fc,
       label: FIELD_LABELS[fc] ?? fc,
       value: totals[fc],
-      color: FIELD_COLORS[fc] ?? CT.categorical[9],
+      color: FIELD_COLORS[fc] ?? CT.other,
     }))
     // Largest first; Övrigt ('999') always last regardless of size.
     .sort((a, b) => {

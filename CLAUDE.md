@@ -83,11 +83,11 @@ The processed JSON files (`state_expenses_1997_2025.json`, `state_revenue_2006_2
 These patterns are established and must be followed consistently. Full rationale in `docs/ui-design-system.md`.
 
 ### Colours and the theme
-Every colour, the font and the radius are values in `src/theme/standard.ts` (shape: `src/theme/types.ts`). Never write a hex colour anywhere else; ESLint refuses it (the parties' colours in `datasets/parties.ts` are the exception).
+Every colour, the font and the radius are values in a theme file: `src/theme/ink.ts` (Bläck, light, the default) and `src/theme/night.ts` (Natt, dark), both of the shape in `src/theme/types.ts` and listed in `themes.ts`. The toolbar's light/dark button stores the choice and reloads the page, since charts and map read the theme once. Never write a hex colour anywhere else; ESLint refuses it (the parties' colours in `datasets/parties.ts` are the exception).
 - **Markup**: theme classes only — `neutral-*` (text, borders, quiet fills), `brand-*` (accent, selected), `compare-*` (compared area), `danger-*`, `alt-*` (second variable), `positive` / `negative`, `tooltip*`, `level-*`, and the shadcn names (`background`, `border`, `primary`, …). Tailwind's own families (`slate`, `gray`, `blue`, …) are removed from the palette, so such a class produces no CSS. Page and panel backgrounds are `bg-background`, not `bg-white`. `text-2xs` is the 11 px size.
 - **D3 charts**: `CT.*` from `chartTokens.ts`, the scales (`theme.neutral[400]`), and `TEXT.fine / tick / label` for font sizes.
 - **Map**: `theme.map.*`.
-- A new kind of colour is a new field in `types.ts` and `standard.ts` (and in `cssVariables.ts` plus `tailwind.config.ts` if markup needs it as a class).
+- A new kind of colour is a new field in `types.ts` and in both theme files (and in `cssVariables.ts` plus `tailwind.config.ts` if markup needs it as a class).
 
 ### Section / eyebrow labels
 Use `<SectionLabel>` (`src/components/ui/SectionLabel.tsx`) for every small-caps label that appears above a control, stat, or section of content. Never write ad-hoc strings like `text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-400` inline. Use the `className` prop to layer dynamic styles (e.g. `group-hover`).

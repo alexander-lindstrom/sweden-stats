@@ -86,8 +86,9 @@ The sidebar nav items, the filter criterion toggle, the "Lägg till villkor" but
 
 ### 5. One theme (done)
 
-Every colour, the font and the corner radius come from one file of values,
-`src/theme/standard.ts`, typed by `src/theme/types.ts`. Nothing else in `src/` holds
+Every colour, the font and the corner radius come from a theme file of values:
+`src/theme/ink.ts` (Bläck, light, the default) and `src/theme/night.ts` (Natt, dark),
+both typed by `src/theme/types.ts`. Nothing else in `src/` holds
 a hex colour (ESLint refuses one), except the parties' own colours in
 `datasets/parties.ts`.
 

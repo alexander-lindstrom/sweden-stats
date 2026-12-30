@@ -19,6 +19,10 @@ export type Hue =
  * which cannot use classes.
  */
 export interface Theme {
+  /** What the theme is called where a person picks it. */
+  name: string;
+  /** Whether the page is light or dark, for form controls and scrollbars. */
+  scheme: 'light' | 'dark';
   /** Page and panel background: `bg-background`. */
   background: string;
   /** Text, borders and quiet fills: `neutral-*`. */
@@ -69,6 +73,8 @@ export interface Theme {
     womenOnDark: string;
     trendUp: string;
     trendDown: string;
+    /** "Övrigt": the rest, which is not a series of its own. */
+    other: string;
     /** Series colours, in the order they are handed out. */
     categorical: readonly string[];
     /** More of them, for the one chart that needs 21 (a point per county). */
@@ -87,8 +93,10 @@ export interface Theme {
     halo: string;           // the ring under a selected or compared outline
     selected: string;
     compared: string;
-    /** Stops of the ramp for classed values, light to dark. */
+    /** Stops of the ramp for classed values, from few to many. */
     sequential: readonly string[];
+    /** How far into the ramp the lowest class starts (0 uses all of it). */
+    sequentialStart: number;
     /** Low, middle and high of the ramp around a centre value. */
     diverging: readonly [string, string, string];
     /** Where a single party's ramp starts; it ends in the party's colour. */

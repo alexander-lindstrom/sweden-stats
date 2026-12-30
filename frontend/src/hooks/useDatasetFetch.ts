@@ -24,6 +24,7 @@ interface DatasetFetchResult {
 
 /** The theme's ramp for classed values, 0 (light) to 1 (dark). */
 const sequential = d3.interpolateRgbBasis([...theme.map.sequential]);
+const start = theme.map.sequentialStart;
 
 /**
  * Equal-count classes: each colour covers the same number of areas, so skewed
@@ -33,7 +34,7 @@ const sequential = d3.interpolateRgbBasis([...theme.map.sequential]);
 function buildQuantileScale(vals: number[]): { scale: (v: number) => string; breaks: number[]; colors: string[] } {
   const distinct = new Set(vals).size;
   const k        = Math.max(2, Math.min(vals.length <= 40 ? 5 : 7, distinct));
-  const colors   = d3.range(k).map(i => sequential(0.15 + (i / (k - 1)) * 0.85));
+  const colors   = d3.range(k).map(i => sequential(start + (i / (k - 1)) * (1 - start)));
   const scale    = d3.scaleQuantile<string>().domain(vals).range(colors);
   return { scale: (v: number) => scale(v), breaks: scale.quantiles(), colors };
 }

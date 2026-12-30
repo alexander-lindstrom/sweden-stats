@@ -1,5 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleHelp } from 'lucide-react';
+import { CircleHelp, Moon, Sun } from 'lucide-react';
+import { isDark, toggleDarkMode } from '@/theme';
 import { FeatureProfile } from '@/components/profile/FeatureProfile';
 import { MapLegend } from '@/components/map/MapLegend';
 import { MapSidebar } from '@/components/map/MapSidebar';
@@ -658,6 +659,16 @@ export default function MapPage() {
               </>
             )}
           </div>
+
+          {/* Light or dark */}
+          <button
+            onClick={toggleDarkMode}
+            aria-label={isDark ? 'Byt till ljust läge' : 'Byt till mörkt läge'}
+            title={isDark ? 'Ljust läge' : 'Mörkt läge'}
+            className="self-center flex-shrink-0 ml-2 flex items-center justify-center w-7 h-7 rounded-lg transition-colors border bg-background border-neutral-200 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700"
+          >
+            {isDark ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
+          </button>
 
           {/* Panel toggle */}
           <button

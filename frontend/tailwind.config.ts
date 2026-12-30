@@ -2,7 +2,7 @@ import tailwindAnimate from "tailwindcss-animate";
 import plugin from "tailwindcss/plugin";
 import type { Config } from "tailwindcss";
 import { cssVariables } from "./src/theme/cssVariables";
-import { standard } from "./src/theme/standard";
+import { DEFAULT_THEME, THEMES } from "./src/theme/themes";
 import { STEPS } from "./src/theme/types";
 
 // Every colour class resolves to a CSS variable that the theme fills in
@@ -64,7 +64,7 @@ const config: Config = {
         sans: ["var(--font-sans)"],
       },
       fontSize: {
-        "2xs": `${standard.text.tick}px`,
+        "2xs": `${THEMES[DEFAULT_THEME].text.tick}px`,
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -97,7 +97,11 @@ const config: Config = {
   },
   plugins: [
     tailwindAnimate,
-    plugin(({ addBase }) => addBase({ ":root": cssVariables(standard) })),
+    // The default theme on :root, and every theme under its own data-theme value.
+    plugin(({ addBase }) => addBase({
+      ":root": cssVariables(THEMES[DEFAULT_THEME]),
+      ...Object.fromEntries(Object.entries(THEMES).map(([id, t]) => [`:root[data-theme="${id}"]`, cssVariables(t)])),
+    })),
   ],
 };
 

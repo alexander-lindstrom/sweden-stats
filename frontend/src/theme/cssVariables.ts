@@ -22,6 +22,7 @@ export function cssVariables(t: Theme): Record<string, string> {
     [`--level-${name.toLowerCase()}-foreground`, channels(c.foreground)],
   ]);
   return {
+    'color-scheme': t.scheme,
     ...scale('neutral', t.neutral),
     ...scale('brand', t.brand),
     ...scale('compare', t.compare),
