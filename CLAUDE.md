@@ -110,6 +110,9 @@ Use `<SectionLabel>` (`src/components/ui/SectionLabel.tsx`) for every small-caps
 - **Absolute-positioned tooltips** (within a `relative` container): write the classes inline but always use `bg-tooltip text-tooltip-foreground`, with `text-tooltip-muted` and `text-tooltip-faint` for lesser lines.
 - The existing `Tooltip` component (`src/components/ui/Tooltip.tsx`, forwardRef) is for D3 charts that need a permanently-mounted ref target.
 
+### Loading
+While a dataset is being fetched and there is nothing of it to show, the place it will appear says what is coming and from where: `StageLoading` (`pages/map/StageLoading.tsx`) in the chart and table stages, a note in the legend's place on the map. Both take their wording and timing from `useLoadingPhase` (nothing for the first 150 ms, so an answer from the cache does not flash; "… svarar långsamt" after 4 s). A change of year keeps the old data on screen instead. The thin bar at the top (`TopLoadingBar`) is the secondary sign. `Spinner` is for a small part of a panel.
+
 ### Number formatting
 Every number that reaches the screen goes through `src/utils/format.ts` (`formatNumber`, `formatCompact`, `formatWithUnit`, `formatPercent`, `formatSigned`), which is sv-SE only. Do not call `toLocaleString`, `toFixed` or `d3.format` for display text or axis ticks.
 
