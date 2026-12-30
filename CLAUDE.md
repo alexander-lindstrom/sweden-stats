@@ -61,7 +61,9 @@ Vector tile layers (Region, Municipality, RegSO, DeSO) are static files in `data
 
 Path alias `@/` resolves to `frontend/src/`.
 
-**State management**: React state in `MapPage`, split across hooks — `useNavigationState` (level, selection, drill stack; a level change is one call, `goToLevel`), `useDatasetState` (dataset, year, party), `useViewState` (view, chart type, bivariate/scatter), `useDatasetFetch` (data + colour scale).
+**State management**: React state in `MapPage`, split across hooks — `useNavigationState` (level, selection, drill stack; a level change is one call, `goToLevel`), `useDatasetState` (dataset, year, party), `useViewState` (view, chart type, bivariate/scatter), `useBreakdown`. `usePageData` takes that state and returns everything fetched and derived from it (`useDatasetFetch` for the dataset and its colour scale, the fetches beside it, the election and area-filter derivations); it changes no state.
+
+**Page** (`frontend/src/pages/`): `MapPage.tsx` holds the state and lays out the parts, which are in `pages/map/` and used nowhere else — `Toolbar`, `ContextStrip` (breadcrumb, year slider), `ViewControls` (chart type and the filter rows) and one stage per view (`MapStage`, `ChartStage`, `TableStage`). Chart types are a registry, `pages/map/charts.tsx`: one entry per `ChartType` with its frame, whether it sizes itself, and how it is drawn from the page's data. A new chart type is an entry there (plus the `ChartType` union and its label in `datasets/types.ts`), not a branch in the page.
 
 **Charts** (`frontend/src/components/visualizations/`): D3 charts — ranked bar, histogram, diverging, box plot, scatter, multi-line time series, sunburst + bar (state expenses), share bar, donut, population pyramid. Colours come from `CT` in `chartTokens.ts` (the theme's chart colours), sizes from `TEXT`; frame helper in `chartFrame.ts`.
 
