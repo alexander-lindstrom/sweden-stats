@@ -1,0 +1,55 @@
+{
+ "kind": "donut",
+ "items": [
+  {
+   "code": "16",
+   "label": "El",
+   "value": 125659,
+   "color": "#257de0"
+  },
+  {
+   "code": "905",
+   "label": "Flytande (ej förnybart)",
+   "value": 68815,
+   "color": "#71717a"
+  },
+  {
+   "code": "920",
+   "label": "Flytande (förnybart)",
+   "value": 55987,
+   "color": "#008a17"
+  },
+  {
+   "code": "14",
+   "label": "Fjärrvärme",
+   "value": 50365,
+   "color": "#f47230"
+  },
+  {
+   "code": "915",
+   "label": "Gas (ej förnybart)",
+   "value": 24374,
+   "color": "#a1a1aa"
+  },
+  {
+   "code": "925",
+   "label": "Fast (förnybart)",
+   "value": 23243,
+   "color": "#0b5a14"
+  },
+  {
+   "code": "910",
+   "label": "Fast (ej förnybart)",
+   "value": 16047,
+   "color": "#78716c"
+  },
+  {
+   "code": "930",
+   "label": "Gas (förnybart)",
+   "value": 693,
+   "color": "#7fd18b"
+  }
+ ],
+ "label": "Energikonsumtion per bränsle",
+ "unit": "GWh"
+}

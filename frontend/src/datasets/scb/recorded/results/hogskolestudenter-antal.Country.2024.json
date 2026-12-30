@@ -1,0 +1,55 @@
+{
+ "kind": "donut",
+ "items": [
+  {
+   "code": "20",
+   "label": "Juridik & samhällsvet.",
+   "value": 234042,
+   "color": "#257de0"
+  },
+  {
+   "code": "10",
+   "label": "Humaniora & teologi",
+   "value": 112394,
+   "color": "#f47230"
+  },
+  {
+   "code": "45",
+   "label": "Teknik",
+   "value": 105280,
+   "color": "#00b894"
+  },
+  {
+   "code": "40",
+   "label": "Naturvetenskap",
+   "value": 84441,
+   "color": "#f2a600"
+  },
+  {
+   "code": "70",
+   "label": "Vård & omsorg",
+   "value": 41939,
+   "color": "#ee7fac"
+  },
+  {
+   "code": "60",
+   "label": "Medicin & odontologi",
+   "value": 38203,
+   "color": "#008a17"
+  },
+  {
+   "code": "80",
+   "label": "Konstnärligt",
+   "value": 16551,
+   "color": "#6a4ce2"
+  },
+  {
+   "code": "999",
+   "label": "Övrigt",
+   "value": 27890,
+   "color": "#a1a1aa"
+  }
+ ],
+ "label": "Högskolestudenter per område",
+ "unit": "studenter"
+}

@@ -1,14 +1,14 @@
-import { buildStrides, buildReverseIndex, parseScbValue } from '@/util/jsonstat';
 import { AdminLevel, CategoryShare, CategoricalShareResult, DatasetDescriptor, DonutDatasetResult, TimeSeriesNode } from '../types';
 import { yearRange } from '../years';
 import { CT } from '@/components/visualizations/chartTokens';
+import type { JsonStat2Response } from '@/util/scb';
+import { queryTable, sumBy } from './table';
 
 // ── TAB5325 ───────────────────────────────────────────────────────────────────
 // "Studenter i högskoleutbildning på grundnivå och avancerad nivå efter område"
 // National only. Gender × field-of-study × academic year.
 // ContentsCode 000003CJ = absolute count (antal). We compute % per field ourselves.
 
-const DATA_URL = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5325/data?outputFormat=json-stat2';
 
 // ── Shared constants ──────────────────────────────────────────────────────────
 
@@ -48,30 +48,14 @@ function schoolYearToDate(sy: string): string {
 
 // ── Shared fetch ──────────────────────────────────────────────────────────────
 
-interface ScbResponse {
-  id:        string[];
-  size:      number[];
-  value:     (number | null)[];
-  dimension: Record<string, {
-    category: { index: Record<string, number>; label: Record<string, string> };
-  }>;
-}
-
-async function fetchRaw(schoolYears: string[]): Promise<ScbResponse> {
-  const res = await fetch(DATA_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      selection: [
-        { variableCode: 'UtbildnOmr',   valueCodes: FIELD_CODES          },
-        { variableCode: 'Kon',          valueCodes: ['1', '2']            },
-        { variableCode: 'ContentsCode', valueCodes: ['000003CJ']          },
-        { variableCode: 'Tid',          valueCodes: schoolYears           },
-      ],
-    }),
+/** Students per field, sex and school year, for the school years asked for. */
+function fetchStudents(schoolYears: string[]): Promise<JsonStat2Response> {
+  return queryTable('TAB5325', {
+    UtbildnOmr:   FIELD_CODES,
+    Kon:          ['1', '2'],
+    ContentsCode: ['000003CJ'],
+    Tid:          schoolYears,
   });
-  if (!res.ok) { throw new Error(`TAB5325 fetch failed: ${res.status}`); }
-  return res.json();
 }
 
 // ── Constants for gender ──────────────────────────────────────────────────────
@@ -87,24 +71,7 @@ const CATEGORIES: CategoryShare[] = [
 // ── hogskolestudenterAntal: enrollment counts ─────────────────────────────────
 
 async function fetchAntalSnapshot(year: number): Promise<DonutDatasetResult> {
-  const schoolYear = yearToSchoolYear(year);
-  const data       = await fetchRaw([schoolYear]);
-
-  const dimIds  = data.id;
-  const sizes   = data.size;
-  const strides = buildStrides(sizes);
-
-  const fieldDimIdx  = dimIds.indexOf('UtbildnOmr');
-  const indexToField = buildReverseIndex(data.dimension['UtbildnOmr'].category);
-  const totals: Record<string, number> = {};
-
-  for (let i = 0; i < data.value.length; i++) {
-    const num = parseScbValue(data.value[i]);
-    if (num === null) { continue; }
-    const fieldCode = indexToField[Math.floor(i / strides[fieldDimIdx]) % sizes[fieldDimIdx]];
-    if (!fieldCode) { continue; }
-    totals[fieldCode] = (totals[fieldCode] ?? 0) + num;
-  }
+  const totals = sumBy(await fetchStudents([yearToSchoolYear(year)]), 'UtbildnOmr');
 
   const items = FIELD_CODES
     .filter(fc => totals[fc] !== undefined)
@@ -125,30 +92,7 @@ async function fetchAntalSnapshot(year: number): Promise<DonutDatasetResult> {
 }
 
 async function fetchAntalTimeSeries(): Promise<TimeSeriesNode[]> {
-  const data = await fetchRaw(SCHOOL_YEARS);
-
-  const dimIds  = data.id;
-  const sizes   = data.size;
-  const strides = buildStrides(sizes);
-
-  const fieldDimIdx  = dimIds.indexOf('UtbildnOmr');
-  const tidDimIdx    = dimIds.indexOf('Tid');
-  const indexToField = buildReverseIndex(data.dimension['UtbildnOmr'].category);
-  const indexToTid   = buildReverseIndex(data.dimension['Tid'].category);
-
-  const totals: Record<string, Record<string, number>> = {};
-
-  for (let i = 0; i < data.value.length; i++) {
-    const num = parseScbValue(data.value[i]);
-    if (num === null) { continue; }
-
-    const fieldCode = indexToField[Math.floor(i / strides[fieldDimIdx]) % sizes[fieldDimIdx]];
-    const sy        = indexToTid  [Math.floor(i / strides[tidDimIdx])   % sizes[tidDimIdx]];
-    if (!fieldCode || !sy) { continue; }
-
-    if (!totals[fieldCode]) { totals[fieldCode] = {}; }
-    totals[fieldCode][sy] = (totals[fieldCode][sy] ?? 0) + num;
-  }
+  const totals = sumBy(await fetchStudents(SCHOOL_YEARS), 'UtbildnOmr', 'Tid');
 
   return FIELD_CODES.filter(fc => totals[fc]).map(fc => ({
     id:     fc,
@@ -181,32 +125,7 @@ export const hogskolestudenterAntal: DatasetDescriptor = {
 // ── hogskolestudenter: gender breakdown ───────────────────────────────────────
 
 async function fetchSnapshot(year: number): Promise<CategoricalShareResult> {
-  const schoolYear = yearToSchoolYear(year);
-  const data       = await fetchRaw([schoolYear]);
-
-  const dimIds = data.id;
-  const sizes  = data.size;
-  const strides = buildStrides(sizes);
-
-  const fieldDimIdx = dimIds.indexOf('UtbildnOmr');
-  const konDimIdx   = dimIds.indexOf('Kon');
-
-  const indexToField = buildReverseIndex(data.dimension['UtbildnOmr'].category);
-  const indexToKon   = buildReverseIndex(data.dimension['Kon'].category);
-
-  const counts: Record<string, Record<string, number>> = {};
-
-  for (let i = 0; i < data.value.length; i++) {
-    const num = parseScbValue(data.value[i]);
-    if (num === null) { continue; }
-
-    const fieldCode = indexToField[Math.floor(i / strides[fieldDimIdx]) % sizes[fieldDimIdx]];
-    const konCode   = indexToKon  [Math.floor(i / strides[konDimIdx])   % sizes[konDimIdx]];
-    if (!fieldCode || !konCode) { continue; }
-
-    if (!counts[fieldCode]) { counts[fieldCode] = {}; }
-    counts[fieldCode][konCode] = (counts[fieldCode][konCode] ?? 0) + num;
-  }
+  const counts = sumBy(await fetchStudents([yearToSchoolYear(year)]), 'UtbildnOmr', 'Kon');
 
   const rows = FIELD_CODES.filter(fc => counts[fc]).map(fc => {
     const men   = counts[fc][MAN_CODE]    ?? 0;
@@ -225,36 +144,8 @@ async function fetchSnapshot(year: number): Promise<CategoricalShareResult> {
 }
 
 async function fetchGenderTimeSeries(): Promise<TimeSeriesNode[]> {
-  const data = await fetchRaw(SCHOOL_YEARS);
-
-  const dimIds = data.id;
-  const sizes  = data.size;
-  const strides = buildStrides(sizes);
-
-  const fieldDimIdx = dimIds.indexOf('UtbildnOmr');
-  const konDimIdx   = dimIds.indexOf('Kon');
-  const tidDimIdx   = dimIds.indexOf('Tid');
-
-  const indexToField = buildReverseIndex(data.dimension['UtbildnOmr'].category);
-  const indexToKon   = buildReverseIndex(data.dimension['Kon'].category);
-  const indexToTid   = buildReverseIndex(data.dimension['Tid'].category);
-
-  // counts[fieldCode][schoolYear][konCode] = count
-  const counts: Record<string, Record<string, Record<string, number>>> = {};
-
-  for (let i = 0; i < data.value.length; i++) {
-    const num = parseScbValue(data.value[i]);
-    if (num === null) { continue; }
-
-    const fieldCode = indexToField[Math.floor(i / strides[fieldDimIdx]) % sizes[fieldDimIdx]];
-    const konCode   = indexToKon  [Math.floor(i / strides[konDimIdx])   % sizes[konDimIdx]];
-    const sy        = indexToTid  [Math.floor(i / strides[tidDimIdx])   % sizes[tidDimIdx]];
-    if (!fieldCode || !konCode || !sy) { continue; }
-
-    if (!counts[fieldCode])      { counts[fieldCode] = {}; }
-    if (!counts[fieldCode][sy])  { counts[fieldCode][sy] = {}; }
-    counts[fieldCode][sy][konCode] = (counts[fieldCode][sy][konCode] ?? 0) + num;
-  }
+  // counts[field][school year][sex]
+  const counts = sumBy(await fetchStudents(SCHOOL_YEARS), 'UtbildnOmr', 'Tid', 'Kon');
 
   return FIELD_CODES.filter(fc => counts[fc]).map(fc => {
     const points = SCHOOL_YEARS

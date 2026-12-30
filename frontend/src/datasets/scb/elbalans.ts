@@ -1,141 +1,28 @@
-import { JsonStat2Response } from '@/util/scb';
-import { buildReverseIndex, buildStrides, parseScbValue, postScbQuery } from '@/util/jsonstat';
-import { AdminLevel, DatasetDescriptor, DatasetResult, ScalarDatasetResult, ViewType } from '../types';
-import { stripCodePrefix } from '@/utils/labelFormatting';
-import { ALL_MUNICIPALITIES, getMunicipalityNames } from './areas';
+import { AdminLevel, DatasetDescriptor, ScalarDatasetResult, ViewType } from '../types';
+import { ENERGY_YEARS, FUEL, PRODUCTION, USE, fetchEnergyByArea, unsupportedLevel } from './energy';
 
-// ── Elbalans — electricity production (TAB3451) minus electricity consumption
-//    (TAB3654, Bränsle='16') per region ───────────────────────────────────────
+// Electricity produced (TAB3451) against electricity used (TAB3654, fuel 'El'), per
+// county and municipality: the difference in GWh, and the ratio.
 
-const PRODUCTION_URL =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB3451/data?outputFormat=json-stat2';
+async function fetchBalance(level: AdminLevel, year: number, mode: 'absolute' | 'ratio'): Promise<ScalarDatasetResult> {
+  if (level !== 'Region' && level !== 'Municipality') { unsupportedLevel('Elbalans', level); }
 
-const CONSUMPTION_URL =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB3654/data?outputFormat=json-stat2';
-
-const REGION_CODES = [
-  '01', '03', '04', '05', '06', '07', '08', '09', '10',
-  '12', '13', '14', '17', '18', '19', '20', '21', '22', '23', '24', '25',
-];
-
-const PRODUCTION_CODES = ['4.1', '4.2', '4.7', '4.5+4.6', '4.3+4.4'];
-
-const CONSUMER_CODES = ['911', '921', '931', '941', '951', '98', '97', '964'];
-
-const FIRST_YEAR = 2009;
-const LAST_YEAR  = 2024;
-const AVAILABLE_YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
-
-// ── Shared: extract per-region MWh totals with Totalt-fallback ───────────────
-// Uses the SCB "Totalt" row when available; falls back to summing individual
-// categories when Totalt is null (SCB redacts the total when publishing it
-// would reveal a redacted component).
-
-function extractWithFallback(
-  data: JsonStat2Response,
-  categoryDimName: string,
-  totalCode: string,
-  externalLabels?: Record<string, string>,
-): { values: Record<string, number>; labels: Record<string, string> } {
-  const dimIds  = data.id;
-  const sizes   = data.size;
-  const strides = buildStrides(sizes);
-
-  const regionDimIdx = dimIds.indexOf('Region');
-  const catDimIdx    = dimIds.indexOf(categoryDimName);
-  const regionDim    = data.dimension['Region'];
-  const catDim       = data.dimension[categoryDimName];
-  const indexToRegion = buildReverseIndex(regionDim.category);
-  const indexToCat    = buildReverseIndex(catDim.category);
-
-  const totals:   Record<string, number | null> = {};
-  const partials: Record<string, number> = {};
-  const labels:   Record<string, string> = {};
-
-  for (let i = 0; i < data.value.length; i++) {
-    const regionIdx = Math.floor(i / strides[regionDimIdx]) % sizes[regionDimIdx];
-    const catIdx    = Math.floor(i / strides[catDimIdx])    % sizes[catDimIdx];
-    const code    = indexToRegion[regionIdx];
-    const catCode = indexToCat[catIdx];
-    if (!code || !catCode) { continue; }
-
-    if (!labels[code]) {
-      labels[code] = externalLabels?.[code]
-        ?? stripCodePrefix(regionDim.category.label[code] ?? code);
-    }
-
-    const num = parseScbValue(data.value[i]);
-    if (num === null) {
-      if (catCode === totalCode && !(code in totals)) {
-        totals[code] = null;
-      }
-      continue;
-    }
-
-    if (catCode === totalCode) {
-      totals[code] = num;
-    } else if (typeof totals[code] !== 'number') {
-      partials[code] = (partials[code] ?? 0) + num;
-    }
-  }
-
-  const values: Record<string, number> = {};
-  for (const code of Object.keys(labels)) {
-    const total = totals[code];
-    if (total !== null && total !== undefined) {
-      values[code] = total;
-    } else if (partials[code] !== undefined) {
-      values[code] = partials[code];
-    }
-  }
-
-  return { values, labels };
-}
-
-// ── Fetch: balance scalar ────────────────────────────────────────────────────
-
-async function fetchBalance(
-  regionCodes: string[],
-  year: number,
-  mode: 'absolute' | 'ratio',
-  externalLabels?: Record<string, string>,
-): Promise<ScalarDatasetResult> {
-  const [prodData, consData] = await Promise.all([
-    postScbQuery(PRODUCTION_URL, [
-      { variableCode: 'Region',          valueCodes: regionCodes },
-      { variableCode: 'Produktionssatt', valueCodes: [...PRODUCTION_CODES, 'Totalt'] },
-      { variableCode: 'Bransle',         valueCodes: ['17'] },
-      { variableCode: 'ContentsCode',    valueCodes: ['EN0203AD'] },
-      { variableCode: 'Tid',            valueCodes: [String(year)] },
-    ]),
-    postScbQuery(CONSUMPTION_URL, [
-      { variableCode: 'Region',             valueCodes: regionCodes },
-      { variableCode: 'Forbrukningskategri', valueCodes: [...CONSUMER_CODES, '999'] },
-      { variableCode: 'Bransle',            valueCodes: ['16'] },
-      { variableCode: 'ContentsCode',       valueCodes: ['EN0203AE'] },
-      { variableCode: 'Tid',               valueCodes: [String(year)] },
-    ]),
+  const [produced, used] = await Promise.all([
+    fetchEnergyByArea(PRODUCTION, FUEL.producedTotal, level, year),
+    fetchEnergyByArea(USE,        FUEL.electricity,   level, year),
   ]);
 
-  const prod = extractWithFallback(prodData, 'Produktionssatt', 'Totalt', externalLabels);
-  const cons = extractWithFallback(consData, 'Forbrukningskategri', '999', externalLabels);
-
-  const allCodes = new Set([...Object.keys(prod.values), ...Object.keys(cons.values)]);
   const values: Record<string, number> = {};
   const labels: Record<string, string> = {};
+  for (const code of new Set([...Object.keys(produced.values), ...Object.keys(used.values)])) {
+    const p = produced.values[code];
+    const u = used.values[code];
+    if (p === undefined || u === undefined) { continue; }
 
-  for (const code of allCodes) {
-    const p = prod.values[code];
-    const c = cons.values[code];
-    if (p === undefined || c === undefined) { continue; }
-
-    labels[code] = prod.labels[code] ?? cons.labels[code] ?? code;
-
-    if (mode === 'ratio') {
-      values[code] = c > 0 ? Math.round((p / c) * 100) / 100 : 0;
-    } else {
-      values[code] = Math.round((p - c) / 1000);
-    }
+    labels[code] = produced.labels[code] ?? used.labels[code] ?? code;
+    values[code] = mode === 'ratio'
+      ? (u > 0 ? Math.round((p / u) * 100) / 100 : 0)
+      : Math.round((p - u) / 1000);
   }
 
   return {
@@ -147,41 +34,11 @@ async function fetchBalance(
   };
 }
 
-// ── Fetch routers ────────────────────────────────────────────────────────────
-
-async function fetchAbsolut(level: AdminLevel, year: number): Promise<DatasetResult> {
-  switch (level) {
-    case 'Region':
-      return fetchBalance(REGION_CODES, year, 'absolute');
-    case 'Municipality': {
-      const labels = await getMunicipalityNames();
-      return fetchBalance(ALL_MUNICIPALITIES, year, 'absolute', labels);
-    }
-    default:
-      throw new Error(`Elbalans: unsupported level "${level}"`);
-  }
-}
-
-async function fetchKvot(level: AdminLevel, year: number): Promise<DatasetResult> {
-  switch (level) {
-    case 'Region':
-      return fetchBalance(REGION_CODES, year, 'ratio');
-    case 'Municipality': {
-      const labels = await getMunicipalityNames();
-      return fetchBalance(ALL_MUNICIPALITIES, year, 'ratio', labels);
-    }
-    default:
-      throw new Error(`Elbalans: unsupported level "${level}"`);
-  }
-}
-
-// ── Descriptors ──────────────────────────────────────────────────────────────
-
 const SHARED = {
   category:        'energi' as const,
   source:          'SCB',
   group:           'elbalans',
-  availableYears:  AVAILABLE_YEARS,
+  availableYears:  ENERGY_YEARS,
   supportedLevels: ['Region', 'Municipality'] as AdminLevel[],
   supportedViews:  ['map', 'chart', 'table'] as ViewType[],
   chartTypes: {
@@ -198,7 +55,7 @@ export const elbalansAbsolut: DatasetDescriptor = {
   groupLabel:      'Elbalans',
   colorScaleType:  'diverging',
   divergingCenter: 0,
-  fetch:           fetchAbsolut,
+  fetch:           (level, year) => fetchBalance(level, year, 'absolute'),
 };
 
 export const elbalansKvot: DatasetDescriptor = {
@@ -208,5 +65,5 @@ export const elbalansKvot: DatasetDescriptor = {
   shortLabel:      'Kvot',
   colorScaleType:  'diverging',
   divergingCenter: 1,
-  fetch:           fetchKvot,
+  fetch:           (level, year) => fetchBalance(level, year, 'ratio'),
 };

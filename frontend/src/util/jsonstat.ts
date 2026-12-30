@@ -9,14 +9,6 @@ export interface MetadataResponse {
   }>;
 }
 
-export function buildReverseIndex(
-  cat: { index: Record<string, number> },
-): Record<number, string> {
-  const map: Record<number, string> = {};
-  for (const [code, idx] of Object.entries(cat.index)) { map[idx] = code; }
-  return map;
-}
-
 export function buildStrides(sizes: number[]): number[] {
   const strides: number[] = new Array(sizes.length).fill(1);
   for (let i = sizes.length - 2; i >= 0; i--) {

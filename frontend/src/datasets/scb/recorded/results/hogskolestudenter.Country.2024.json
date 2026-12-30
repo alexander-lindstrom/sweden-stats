@@ -1,0 +1,83 @@
+{
+ "kind": "categorical-share",
+ "categories": [
+  {
+   "code": "1",
+   "label": "Män",
+   "color": "#257de0"
+  },
+  {
+   "code": "2",
+   "label": "Kvinnor",
+   "color": "#ee7fac"
+  }
+ ],
+ "rows": [
+  {
+   "code": "10",
+   "label": "Humaniora & teologi",
+   "shares": {
+    "1": 35.5,
+    "2": 64.5
+   }
+  },
+  {
+   "code": "20",
+   "label": "Juridik & samhällsvet.",
+   "shares": {
+    "1": 34.9,
+    "2": 65.1
+   }
+  },
+  {
+   "code": "40",
+   "label": "Naturvetenskap",
+   "shares": {
+    "1": 52.6,
+    "2": 47.4
+   }
+  },
+  {
+   "code": "45",
+   "label": "Teknik",
+   "shares": {
+    "1": 61,
+    "2": 39
+   }
+  },
+  {
+   "code": "60",
+   "label": "Medicin & odontologi",
+   "shares": {
+    "1": 25.6,
+    "2": 74.4
+   }
+  },
+  {
+   "code": "70",
+   "label": "Vård & omsorg",
+   "shares": {
+    "1": 16.2,
+    "2": 83.8
+   }
+  },
+  {
+   "code": "80",
+   "label": "Konstnärligt",
+   "shares": {
+    "1": 35,
+    "2": 65
+   }
+  },
+  {
+   "code": "999",
+   "label": "Övrigt",
+   "shares": {
+    "1": 40.3,
+    "2": 59.7
+   }
+  }
+ ],
+ "label": "Könsfördelning",
+ "unit": "%"
+}

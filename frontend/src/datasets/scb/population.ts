@@ -1,29 +1,16 @@
-import { JsonStat2Response } from '@/util/scb';
-import { buildStrides, buildReverseIndex, parseScbValue, postScbQuery } from '@/util/jsonstat';
+import type { JsonStat2Response } from '@/util/scb';
 import { AdminLevel, DatasetDescriptor, ScalarDatasetResult, GeoHierarchyNode } from '../types';
-import { stripLanSuffix, stripOuterParens, stripCodePrefix } from '@/utils/labelFormatting';
-import { getGeoLabels } from '../geoLabels';
-import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, SMALL_AREA_YEARS, getMunicipalityNames, scbAreaCode } from './areas';
+import { stripLanSuffix, stripOuterParens } from '@/utils/labelFormatting';
+import { COUNTY_CODES, SMALL_AREA_YEARS, scbAreaCode } from './areas';
 import { yearRange } from '../years';
+import { ALL_AREAS, type AreaLevel, isSmallArea, labelsOf, queryTable, scalarResult, sumBy } from './table';
 
-// ── TAB5444 constants (Country → Region, Region → Municipality) ──────────────
-//    Monthly, 2000M01–2024M12, and not continued. Later years come from TAB6574.
-
-const REGION_CODES = [
-  '01', '03', '04', '05', '06', '07', '08', '09', '10',
-  '12', '13', '14', '17', '18', '19', '20', '21', '22', '23', '24', '25',
-];
-
-const DATA_URL_5444 =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB5444/data?outputFormat=json-stat2';
+// TAB5444: residents per month, 2000M01–2024M12, by single year of age. Counties and
+// municipalities. Not continued; later years come from TAB6574.
 const LAST_YEAR_5444 = 2024;
 
-// ── TAB6574 constants ────────────────────────────────────────────────────────
-//    Yearly, 31 December, 2010 on. RegSO and DeSO in every year the map's areas
-//    have, and counties and municipalities from 2025.
-
-const DATA_URL_6574 =
-  'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6574/data?outputFormat=json-stat2';
+// TAB6574: residents on 31 December, 2010 on, by five-year band. RegSO and DeSO in
+// every year the map's areas have, and counties and municipalities from 2025.
 
 // ── Shared types ─────────────────────────────────────────────────────────────
 
@@ -32,89 +19,6 @@ export interface PyramidRow {
   ageLabel: string;  // display: '0–4', '5–9', ..., '80+'
   men:   number;     // absolute count
   women: number;
-}
-
-// ── JSON-stat2 aggregation ───────────────────────────────────────────────────
-
-interface AggregatedData {
-  values: Record<string, number>;
-  labels: Record<string, string>;
-}
-
-/**
- * Aggregate JSON-stat2 values by the "Region" dimension, summing all other
- * dimensions (age, sex, …).  Labels are the response's own.
- */
-function aggregateByRegion(data: JsonStat2Response): AggregatedData {
-  const dimIds = data.id;
-  const sizes  = data.size;
-  const strides = buildStrides(sizes);
-
-  const regionDimIdx = dimIds.indexOf('Region');
-  if (regionDimIdx === -1) {
-    throw new Error('SCB response missing "Region" dimension');
-  }
-
-  const regionDim = data.dimension['Region'];
-  const indexToCode = buildReverseIndex(regionDim.category);
-
-  const values: Record<string, number> = {};
-  for (let i = 0; i < data.value.length; i++) {
-    const num = parseScbValue(data.value[i]);
-    if (num === null) { continue; }
-    const regionIdx = Math.floor(i / strides[regionDimIdx]) % sizes[regionDimIdx];
-    const code = indexToCode[regionIdx];
-    if (code) {
-      values[code] = (values[code] ?? 0) + num;
-    }
-  }
-
-  const labels: Record<string, string> = {};
-  for (const [code, label] of Object.entries(regionDim.category.label as Record<string, string>)) {
-    labels[code] = stripCodePrefix(label);
-  }
-
-  return { values, labels };
-}
-
-/**
- * Like aggregateByRegion but preserves the Tid dimension instead of summing over it.
- * Returns `{ year: { regionCode: totalPopulation } }`, summing all other dimensions
- * (Kon, ContentsCode, …) at each year/region combination.
- */
-function parseMultiYearByRegion(
-  data: JsonStat2Response,
-  years: number[],
-): Record<number, Record<string, number>> {
-  const dimIds = data.id;
-  const sizes  = data.size;
-  const strides = buildStrides(sizes);
-
-  const regionDimIdx = dimIds.indexOf('Region');
-  const tidDimIdx    = dimIds.indexOf('Tid');
-  if (regionDimIdx === -1) { throw new Error('SCB response missing "Region" dimension'); }
-  if (tidDimIdx    === -1) { throw new Error('SCB response missing "Tid" dimension'); }
-
-  const regionDim = data.dimension['Region'];
-  const indexToCode = buildReverseIndex(regionDim.category);
-
-  const result: Record<number, Record<string, number>> = {};
-  for (const year of years) { result[year] = {}; }
-
-  for (let i = 0; i < data.value.length; i++) {
-    const num = parseScbValue(data.value[i]);
-    if (num === null) { continue; }
-
-    const regionIdx = Math.floor(i / strides[regionDimIdx]) % sizes[regionDimIdx];
-    const tidIdx    = Math.floor(i / strides[tidDimIdx])    % sizes[tidDimIdx];
-    const code      = indexToCode[regionIdx];
-    if (code) {
-      const year = years[tidIdx];
-      result[year][code] = (result[year][code] ?? 0) + num;
-    }
-  }
-
-  return result;
 }
 
 // ── Multi-year session cache ──────────────────────────────────────────────────
@@ -162,6 +66,11 @@ const AGE_BAND_CODES: Record<string, string[]> = {
 
 const ALL_PYRAMID_AGE_CODES_5444 = PYRAMID_AGE_CODES.flatMap(b => AGE_BAND_CODES[b]);
 
+/** The band each single year of age belongs to. */
+const BAND_OF_AGE: Record<string, string> = Object.fromEntries(
+  Object.entries(AGE_BAND_CODES).flatMap(([band, ages]) => ages.map(age => [age, band])),
+);
+
 const pyramidCache    = new Map<string, PyramidRow[]>();
 const pyramidInflight = new Map<string, Promise<PyramidRow[]>>();
 
@@ -183,26 +92,15 @@ export async function fetchPopulationMultiYear(
   if (inflight) { return inflight; }
 
   const promise = (async () => {
-    const tidCodes = years.map(y => `${y}M12`);
-    let data: JsonStat2Response;
-
-    if (level === 'Municipality') {
-      data = await postDataQuery5444([
-        { variableCode: 'Region',       valueCodes: ALL_MUNICIPALITIES },
-        { variableCode: 'Kon',          valueCodes: ['1', '2'] },
-        { variableCode: 'ContentsCode', valueCodes: ['000003O5'] },
-        { variableCode: 'Tid',          valueCodes: tidCodes },
-      ]);
-    } else {
-      data = await postDataQuery5444([
-        { variableCode: 'Region',       valueCodes: REGION_CODES },
-        { variableCode: 'Kon',          valueCodes: ['1', '2'] },
-        { variableCode: 'ContentsCode', valueCodes: ['000003O5'] },
-        { variableCode: 'Tid',          valueCodes: tidCodes },
-      ]);
-    }
-
-    const result = parseMultiYearByRegion(data, years);
+    const data = await queryTable('TAB5444', {
+      Region:       level === 'Municipality' ? ALL_AREAS.Municipality : COUNTY_CODES,
+      Kon:          ['1', '2'],
+      ContentsCode: ['000003O5'],
+      Tid:          years.map(december),
+    });
+    const perMonth = sumBy(data, 'Tid', 'Region');
+    const result: Record<number, Record<string, number>> = {};
+    for (const year of years) { result[year] = perMonth[december(year)] ?? {}; }
     multiYearCache.set(cacheKey, result);
     multiYearInflight.delete(cacheKey);
     return result;
@@ -212,151 +110,81 @@ export async function fetchPopulationMultiYear(
   return promise;
 }
 
-/**
- * Strip the SCB vintage suffix (_RegSO2025, _DeSO2025, …) from region codes
- * so they match the bare codes the map tiles carry.
- */
-function stripSuffixes(raw: AggregatedData): AggregatedData {
-  const values: Record<string, number> = {};
-  const labels: Record<string, string> = {};
-  for (const [code, value] of Object.entries(raw.values)) {
-    values[code.replace(/_(RegSO|DeSO)\d+$/, '')] = value;
+// ── Queries ──────────────────────────────────────────────────────────────────
+
+/** TAB5444's period for the end of a year. */
+function december(year: number): string {
+  return `${year}M12`;
+}
+
+/** Residents on 31 December of `year`, every area of a level. */
+function queryResidents(level: AreaLevel, year: number): Promise<JsonStat2Response> {
+  if (isSmallArea(level) || year > LAST_YEAR_5444) {
+    return queryTable('TAB6574', {
+      Region:       ALL_AREAS[level],
+      Alder:        ['totalt'],
+      Kon:          ['1+2'],
+      ContentsCode: ['000007Y7'],
+      Tid:          [String(year)],
+    });
   }
-  for (const [code, label] of Object.entries(raw.labels)) {
-    labels[code.replace(/_(RegSO|DeSO)\d+$/, '')] = label;
-  }
-  return { values, labels };
+  return queryTable('TAB5444', {
+    Region:       ALL_AREAS[level],
+    Kon:          ['1', '2'],
+    ContentsCode: ['000003O5'],
+    Tid:          [december(year)],
+  });
 }
 
-// ── Fetch functions ──────────────────────────────────────────────────────────
-
-async function postDataQuery5444(
-  selection: Array<{ variableCode: string; valueCodes: string[] }>,
-): Promise<JsonStat2Response> {
-  return postScbQuery(DATA_URL_5444, selection);
-}
-
-async function postDataQuery6574(codes: string[], year: number): Promise<JsonStat2Response> {
-  return postScbQuery(DATA_URL_6574, [
-    { variableCode: 'Region',       valueCodes: codes },
-    { variableCode: 'Alder',        valueCodes: ['totalt'] },
-    { variableCode: 'Kon',          valueCodes: ['1+2'] },
-    { variableCode: 'ContentsCode', valueCodes: ['000007Y7'] },
-    { variableCode: 'Tid',          valueCodes: [String(year)] },
-  ]);
-}
-
-/** Residents of counties or municipalities on 31 December of `year`. */
-function postCountiesOrMunicipalities(codes: string[], year: number): Promise<JsonStat2Response> {
-  if (year > LAST_YEAR_5444) { return postDataQuery6574(codes, year); }
-  return postDataQuery5444([
-    { variableCode: 'Region',       valueCodes: codes },
-    { variableCode: 'Kon',          valueCodes: ['1', '2'] },
-    { variableCode: 'ContentsCode', valueCodes: ['000003O5'] },
-    { variableCode: 'Tid',          valueCodes: [`${year}M12`] },
-  ]);
+async function readResidents(level: AreaLevel, year: number) {
+  const data = await queryResidents(level, year);
+  return { values: sumBy(data, 'Region'), labels: labelsOf(data) };
 }
 
 /**
- * Parse a JSON-stat2 response into PyramidRows, aggregating by 5-year bands.
- * `bandForResponseIdx` maps each response age-dimension index to a band index
- * in PYRAMID_AGE_CODES (or -1 if the code is not part of any band).
+ * The pyramid's rows from an answer by age and sex. `bandOf` says which five-year
+ * band an age code of the answer belongs to; without it the codes are the bands.
  */
-function parsePyramidResponse(
-  data: JsonStat2Response,
-  bandForResponseIdx: number[],
-): PyramidRow[] {
-  const dimIds  = data.id;
-  const sizes   = data.size;
-  const strides = buildStrides(sizes);
-
-  const alderDimIdx = dimIds.indexOf('Alder');
-  const konDimIdx   = dimIds.indexOf('Kon');
-  const konDim      = data.dimension['Kon'];
-  const menKonIdx   = konDim.category.index['1'] ?? 0;
-  const womenKonIdx = konDim.category.index['2'] ?? 1;
-
-  const mensValues:  number[] = new Array(PYRAMID_AGE_CODES.length).fill(0);
-  const womenValues: number[] = new Array(PYRAMID_AGE_CODES.length).fill(0);
-
-  for (let i = 0; i < data.value.length; i++) {
-    const num = parseScbValue(data.value[i]);
-    if (num === null) { continue; }
-    const ageIdx  = Math.floor(i / strides[alderDimIdx]) % sizes[alderDimIdx];
-    const konIdx  = Math.floor(i / strides[konDimIdx])   % sizes[konDimIdx];
-    const bandIdx = bandForResponseIdx[ageIdx];
-    if (bandIdx === -1) { continue; }
-    if (konIdx === menKonIdx)        { mensValues[bandIdx]  += num; }
-    else if (konIdx === womenKonIdx) { womenValues[bandIdx] += num; }
+function pyramidRows(data: JsonStat2Response, bandOf?: Record<string, string>): PyramidRow[] {
+  const men:   Record<string, number> = {};
+  const women: Record<string, number> = {};
+  for (const [age, perSex] of Object.entries(sumBy(data, 'Alder', 'Kon'))) {
+    const band = bandOf ? bandOf[age] : age;
+    if (band === undefined) { continue; }
+    men[band]   = (men[band]   ?? 0) + (perSex['1'] ?? 0);
+    women[band] = (women[band] ?? 0) + (perSex['2'] ?? 0);
   }
-
-  return PYRAMID_AGE_CODES.map((code, i) => ({
+  return PYRAMID_AGE_CODES.map(code => ({
     ageCode:  code,
     ageLabel: pyramidAgeLabel(code),
-    men:      mensValues[i]  ?? 0,
-    women:    womenValues[i] ?? 0,
+    men:      men[code]   ?? 0,
+    women:    women[code] ?? 0,
   }));
 }
 
 /**
- * Fetch a population pyramid from TAB6574. `scbCode` is the area as the table
- * names it: a county or municipality code, or scbAreaCode() of a RegSO or DeSO.
+ * A pyramid from TAB6574, which has the five-year bands. `scbCode` is the area as the
+ * table names it: a county or municipality code, or scbAreaCode() of a RegSO or DeSO.
  */
-async function fetchPyramidFromTab6574(
-  scbCode: string,
-  year: number,
-): Promise<PyramidRow[]> {
-  const res = await fetch(DATA_URL_6574, {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      selection: [
-        { variableCode: 'Region',       valueCodes: [scbCode] },
-        { variableCode: 'Alder',        valueCodes: PYRAMID_AGE_CODES },
-        { variableCode: 'Kon',          valueCodes: ['1', '2'] },
-        { variableCode: 'ContentsCode', valueCodes: ['000007Y7'] },
-        { variableCode: 'Tid',          valueCodes: [`${year}`] },
-      ],
-    }),
-  });
-  if (!res.ok) { throw new Error(`SCB API error: ${res.status} ${res.statusText}`); }
-  const data: JsonStat2Response = await res.json();
-
-  // TAB6574 already uses 5-year codes → each response age index maps 1:1 to a band.
-  const bandForResponseIdx = PYRAMID_AGE_CODES.map((_, i) => i);
-  return parsePyramidResponse(data, bandForResponseIdx);
+async function fetchPyramidFromTab6574(scbCode: string, year: number): Promise<PyramidRow[]> {
+  return pyramidRows(await queryTable('TAB6574', {
+    Region:       [scbCode],
+    Alder:        PYRAMID_AGE_CODES,
+    Kon:          ['1', '2'],
+    ContentsCode: ['000007Y7'],
+    Tid:          [`${year}`],
+  }));
 }
 
-/**
- * Fetch a population pyramid from TAB5444 (Region / Municipality).
- * TAB5444 uses single-year ages (0–100+); we reaggregate into 5-year bands.
- */
-async function fetchPyramidFromTab5444(
-  areaCode: string,
-  year: number,
-): Promise<PyramidRow[]> {
-  const data: JsonStat2Response = await postDataQuery5444([
-    { variableCode: 'Region',       valueCodes: [areaCode] },
-    { variableCode: 'Alder',        valueCodes: ALL_PYRAMID_AGE_CODES_5444 },
-    { variableCode: 'Kon',          valueCodes: ['1', '2'] },
-    { variableCode: 'ContentsCode', valueCodes: ['000003O5'] },
-    { variableCode: 'Tid',          valueCodes: [`${year}M12`] },
-  ]);
-
-  // Build a mapping: response age-dim index → 5-year band index.
-  const alderDim = data.dimension['Alder'];
-  const nAgeResponse = data.size[data.id.indexOf('Alder')];
-  const bandForResponseIdx: number[] = new Array(nAgeResponse).fill(-1);
-  for (let bandIdx = 0; bandIdx < PYRAMID_AGE_CODES.length; bandIdx++) {
-    for (const singleCode of AGE_BAND_CODES[PYRAMID_AGE_CODES[bandIdx]]) {
-      const responseIdx = alderDim.category.index[singleCode];
-      if (responseIdx !== undefined) {
-        bandForResponseIdx[responseIdx] = bandIdx;
-      }
-    }
-  }
-
-  return parsePyramidResponse(data, bandForResponseIdx);
+/** A pyramid from TAB5444, whose single years of age are added up into the bands. */
+async function fetchPyramidFromTab5444(areaCode: string, year: number): Promise<PyramidRow[]> {
+  return pyramidRows(await queryTable('TAB5444', {
+    Region:       [areaCode],
+    Alder:        ALL_PYRAMID_AGE_CODES_5444,
+    Kon:          ['1', '2'],
+    ContentsCode: ['000003O5'],
+    Tid:          [december(year)],
+  }), BAND_OF_AGE);
 }
 
 /**
@@ -396,48 +224,20 @@ export async function fetchAgeGenderBreakdown(
   return promise;
 }
 
-async function fetchByCounty(year: number): Promise<ScalarDatasetResult> {
-  const data = await postCountiesOrMunicipalities(REGION_CODES, year);
-  const { values, labels } = aggregateByRegion(data);
-  return { kind: 'scalar', values, labels, label: 'Folkmängd', unit: 'personer' };
-}
-
-async function fetchByMunicipality(year: number): Promise<ScalarDatasetResult> {
-  const data = await postCountiesOrMunicipalities(ALL_MUNICIPALITIES, year);
-  const { values, labels } = aggregateByRegion(data);
-  return { kind: 'scalar', values, labels, label: 'Folkmängd', unit: 'personer' };
-}
-
-async function fetchByRegso(year: number): Promise<ScalarDatasetResult> {
-  const [data, parentLabels, geoLabels] = await Promise.all([
-    postDataQuery6574(ALL_REGSO, year),
-    getMunicipalityNames(),
-    getGeoLabels('regso'),
-  ]);
-  const { values, labels } = stripSuffixes(aggregateByRegion(data));
-  return { kind: 'scalar', values, labels: { ...labels, ...geoLabels }, label: 'Folkmängd', unit: 'personer', parentLabels };
-}
-
-async function fetchByDeso(year: number): Promise<ScalarDatasetResult> {
-  const [data, parentLabels, geoLabels] = await Promise.all([
-    postDataQuery6574(ALL_DESO, year),
-    getMunicipalityNames(),
-    getGeoLabels('deso'),
-  ]);
-  const { values, labels } = stripSuffixes(aggregateByRegion(data));
-  return { kind: 'scalar', values, labels: { ...labels, ...geoLabels }, label: 'Folkmängd', unit: 'personer', parentLabels };
+function fetchResidents(level: AreaLevel, year: number): Promise<ScalarDatasetResult> {
+  return scalarResult(level, 'Folkmängd', 'personer', readResidents(level, year));
 }
 
 // ── Hierarchy builder ────────────────────────────────────────────────────────
 
 export async function fetchPopulationHierarchy(year: number): Promise<GeoHierarchyNode> {
   const [countyResult, municipalityResult] = await Promise.all([
-    fetchByCounty(year),
-    fetchByMunicipality(year),
+    fetchResidents('Region', year),
+    fetchResidents('Municipality', year),
   ]);
 
   // Build läns nodes with their kommuner as children.
-  const lans: GeoHierarchyNode[] = REGION_CODES.map((countyCode) => {
+  const lans: GeoHierarchyNode[] = COUNTY_CODES.map((countyCode) => {
     const countyName  = stripLanSuffix(countyResult.labels[countyCode] ?? countyCode);
     const countyValue = countyResult.values[countyCode] ?? 0;
 
@@ -471,16 +271,9 @@ export async function fetchPopulationHierarchy(year: number): Promise<GeoHierarc
 
 // ── Descriptor ───────────────────────────────────────────────────────────────
 
+/** The whole country has no map of its own: its charts are drawn from the counties. */
 async function fetchPopulation(level: AdminLevel, year: number): Promise<ScalarDatasetResult> {
-  switch (level) {
-    case 'Country':      return fetchByCounty(year);
-    case 'Region':       return fetchByCounty(year);
-    case 'Municipality': return fetchByMunicipality(year);
-    case 'RegSO':        return fetchByRegso(year);
-    case 'DeSO':         return fetchByDeso(year);
-    default:
-      throw new Error(`Population dataset: unsupported level "${level}"`);
-  }
+  return fetchResidents(level === 'Country' ? 'Region' : level, year);
 }
 
 export const population: DatasetDescriptor = {
