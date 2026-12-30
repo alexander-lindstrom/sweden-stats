@@ -50,3 +50,9 @@ html, body {
 a {
   @apply text-primary hover:underline;
 }
+
+/* The map canvas takes keyboard focus (arrow keys pan it). Shift counts as a key press, so
+   a shift-click to compare would otherwise frame the whole map in the browser's focus ring. */
+.maplibregl-canvas:focus-visible {
+  outline: none;
+}

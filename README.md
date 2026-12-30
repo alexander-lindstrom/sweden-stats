@@ -9,7 +9,7 @@ switch level, and the map, charts and tables update in place. Live at
 
 | Directory     | What                                                        |
 |---------------|-------------------------------------------------------------|
-| `frontend/`   | React + Vite + OpenLayers + D3 app (the whole UI)           |
+| `frontend/`   | React + Vite + MapLibre + D3 app (the whole UI)             |
 | `backend/`    | FastAPI service serving pre-processed ESV budget data       |
 | `processing/` | Python scripts: ESV CSV exports to JSON, boundaries to tiles |
 | `data/`       | Processed JSON served by the backend; boundary tiles        |

@@ -50,8 +50,52 @@ Of the 1.7–2.1 s, about 0.4 s is the app and the tiles, 0.6 s the dataset on s
 and the rest the background results, each a task of 100–150 ms with a pause before
 the next.
 
+## The map is drawn on the GPU
+
+The map was OpenLayers until December 2026. It drew each layer on its own full-screen
+canvas and composited them every frame, so the cost was in drawing, not in script: with
+the CPU slowed 4×, panning the län level (21 areas) blocked the main thread for some 3 s
+in a ten-second test, and every interaction dropped frames at every level.
+
+It is now MapLibre GL (`components/map/MapView.tsx`). Main thread blocked, in ms, on a
+production build with the CPU slowed 4×, measured 2026-12-30:
+
+| Interaction          | OpenLayers | MapLibre |
+|----------------------|-----------:|---------:|
+| Pan, kommun          |      2 685 |      157 |
+| Wheel zoom in, DeSO  |        904 |      122 |
+| Wheel zoom out, DeSO |      1 454 | 529–1 266 |
+| Hover sweep, kommun  |        376 |    0–127 |
+| Click to zoom, DeSO  |        573 |      873 |
+| Whole test, 4 levels |     16 485 | 4 703–6 781 |
+
+The test browser has no GPU and drew MapLibre in software, its worst case, and the
+figures vary between runs (ranges are two runs). Smoothness on a real GPU was judged
+by eye.
+
+Three things in the component are there for speed:
+
+- **Colours are feature state.** A dataset, year or filter change writes each area's
+  colour to its feature; no tile is parsed again.
+- **Outlines sit on a second copy of each tile source.** The hovered, selected and
+  compared outlines and a selected area's parts are picked by filter. A filter change
+  makes MapLibre lay out every layer of that source again, in a worker: on the areas'
+  own source that is every polygon on screen (440–500 ms to settle at DeSO), on the
+  copy a handful of outlines (100–180 ms).
+- **The hover outline waits for the pointer to rest** (50 ms); the tooltip does not.
+  Sweeping the pointer over the national DeSO view, a pointer move was handled within
+  50–57 ms at the 95th percentile, against 125 ms when every area crossed was outlined.
+
+The selection panel's ranks are a binary search in a sorted array kept per dataset
+result (`useAreaStats.ts`); they were a scan of every area on each render.
+
+The cost is download size: the map chunk is 270 kB gzipped against 93 kB, plus a
+507 kB worker file, both fetched once and cached for good.
+
 ## What remains
 
+- **Click to zoom at RegSO and DeSO is no better than before** on a slow CPU: the
+  selection panel renders in the same frames as the map starts to move.
 - **SCB is slow the first time it sees a query**: 3–8 s for a DeSO query it has not
   answered recently, 0.1–0.2 s after that. Nothing in the browser can change this. A
   scheduled job that keeps a snapshot of the latest year would; it was considered

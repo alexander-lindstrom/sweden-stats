@@ -3,7 +3,7 @@ import * as Accordion from '@radix-ui/react-accordion';
 import { ChevronDown, LibraryBig, SlidersHorizontal } from 'lucide-react';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { SectionLabel } from '@/components/ui/SectionLabel';
-import { BaseMapKey, baseMaps, baseMapLabels } from '@/components/map/BaseMaps';
+import { BaseMapKey, baseMapTiles, baseMapLabels } from '@/components/map/BaseMaps';
 import { ADMIN_LEVELS, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { getDatasetsForLevel } from '@/datasets/registry';
 import type { AdminLevel, DatasetCategory, DatasetDescriptor, FilterCriterion } from '@/datasets/types';
@@ -403,7 +403,7 @@ export function MapSidebar({
               <Dropdown
                 value={selectedBase}
                 onChange={val => onBaseChange(val as BaseMapKey)}
-                options={(['None', ...Object.keys(baseMaps)] as BaseMapKey[]).map(key => ({ value: key, label: baseMapLabels[key] }))}
+                options={(['None', ...Object.keys(baseMapTiles)] as BaseMapKey[]).map(key => ({ value: key, label: baseMapLabels[key] }))}
               />
               {selectedBase !== 'None' && (
                 <div>
