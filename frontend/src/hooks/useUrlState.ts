@@ -3,6 +3,7 @@ import { useLocation, useNavigationType, useSearchParams } from 'react-router-do
 import type { AdminLevel, ChartType, ViewType } from '@/datasets/types';
 import { ADMIN_LEVELS } from '@/datasets/adminLevels';
 import { DATASETS } from '@/datasets/registry';
+import { decodeCriteria, encodeCriteria, type Criterion } from '@/datasets/criteria';
 
 const VALID_VIEWS:  readonly ViewType[]  = ['map', 'chart', 'table', 'profile'];
 const VALID_CHARTS: readonly ChartType[] = [
@@ -20,6 +21,8 @@ export interface UrlInitialValues {
   activeView:        ViewType | null;
   activeChartType:   ChartType | null;
   activeBreakdownId: string | null;
+  /** The urval's ranges; none when the urval is off. */
+  criteria:          Criterion[];
 }
 
 export interface UrlSyncState {
@@ -32,7 +35,12 @@ export interface UrlSyncState {
   activeView:        ViewType;
   activeChartType:   ChartType;
   activeBreakdownId: string | null;
+  criteria:          Criterion[];
 }
+
+// A Kolada indicator the reader has added is not in the registry: its id is let
+// through, and the page falls back to what the level has if it is not added here.
+const isDatasetId = (id: string) => DATASETS.some(d => d.id === id) || id.startsWith('kolada-');
 
 function parseInitialValues(p: URLSearchParams): UrlInitialValues {
   const rawLevel = p.get('level');
@@ -40,12 +48,8 @@ function parseInitialValues(p: URLSearchParams): UrlInitialValues {
     ? rawLevel as AdminLevel
     : null;
 
-  // A Kolada indicator the reader has added is not in the registry: its id is let
-  // through, and the page falls back to a dataset the level has if it is not added here.
   const rawDataset = p.get('dataset');
-  const selectedDatasetId = rawDataset && (DATASETS.some(d => d.id === rawDataset) || rawDataset.startsWith('kolada-'))
-    ? rawDataset
-    : null;
+  const selectedDatasetId = rawDataset && isDatasetId(rawDataset) ? rawDataset : null;
 
   const rawYear = p.get('year');
   const parsedYear = rawYear ? parseInt(rawYear, 10) : NaN;
@@ -77,11 +81,12 @@ function parseInitialValues(p: URLSearchParams): UrlInitialValues {
 
   const activeParty = p.get('party') || null;
   const activeBreakdownId = p.get('breakdown') || null;
+  const criteria = decodeCriteria(p.get('urval'), isDatasetId);
 
   return {
     selectedLevel, selectedFeature, comparisonFeature,
     selectedDatasetId, selectedYear, activeParty,
-    activeView, activeChartType, activeBreakdownId,
+    activeView, activeChartType, activeBreakdownId, criteria,
   };
 }
 
@@ -169,6 +174,11 @@ export function useUrlState(
 
     if (state.activeBreakdownId) {
       params.breakdown = state.activeBreakdownId;
+    }
+
+    const urval = encodeCriteria(state.criteria);
+    if (urval) {
+      params.urval = urval;
     }
 
     // Chart type only matters in chart view; the snap-to-available effect would

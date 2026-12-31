@@ -24,7 +24,6 @@ const BOTTOM     = 4;    // below the last
 const AXIS_ROOM  = 20;   // the x axis' tick labels, when it is drawn
 const REF_ROOM   = 14;   // the reference line's label, above the first row
 const EDGE_ROOM  = 4;    // between a figure and the edge of the chart
-const DIMMED     = { bar: 0.18, text: 0.3 };
 
 interface Hovered { code: string; name: string; value: number; x: number; y: number; }
 
@@ -50,11 +49,9 @@ interface RankedBarChartProps {
   /** Shift-click sets the comparison feature. */
   comparisonFeature?: { code: string; label: string } | null;
   onComparisonSelect?: (f: { code: string; label: string } | null) => void;
-  /** When set, non-matching bars are dimmed. */
-  matchingAreas?: Set<string> | null;
 }
 
-export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale, colorFn, rowMeta, rowGroup, reference = null, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect, matchingAreas }) => {
+export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale, colorFn, rowMeta, rowGroup, reference = null, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect }) => {
   const { containerRef, svgRef, dimensions } = useChartBase();
   const [hovered, setHovered] = useState<Hovered | null>(null);
 
@@ -141,7 +138,6 @@ export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale
     const tipOf = (v: number) => v !== 0 && x(v) === zero ? zero + Math.sign(v) : x(v);
     const midY  = (i: number) => i * ROW.height + ROW.height / 2;
     const marks = sorted.map(d => rowMark(d.code, selectedFeature?.code, comparisonFeature?.code));
-    const dimmed = (code: string) => !!matchingAreas && !matchingAreas.has(code);
 
     const rowBox   = { count: sorted.length, rowHeight: ROW.height, x: -column, width: svgWidth };
     const setHover = drawRowBands(g, rowBox, i => marks[i]);
@@ -173,8 +169,7 @@ export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale
       bars.append('path')
         .attr('d', barPath(zero + dir * inset, tip - dir * inset, barY(i) + inset, ROW.bar - 2 * inset))
         .attr('fill', sliver && edge !== 'none' ? edge : fill)
-        .attr('stroke', sliver ? 'none' : edge).attr('stroke-width', 1)
-        .attr('opacity', dimmed(d.code) ? DIMMED.bar : 1);
+        .attr('stroke', sliver ? 'none' : edge).attr('stroke-width', 1);
     });
 
     // Zero, where the bars go both ways from it.
@@ -200,10 +195,9 @@ export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale
     }
 
     sorted.forEach((d, i) => {
-      const fade = dimmed(d.code) ? DIMMED.text : 1;
-      drawRowLabel(g, { y: midY(i), text: d.name, column, mark: marks[i], opacity: fade });
+      drawRowLabel(g, { y: midY(i), text: d.name, column, mark: marks[i] });
       if (SHOW_VALUES) {
-        drawBarValue(g, { x: tipOf(d.value), y: midY(i), text: valueText(d.value), side: d.value < 0 ? -1 : 1, mark: marks[i], opacity: fade, lines: rx === null ? [] : [rx] });
+        drawBarValue(g, { x: tipOf(d.value), y: midY(i), text: valueText(d.value), side: d.value < 0 ? -1 : 1, mark: marks[i], lines: rx === null ? [] : [rx] });
       }
     });
 
@@ -237,7 +231,7 @@ export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale
       const idx = sorted.findIndex(d => d.code === selectedFeature.code);
       if (idx >= 0) { scrollRowIntoView(svgRef.current, top + midY(idx)); }
     }
-  }, [sorted, min, max, axis, figures, svgWidth, svgHeight, top, colorScale, colorFn, data.unit, reference, referenceShown, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect, matchingAreas, svgRef]);
+  }, [sorted, min, max, axis, figures, svgWidth, svgHeight, top, colorScale, colorFn, data.unit, reference, referenceShown, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect, svgRef]);
 
   return (
     <div ref={containerRef} className="w-full">

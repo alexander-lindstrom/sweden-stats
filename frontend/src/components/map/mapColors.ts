@@ -6,7 +6,7 @@ import { theme } from '@/theme';
 export const LAND = theme.map.land;
 /** An area the dataset has no value for. */
 export const NO_DATA = theme.map.noData;
-/** An area the filter excludes. */
+/** An area outside the urval. */
 export const FILTERED_OUT = theme.map.filteredOut;
-/** An area the filter keeps, when no dataset colours it. */
+/** An area inside the urval, when no dataset colours it. */
 export const FILTER_MATCH = theme.map.filterMatch;

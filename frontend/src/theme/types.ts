@@ -93,8 +93,8 @@ export interface Theme {
     land: string;           // areas when no dataset is shown
     noData: string;         // an area the dataset has no value for
     noResult: string;       // an area with no election result
-    filteredOut: string;    // an area the filter excludes
-    filterMatch: string;    // an area the filter keeps, when no dataset colours it
+    filteredOut: string;    // an area outside the urval
+    filterMatch: string;    // an area inside the urval, when no dataset colours it
     ink: string;            // boundary lines
     halo: string;           // the ring under a selected or compared outline
     selected: string;

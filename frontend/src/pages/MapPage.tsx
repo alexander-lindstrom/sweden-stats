@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FeatureProfile } from '@/components/profile/FeatureProfile';
 import { MapSidebar } from '@/components/map/MapSidebar';
 import { KoladaBrowsePanel } from '@/components/map/KoladaBrowsePanel';
-import { FilterBrowsePanel } from '@/components/map/FilterBrowsePanel';
 import { SelectionPanel, type ActiveStatSource } from '@/components/map/SelectionPanel';
 import { type BaseMapKey, FILL_OVER_IMAGERY } from '@/components/map/BaseMaps';
 import { TopLoadingBar } from '@/components/ui/TopLoadingBar';
 import { Toaster } from '@/components/ui/Toaster';
-import type { AdminLevel, FilterCriterion, SelectedFeature } from '@/datasets/types';
+import type { AdminLevel, SelectedFeature } from '@/datasets/types';
+import { carryToLevel, criterionDatasets, placed, UPPER_HALF, type Criterion } from '@/datasets/criteria';
+import { showToast } from '@/components/ui/toast';
 import { DATASETS } from '@/datasets/registry';
 import { LEVEL_LABELS } from '@/datasets/adminLevels';
 import { PARTY_LABELS } from '@/datasets/parties';
@@ -25,7 +26,9 @@ import { ViewControls } from './map/ViewControls';
 import { MapStage } from './map/MapStage';
 import { ChartStage } from './map/ChartStage';
 import { TableStage } from './map/TableStage';
-import { isContentSized, type ChartContext } from './map/charts';
+import { CHARTS, isContentSized, type ChartContext } from './map/charts';
+
+const NO_CRITERIA: Criterion[] = [];
 
 /**
  * The whole app: what the user has chosen (state, in the hooks below), what that
@@ -57,7 +60,6 @@ export default function MapPage() {
   const [desktopSidebarOpen,  setDesktopSidebarOpen]  = useState(true);
   const [mobileSidebarOpen,   setMobileSidebarOpen]   = useState(false);
   const [koladaBrowseOpen,    setKoladaBrowseOpen]    = useState(false);
-  const [filterPanelOpen,     setFilterPanelOpen]     = useState(false);
   const [mapResetToken,       setMapResetToken]       = useState(0);
   const [selectedBase,        setSelectedBase]        = useState<BaseMapKey>('None');
   const [fillOpacity,         setFillOpacity]         = useState(1.0);
@@ -69,10 +71,18 @@ export default function MapPage() {
   /** "Jämför" was pressed: the next selection anywhere becomes the comparison area. */
   const [comparePickMode,     setComparePickMode]     = useState(false);
 
-  // ── Filter state ───────────────────────────────────────────────────────
-  /** Whether threshold filter mode is active. */
-  const [filterEnabled,   setFilterEnabled]   = useState(false);
-  const [filterCriteria,  setFilterCriteria]  = useState<FilterCriterion[]>([]);
+  // ── Urval: the ranges the areas are narrowed by ────────────────────────
+  // Off, the criteria are kept, so the toolbar's button brings the same urval back.
+  const [criteria,         setCriteria]         = useState<Criterion[]>(initialValues.criteria);
+  const [urvalOn,          setUrvalOn]          = useState(initialValues.criteria.length > 0);
+  /** The dataset of the criterion whose range is open for editing. */
+  const [editingCriterion, setEditingCriterion] = useState<string | null>(null);
+  // The URL follows a moment behind: a handle being dragged is not written at every step.
+  const [urlCriteria,      setUrlCriteria]      = useState(criteria);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setUrlCriteria(criteria), 300);
+    return () => window.clearTimeout(timer);
+  }, [criteria]);
 
   // ── Navigation (geo cursor) ────────────────────────────────────────────
   const onSelectionChange = useCallback((feature: SelectedFeature | null, dismissed: boolean) => {
@@ -133,9 +143,11 @@ export default function MapPage() {
   } = ds;
 
   // ── View / chart type / bivariate / scatter ────────────────────────────
+  // An election has no one figure per area to narrow: the urval steps aside, and is
+  // back at a press of its button.
   const onElectionDataset = useCallback(() => {
-    setFilterEnabled(false);
-    setFilterCriteria([]);
+    setUrvalOn(false);
+    setEditingCriterion(null);
   }, []);
 
   const view = useViewState(
@@ -170,7 +182,7 @@ export default function MapPage() {
     scatterYDatasetId:   view.scatterYDatasetId,
     bivariateMode:       view.bivariateMode,
     bivariateYDatasetId: view.bivariateYDatasetId,
-    filterCriteria, filterEnabled,
+    criteria, urvalOn,
   });
   const { scalarResult } = data;
   const { partyRankingResult } = data.election;
@@ -186,8 +198,9 @@ export default function MapPage() {
     goToLevel('Region');
     setActiveView('map');
     setActiveChartType('bar');
-    setFilterEnabled(false);
-    setFilterCriteria([]);
+    setUrvalOn(false);
+    setCriteria([]);
+    setEditingCriterion(null);
     userDismissedPanel.current = false;
     setIsPanelOpen(false);
     setMobileSidebarOpen(false);
@@ -195,7 +208,7 @@ export default function MapPage() {
     setMapResetToken(t => t + 1);
   };
 
-  // Breadcrumb root: deselect and zoom out, but keep dataset, view, level and filters.
+  // Breadcrumb root: deselect and zoom out, but keep dataset, view, level and urval.
   const handleClearSelection = () => {
     setDrillStack([]);
     setSelectedFeature(null);
@@ -211,12 +224,71 @@ export default function MapPage() {
   };
   const dismissPanel = () => { userDismissedPanel.current = true; setIsPanelOpen(false); };
 
-  // A level change replaces a dataset the new level does not have, and drops the filter
-  // criteria, which are thresholds on that level's values. Both happen in the render that
-  // changes the level (goToLevel), so no fetch is started for a pair that does not exist.
+  // ── Urval: what the toolbar's button and the row do ───────────────────
+  const urvalDatasets = useMemo(() => criterionDatasets(allDatasets, selectedLevel), [allDatasets, selectedLevel]);
+  // Where there are areas to narrow: not for an election, the profile of one area, or a chart of something else.
+  const urvalApplies  = urvalDatasets.length > 0 && activeDescriptor?.group !== 'val'
+    && activeView !== 'profile' && (activeView !== 'chart' || !!CHARTS[activeChartType].perArea);
+
+  // A new criterion is on the dataset on screen if it can be, and opens at once.
+  const addCriterion = () => {
+    const free = urvalDatasets.filter(d => !criteria.some(c => c.datasetId === d.id));
+    const next = free.find(d => d.id === selectedDatasetId) ?? free[0];
+    if (!next) { return; }
+    setCriteria([...criteria.filter(c => urvalDatasets.some(d => d.id === c.datasetId)), { datasetId: next.id, min: null, max: null, place: UPPER_HALF }]);
+    setEditingCriterion(next.id);
+  };
+  const changeCriteria = (next: Criterion[]) => {
+    setCriteria(next);
+    // Without a criterion there is no urval, and no row for it.
+    if (next.length === 0) { setUrvalOn(false); setEditingCriterion(null); }
+  };
+  const toggleUrval = () => {
+    setEditingCriterion(null);
+    if (urvalOn) { setUrvalOn(false); return; }
+    setUrvalOn(true);
+    if (!criteria.some(c => urvalDatasets.some(d => d.id === c.datasetId))) { addCriterion(); }
+  };
+
+  // A criterion on a dataset the level does not have (a link from someone with another
+  // Kolada indicator added, an indicator taken away) would wait for values for ever: it goes.
+  useEffect(() => {
+    if (selectedLevel === 'Country') { return; }
+    const known = criteria.filter(c => urvalDatasets.some(d => d.id === c.datasetId));
+    if (known.length === criteria.length) { return; }
+    setCriteria(known);
+    if (known.length === 0) { setUrvalOn(false); }
+  }, [criteria, urvalDatasets, selectedLevel]);
+
+  // A range that is still a share of the areas becomes bounds once its dataset's values are in.
+  const urvalValues = data.urval.values;
+  useEffect(() => {
+    if (!criteria.some(c => c.place && urvalValues[c.datasetId])) { return; }
+    setCriteria(criteria.map(c => (c.place && urvalValues[c.datasetId] ? placed(c, urvalValues[c.datasetId].sorted) : c)));
+  }, [criteria, urvalValues]);
+
+  // A level change replaces a dataset the new level does not have, and carries the
+  // urval over: each range as the share of the areas it keeps, to be found again on the
+  // new level's values. Both happen in the render that changes the level (goToLevel),
+  // so no fetch is started for a pair that does not exist.
   levelChangeRef.current = (level) => {
     resetDatasetForLevel(level);
-    setFilterCriteria([]);
+    if (level === selectedLevel) { return; }
+    setEditingCriterion(null);
+    // Off, the ranges are another level's values and nothing says what share they kept.
+    if (!urvalOn) { setCriteria([]); return; }
+    const { kept, dropped } = carryToLevel(
+      criteria,
+      Object.fromEntries(Object.entries(urvalValues).map(([id, v]) => [id, v.sorted])),
+      // Nationell is one area: nothing is narrowed there, and nothing is lost on the way through.
+      level === 'Country' ? allDatasets : criterionDatasets(allDatasets, level),
+    );
+    setCriteria(kept);
+    if (kept.length === 0) { setUrvalOn(false); }
+    if (dropped.length > 0) {
+      const names = dropped.map(id => allDatasets.find(d => d.id === id)?.label ?? id).join(', ');
+      showToast(`${names} finns inte på nivån ${LEVEL_LABELS[level]} och togs bort ur urvalet.`);
+    }
   };
   // On mount, and when the list of datasets changes: make sure the dataset in use is one
   // the level has (a link without one, a Kolada figure that was unpinned).
@@ -237,6 +309,9 @@ export default function MapPage() {
     setActiveView(values.activeView ?? 'map');
     setActiveChartType(values.activeChartType ?? 'bar');
     setActiveBreakdownId(values.activeBreakdownId);
+    setEditingCriterion(null);
+    setUrvalOn(values.criteria.length > 0);
+    if (values.criteria.length > 0) { setCriteria(values.criteria); setUrlCriteria(values.criteria); }
   };
 
   // Browser tab reflects what is on screen — useful in history and when several tabs are open.
@@ -252,12 +327,14 @@ export default function MapPage() {
       selectedLevel, selectedFeature, comparisonFeature,
       selectedDatasetId, selectedYear, activeParty,
       activeView, activeChartType, activeBreakdownId,
+      criteria: urvalOn ? urlCriteria : NO_CRITERIA,
     });
   }, [
     syncUrl,
     selectedLevel, selectedFeature, comparisonFeature,
     selectedDatasetId, selectedYear, activeParty,
     activeView, activeChartType, activeBreakdownId,
+    urvalOn, urlCriteria,
   ]);
 
   // The dataset being explored, surfaced as the panel's first stat row. Only when
@@ -327,13 +404,10 @@ export default function MapPage() {
         desktopOpen={desktopSidebarOpen}
         mobileOpen={mobileSidebarOpen}
         onMobileClose={() => setMobileSidebarOpen(false)}
-        filterEnabled={filterEnabled}
-        filterCriteria={filterCriteria}
         fillOpacity={fillOpacity}
         onFillOpacityChange={setFillOpacity}
         extraDatasets={pinnedKolada.descriptors}
         onOpenKoladaBrowse={() => setKoladaBrowseOpen(true)}
-        onOpenFilterPanel={() => setFilterPanelOpen(true)}
       />
 
       {/* ── Centre panel ─────────────────────────────────────────────────── */}
@@ -352,6 +426,8 @@ export default function MapPage() {
           onTogglePanel={togglePanel}
           selectedFeature={selectedFeature}
           comparisonFeature={comparisonFeature}
+          urvalOn={urvalApplies ? urvalOn : null}
+          onToggleUrval={toggleUrval}
         />
 
         <ContextStrip
@@ -375,6 +451,10 @@ export default function MapPage() {
               data={data}
               activeBreakdownId={activeBreakdownId}
               onBreakdownChange={setActiveBreakdownId}
+              urval={urvalApplies && urvalOn ? {
+                level: selectedLevel, criteria, datasets: urvalDatasets, onChange: changeCriteria, onAdd: addCriterion,
+                editing: editingCriterion, onEditing: setEditingCriterion,
+              } : null}
               onSelectFeature={setSelectedFeature}
               onLanChange={setSelectedLan}
               onMuniChange={setSelectedMuni}
@@ -450,19 +530,6 @@ export default function MapPage() {
         pinnedConfigs={pinnedKolada.configs}
         onPin={pinnedKolada.pin}
         onUnpin={pinnedKolada.unpin}
-      />
-
-      <FilterBrowsePanel
-        open={filterPanelOpen}
-        onClose={() => setFilterPanelOpen(false)}
-        selectedLevel={selectedLevel}
-        filterEnabled={filterEnabled}
-        onFilterEnabledChange={setFilterEnabled}
-        criteria={filterCriteria}
-        onCriteriaChange={setFilterCriteria}
-        sortedValues={data.filterSortedValues}
-        matchingCount={data.filterMatchingCount}
-        loading={data.filterLoading}
       />
     </main>
   );

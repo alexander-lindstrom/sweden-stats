@@ -47,6 +47,8 @@ interface ChartDefinition {
   loading?: (c: ChartContext) => boolean;
   /** Says "choose a dataset" while there is none. */
   hintWithoutDataset?: boolean;
+  /** Draws the level's areas, one mark each: what an urval narrows. */
+  perArea?: boolean;
 }
 
 const PADDED      = 'w-full p-6';
@@ -58,16 +60,16 @@ const FILL        = 'w-full h-full p-6';
  */
 export const CHARTS: Record<ChartType, ChartDefinition> = {
   bar: {
-    frame: PADDED, contentSized: true, hintWithoutDataset: true,
-    render: ({ data, descriptor, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.scalarResult && (
-      <RankedBarChart data={data.scalarResult} colorScale={data.colorScale} reference={descriptor?.divergingCenter} selectedFeature={selectedFeature} onFeatureSelect={onSelect} comparisonFeature={comparisonFeature} onComparisonSelect={onCompare} matchingAreas={data.matchingAreas} />
+    frame: PADDED, contentSized: true, hintWithoutDataset: true, perArea: true,
+    render: ({ data, descriptor, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.chartScalar && (
+      <RankedBarChart data={data.chartScalar} colorScale={data.colorScale} reference={descriptor?.divergingCenter} selectedFeature={selectedFeature} onFeatureSelect={onSelect} comparisonFeature={comparisonFeature} onComparisonSelect={onCompare} />
     ),
   },
   histogram: {
-    frame: FILL, hintWithoutDataset: true,
-    render: ({ data, selectedFeature, comparisonFeature }) => data.scalarResult && (
+    frame: FILL, hintWithoutDataset: true, perArea: true,
+    render: ({ data, selectedFeature, comparisonFeature }) => data.chartScalar && (
       <Histogram
-        data={data.scalarResult}
+        data={data.chartScalar}
         colorScale={data.colorScale}
         classBreaks={data.colorLegend?.kind === 'classes' ? data.colorLegend.breaks : null}
         selectedFeature={selectedFeature}
@@ -76,7 +78,7 @@ export const CHARTS: Record<ChartType, ChartDefinition> = {
     ),
   },
   diverging: {
-    frame: PADDED, contentSized: true,
+    frame: PADDED, contentSized: true, perArea: true,
     render: ({ data, descriptor, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.areaFilter.filteredForDiverging && (
       <DivergingBarChart data={data.areaFilter.filteredForDiverging} center={descriptor?.divergingCenter} selectedFeature={selectedFeature} onFeatureSelect={onSelect} comparisonFeature={comparisonFeature} onComparisonSelect={onCompare} />
     ),
@@ -183,10 +185,10 @@ export const CHARTS: Record<ChartType, ChartDefinition> = {
     ),
   },
   scatter: {
-    frame: FILL,
-    render: ({ data, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.scalarResult && data.scatterYScalar && (
+    frame: FILL, perArea: true,
+    render: ({ data, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.chartScalar && data.scatterYScalar && (
       <ScatterPlot
-        xData={data.scalarResult}
+        xData={data.chartScalar}
         yData={data.scatterYScalar}
         selectedFeature={selectedFeature}
         onFeatureSelect={onSelect}
@@ -196,10 +198,10 @@ export const CHARTS: Record<ChartType, ChartDefinition> = {
     ),
   },
   boxplot: {
-    frame: PADDED, contentSized: true,
-    render: ({ data, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.scalarResult && (
+    frame: PADDED, contentSized: true, perArea: true,
+    render: ({ data, selectedFeature, comparisonFeature, onSelect, onCompare }) => data.chartScalar && (
       <BoxPlot
-        data={data.scalarResult}
+        data={data.chartScalar}
         colorScale={data.colorScale}
         selectedFeature={selectedFeature}
         comparisonFeature={comparisonFeature}
