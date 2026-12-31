@@ -2,6 +2,7 @@ import type { AdminLevel, ScalarDatasetResult } from '@/datasets/types';
 import { LEVEL_LABELS, LEVEL_BADGE } from '@/datasets/adminLevels';
 import { PopulationPyramid } from '@/components/visualizations/PopulationPyramid';
 import { ElectionDonut } from '@/components/visualizations/ElectionDonut';
+import { ElectionCompare } from '@/components/visualizations/ElectionCompare';
 import { ProfileSection } from './ProfileSection';
 import { ProfileCard } from './ProfileCard';
 import { RadarChart } from './RadarChart';
@@ -335,7 +336,7 @@ export function FeatureProfile({ selectedFeature, comparisonFeature = null, admi
               </ProfileCard>
             )}
             {showElection && (
-              <ProfileCard title={`Riksdagsval ${ELECTION_YEAR}`} subtitle="Andel av rösterna">
+              <ProfileCard title={`Riksdagsval ${ELECTION_YEAR}`} subtitle={isComparing ? 'Andel av rösterna, %' : 'Andel av rösterna'}>
                 {(votes.loading || (isComparing && compVotes.loading)) && <Spinner />}
                 {!votes.loading && !isComparing && (
                   votes.votes
@@ -343,16 +344,10 @@ export function FeatureProfile({ selectedFeature, comparisonFeature = null, admi
                     : <p className="text-sm text-neutral-400">Ingen data tillgänglig.</p>
                 )}
                 {isComparing && !votes.loading && !compVotes.loading && (
-                  <div className="space-y-3">
-                    <div>
-                      <AreaTag role="primary" className="text-2xs font-semibold text-neutral-700 mb-1">{selectedFeature.label}</AreaTag>
-                      {votes.votes ? <ElectionDonut votes={votes.votes} /> : <p className="text-xs text-neutral-400">Ingen data</p>}
-                    </div>
-                    <div>
-                      <AreaTag role="comparison" className="text-2xs font-semibold text-neutral-700 mb-1">{comparisonFeature!.label}</AreaTag>
-                      {compVotes.votes ? <ElectionDonut votes={compVotes.votes} /> : <p className="text-xs text-neutral-400">Ingen data</p>}
-                    </div>
-                  </div>
+                  <ElectionCompare
+                    primary={{ name: selectedFeature.label, votes: votes.votes }}
+                    comparison={{ name: comparisonFeature!.label, votes: compVotes.votes }}
+                  />
                 )}
               </ProfileCard>
             )}
