@@ -11,10 +11,16 @@ import { TEXT, theme } from '@/theme';
 export interface PopulationPyramidProps {
   data: PyramidRow[];
   /**
-   * The rows of an area whose pyramid stands beside this one. Both are then drawn
-   * on one x scale, so a bar of the same length is the same share in both.
+   * The rows of a second area, drawn over the bars as an outline on the same scale:
+   * where the line is outside a bar, the band is a larger share of that area.
    */
-  scaleWith?: PyramidRow[];
+  comparison?: PyramidRow[];
+  /**
+   * The areas' names. With `comparisonName` the chart says which area is the bars
+   * and which the line, under itself and in the tooltip.
+   */
+  name?:           string;
+  comparisonName?: string;
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -23,6 +29,8 @@ interface TooltipState {
   clientX: number;
   clientY: number;
   row:     PyramidRow;
+  /** The same band in the area compared with, where it has it. */
+  other:   PyramidRow | null;
 }
 
 // ── Layout ────────────────────────────────────────────────────────────────────
@@ -31,6 +39,7 @@ const MARGIN  = { top: 24, right: 10, bottom: 22, left: 10 };
 const LABEL_W = 48;   // the column of age bands between the two sides
 const BAR_R   = 3;
 const GAP     = 2;    // between two rows, which the card shows through
+const OUTLINE = 2;    // the compared area's line
 
 /** From this width the card has room for the five-year bands as they come. */
 const FIVE_YEAR_MIN = 480;
@@ -64,29 +73,48 @@ function maxShare(rows: PyramidRow[]): number {
   return rows.reduce((m, r) => Math.max(m, r.men / total, r.women / total), 0);
 }
 
+// ── The two areas' marks, the same under the chart and in the tooltip ────────
+
+/** The selected area: the bars, in the sexes' colours. */
+function BarsSwatch() {
+  return (
+    <span className="flex gap-px flex-shrink-0">
+      <span className="w-1.5 h-2 rounded-l-sm" style={{ backgroundColor: CT.men }} />
+      <span className="w-1.5 h-2 rounded-r-sm" style={{ backgroundColor: CT.women }} />
+    </span>
+  );
+}
+
+/** The compared area: the line. */
+function LineSwatch() {
+  return <span className="w-2.5 h-0.5 rounded flex-shrink-0" style={{ backgroundColor: CT.comparison }} />;
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 /**
  * Men to the left and women to the right of the age bands, each bar the band's share
  * of the area's whole population. The oldest are on top, as a population pyramid is
- * read: a wide top is an ageing population.
+ * read: a wide top is an ageing population. A second area is a stepped line over the
+ * bars, in the compare colour: its pyramid's outline.
  */
-export function PopulationPyramid({ data, scaleWith }: PopulationPyramidProps) {
+export function PopulationPyramid({ data, comparison, name, comparisonName }: PopulationPyramidProps) {
   const { containerRef, svgRef, dimensions } = useChartBase();
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
   const fiveYear = !!dimensions && dimensions.width >= FIVE_YEAR_MIN;
   const rows     = useMemo(() => (fiveYear ? data : mergeTo10Year(data)), [data, fiveYear]);
   const others   = useMemo(
-    () => (scaleWith ? (fiveYear ? scaleWith : mergeTo10Year(scaleWith)) : null),
-    [scaleWith, fiveYear],
+    () => (comparison && comparison.length > 0 ? (fiveYear ? comparison : mergeTo10Year(comparison)) : null),
+    [comparison, fiveYear],
   );
 
   const rowH   = fiveYear ? ROW_H.five : ROW_H.ten;
   const pitch  = rowH + GAP;
   const innerH = rows.length * pitch - GAP;
   const svgH   = Math.max(innerH, 0) + MARGIN.top + MARGIN.bottom;
-  const total  = totalOf(rows);
+  const total      = totalOf(rows);
+  const otherTotal = others ? totalOf(others) : 1;
 
   useEffect(() => {
     if (!svgRef.current || !dimensions || rows.length === 0) { return; }
@@ -162,6 +190,8 @@ export function PopulationPyramid({ data, scaleWith }: PopulationPyramidProps) {
 
     // ── Rows, oldest on top ───────────────────────────────────────────────────
 
+    const otherOf = new Map((others ?? []).map(r => [r.ageCode, r]));
+
     rows.forEach((row, i) => {
       const y = (n - 1 - i) * pitch;
 
@@ -178,13 +208,47 @@ export function PopulationPyramid({ data, scaleWith }: PopulationPyramidProps) {
         .attr('font-size', TEXT.tick).attr('fill', CT.labelText)
         .text(row.ageLabel);
 
-      // The whole row answers the pointer, so a short bar is as reachable as a long one.
+    });
+
+    // ── The compared area's outline, a step per band, over the bars ───────────
+
+    if (others) {
+      for (const side of ['men', 'women'] as const) {
+        const base = side === 'men' ? menX : womenX;
+        const dir  = side === 'men' ? -1 : 1;
+        // From the top down; a band the other area lacks breaks the line.
+        let d = '';
+        let open = false;
+        for (let i = n - 1; i >= 0; i--) {
+          const other = otherOf.get(rows[i].ageCode);
+          if (!other) { open = false; continue; }
+          const y  = (n - 1 - i) * pitch;
+          const x  = base + dir * xScale(other[side] / otherTotal);
+          const y0 = Math.max(y - GAP / 2, 0);
+          const y1 = Math.min(y + rowH + GAP / 2, innerH);
+          d += open ? `H${x}V${y1}` : `M${x},${y0}V${y1}`;
+          open = true;
+        }
+        // The ground on both sides of the line keeps it apart from the bar it crosses.
+        g.append('path').attr('d', d).attr('fill', 'none')
+          .attr('stroke', CT.surface).attr('stroke-width', OUTLINE + 3)
+          .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+        g.append('path').attr('d', d).attr('fill', 'none')
+          .attr('stroke', CT.comparison).attr('stroke-width', OUTLINE)
+          .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+      }
+    }
+
+    // ── The whole row answers the pointer: a short bar is as reachable as a long one ──
+
+    rows.forEach((row, i) => {
+      const y = (n - 1 - i) * pitch;
       g.append('rect')
         .attr('x', 0).attr('y', y - GAP / 2).attr('width', innerW).attr('height', pitch)
         .attr('fill', 'transparent')
         .on('mousemove', (event: MouseEvent) => {
           band.attr('y', y - GAP / 2).attr('visibility', 'visible');
-          setTooltip({ clientX: event.clientX, clientY: event.clientY, row });
+          setTooltip({ clientX: event.clientX, clientY: event.clientY, row, other: otherOf.get(row.ageCode) ?? null });
         });
     });
 
@@ -192,25 +256,36 @@ export function PopulationPyramid({ data, scaleWith }: PopulationPyramidProps) {
       band.attr('visibility', 'hidden');
       setTooltip(null);
     });
-  }, [rows, others, total, dimensions, svgRef, svgH, innerH, pitch, rowH]);
+  }, [rows, others, total, otherTotal, dimensions, svgRef, svgH, innerH, pitch, rowH]);
 
-  const diff = tooltip ? tooltip.row.men - tooltip.row.women : 0;
+  const diff  = tooltip ? tooltip.row.men - tooltip.row.women : 0;
+  const sexes = [['Män', 'men', CT.men], ['Kvinnor', 'women', CT.women]] as const;
+  const share = (count: number, of: number) => formatPercent(count / of * 100, 1, true);
 
   return (
     <div ref={containerRef} className="relative w-full">
       <svg ref={svgRef} className="block" style={{ height: svgH }} />
-      {tooltip && (
+      {comparisonName !== undefined && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 justify-center text-2xs text-neutral-500">
+          <span className="flex items-center gap-1"><BarsSwatch />{name}</span>
+          <span className="flex items-center gap-1">
+            <LineSwatch />
+            {others ? comparisonName : `${comparisonName}: ingen data`}
+          </span>
+        </div>
+      )}
+      {tooltip && !tooltip.other && (
         <ChartTooltip x={tooltip.clientX} y={tooltip.clientY}>
           <div className="font-semibold">{tooltip.row.ageLabel} år</div>
           <div className="grid grid-cols-[auto_auto_auto] items-center gap-x-3 tabular-nums">
-            {([['Män', tooltip.row.men, CT.men], ['Kvinnor', tooltip.row.women, CT.women]] as const).map(([name, count, color]) => (
-              <div key={name} className="col-span-3 grid grid-cols-subgrid items-center">
+            {sexes.map(([label, sex, color]) => (
+              <div key={sex} className="col-span-3 grid grid-cols-subgrid items-center">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: color }} />
-                  {name}
+                  {label}
                 </span>
-                <span className="text-right">{formatNumber(count)}</span>
-                <span className="text-right text-tooltip-muted">{formatPercent(count / total * 100, 1, true)}</span>
+                <span className="text-right">{formatNumber(tooltip.row[sex])}</span>
+                <span className="text-right text-tooltip-muted">{share(tooltip.row[sex], total)}</span>
               </div>
             ))}
           </div>
@@ -218,6 +293,29 @@ export function PopulationPyramid({ data, scaleWith }: PopulationPyramidProps) {
             {diff === 0
               ? 'Lika många män och kvinnor'
               : `${formatNumber(Math.abs(diff))} fler ${diff > 0 ? 'män' : 'kvinnor'}`}
+          </div>
+        </ChartTooltip>
+      )}
+      {/* Two areas: the shares side by side, which is what the bars and the line compare. */}
+      {tooltip && tooltip.other && (
+        <ChartTooltip x={tooltip.clientX} y={tooltip.clientY}>
+          <div className="font-semibold">{tooltip.row.ageLabel} år</div>
+          <div className="text-tooltip-muted">Andel av befolkningen</div>
+          <div className="mt-1 grid grid-cols-[auto_auto_auto] items-center gap-x-4 tabular-nums">
+            <div className="col-span-3 grid grid-cols-subgrid items-center text-tooltip-muted">
+              <span className="col-start-2 flex items-center justify-end gap-1.5"><BarsSwatch />{name}</span>
+              <span className="flex items-center justify-end gap-1.5"><LineSwatch />{comparisonName}</span>
+            </div>
+            {sexes.map(([label, sex, color]) => (
+              <div key={sex} className="col-span-3 grid grid-cols-subgrid items-center">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-sm" style={{ backgroundColor: color }} />
+                  {label}
+                </span>
+                <span className="text-right">{share(tooltip.row[sex], total)}</span>
+                <span className="text-right">{share(tooltip.other![sex], otherTotal)}</span>
+              </div>
+            ))}
           </div>
         </ChartTooltip>
       )}
