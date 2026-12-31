@@ -6,13 +6,15 @@ import { SectionLabel } from '@/components/ui/SectionLabel';
 import { axisFormat, formatNumber } from '@/utils/format';
 import { loadExtents } from './featureExtents';
 import { isMapLevel } from './mapLevels';
-import { NO_DATA } from './mapColors';
+import { FILTERED_OUT, NO_DATA } from './mapColors';
 
 interface MapLegendProps {
   data:   DatasetResult | null;
   legend: ColorLegendSpec | null;
   level:  AdminLevel;
   year?:  number;
+  /** An urval is on: the areas outside it are greyed out, and the legend says so. */
+  narrowed?: boolean;
 }
 
 const STEP_HEIGHT     = 18;
@@ -56,12 +58,19 @@ function useMissingCount(level: AdminLevel, has: (code: string) => boolean): num
   return useMemo(() => (codes ? codes.filter(code => !has(code)).length : 0), [codes, has]);
 }
 
-function NoDataRow({ count, size = BAR_WIDTH }: { count: number; size?: number }) {
-  if (count === 0) { return null; }
-  return (
+/** The greys that are not on the scale: outside the urval, and nothing to show. */
+function OffScaleRows({ missing, narrowed, size = BAR_WIDTH }: { missing: number; narrowed: boolean; size?: number }) {
+  if (missing === 0 && !narrowed) { return null; }
+  const row = (color: string, text: string) => (
     <div className="flex items-center gap-2">
-      <span className="rounded-sm flex-shrink-0" style={{ width: size, height: size, backgroundColor: NO_DATA }} />
-      <span className="text-2xs text-neutral-500">Ingen data</span>
+      <span className="rounded-sm flex-shrink-0 ring-1 ring-inset ring-neutral-300/60" style={{ width: size, height: size, backgroundColor: color }} />
+      <span className="text-2xs text-neutral-500">{text}</span>
+    </div>
+  );
+  return (
+    <div className="flex flex-col gap-1">
+      {narrowed && row(FILTERED_OUT, 'Utanför urvalet')}
+      {missing > 0 && row(NO_DATA, 'Ingen data')}
     </div>
   );
 }
@@ -179,7 +188,7 @@ function WinnerLegend({ winnerByGeo }: { winnerByGeo: Record<string, string> }) 
   );
 }
 
-export const MapLegend: React.FC<MapLegendProps> = ({ data, legend, level, year }) => {
+export const MapLegend: React.FC<MapLegendProps> = ({ data, legend, level, year, narrowed = false }) => {
   const has = useMemo(() => {
     if (data?.kind === 'election') { const won = data.winnerByGeo; return (code: string) => code in won; }
     if (data?.kind === 'scalar')   { const values = data.values;   return (code: string) => Number.isFinite(values[code]); }
@@ -204,7 +213,7 @@ export const MapLegend: React.FC<MapLegendProps> = ({ data, legend, level, year 
       <div className={`flex flex-col gap-2 w-max`}>
         <LegendTitle label={data.label} detail={['Största parti, antal områden', year]} />
         <WinnerLegend winnerByGeo={data.winnerByGeo} />
-        <NoDataRow count={missing} size={10} />
+        <OffScaleRows missing={missing} narrowed={narrowed} size={10} />
       </div>
     );
   }
@@ -223,7 +232,7 @@ export const MapLegend: React.FC<MapLegendProps> = ({ data, legend, level, year 
         : legend.kind === 'gradient'
           ? <GradientLegend domain={legend.domain} center={legend.center} scale={legend.scale} fmt={tick} />
           : null}
-      <NoDataRow count={missing} />
+      <OffScaleRows missing={missing} narrowed={narrowed} />
     </div>
   );
 };

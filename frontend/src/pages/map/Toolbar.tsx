@@ -39,16 +39,20 @@ interface Props {
   onTogglePanel:          () => void;
   selectedFeature:        SelectedFeature | null;
   comparisonFeature:      SelectedFeature | null;
+  /** Urval: whether the areas are narrowed by ranges, or null where there is nothing to narrow. */
+  urvalOn:                boolean | null;
+  onToggleUrval:          () => void;
 }
 
 /** The bar across the top: the menu toggle, the view tabs, and what acts on the whole view. */
 export function Toolbar({
   level, descriptor, view, data, activeParty, onPartyChange,
   desktopSidebarOpen, onToggleDesktopSidebar, onToggleMobileSidebar,
-  isPanelOpen, onTogglePanel, selectedFeature, comparisonFeature,
+  isPanelOpen, onTogglePanel, selectedFeature, comparisonFeature, urvalOn, onToggleUrval,
 }: Props) {
   const { activeView, setActiveView, activeChartType, availableViews, bivariateMode, setBivariateMode } = view;
   const { scalarResult, electionResult } = data;
+  const showBivariate = activeView === 'map' && !!scalarResult && !electionResult;
 
   return (
     <div className="flex items-stretch h-11 border-b border-neutral-200 px-3 bg-background flex-shrink-0">
@@ -129,16 +133,27 @@ export function Toolbar({
         </div>
       )}
 
-      {/* Bivariate toggle */}
-      {activeView === 'map' && scalarResult && !electionResult && (
-        <div className="hidden md:flex flex-shrink-0 items-center self-center pl-3 border-l border-neutral-200">
-          <Button variant="outline" size="sm"
-            onClick={() => setBivariateMode(m => !m)}
-            title={bivariateMode ? 'Visa en variabel' : 'Visa två variabler på kartan (bivariat)'}
-            active={bivariateMode} aria-pressed={bivariateMode} className="gap-1 data-[active]:bg-alt-50 data-[active]:border-alt-200 data-[active]:text-alt-700"
-          >
-            Två variabler
-          </Button>
+      {/* What is laid over the dataset: an urval of the areas, a second variable on the map */}
+      {(urvalOn !== null || showBivariate) && (
+        <div className="flex flex-shrink-0 items-center gap-2 self-center pl-2 sm:pl-3 border-l border-neutral-200">
+          {urvalOn !== null && (
+            <Button variant="outline" size="sm"
+              onClick={onToggleUrval}
+              title={urvalOn ? 'Visa alla områden' : 'Visa bara områden inom ett intervall, i ett eller flera dataset'}
+              active={urvalOn} aria-pressed={urvalOn}
+            >
+              Urval
+            </Button>
+          )}
+          {showBivariate && (
+            <Button variant="outline" size="sm"
+              onClick={() => setBivariateMode(m => !m)}
+              title={bivariateMode ? 'Visa en variabel' : 'Visa två variabler på kartan (bivariat)'}
+              active={bivariateMode} aria-pressed={bivariateMode} className="hidden md:inline-flex gap-1 data-[active]:bg-alt-50 data-[active]:border-alt-200 data-[active]:text-alt-700"
+            >
+              Två variabler
+            </Button>
+          )}
         </div>
       )}
 

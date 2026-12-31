@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import type {
-  AdminLevel, ChartType, DatasetDescriptor, FilterCriterion, ScalarDatasetResult, SelectedFeature,
+  AdminLevel, ChartType, DatasetDescriptor, ScalarDatasetResult, SelectedFeature,
 } from '@/datasets/types';
+import { narrowed, type Criterion } from '@/datasets/criteria';
 import { DATASETS } from '@/datasets/registry';
 import { prefetch, warmInBackground } from '@/datasets/cache';
 import { ADMIN_LEVELS } from '@/datasets/adminLevels';
 import { useDatasetFetch } from '@/hooks/useDatasetFetch';
 import { useHierarchyFetch } from '@/hooks/useHierarchyFetch';
 import { useTimeSeriesFetch } from '@/hooks/useTimeSeriesFetch';
-import { useFilterMode } from '@/hooks/useFilterMode';
+import { useCriteria } from '@/hooks/useCriteria';
 import { useAreaFilterDerivedData } from '@/hooks/useAreaFilterDerivedData';
 import { AREA_STATS_YEAR } from '@/hooks/useAreaStats';
 import { useElectionDerivedData } from '@/hooks/useElectionDerivedData';
@@ -38,21 +39,22 @@ interface Params {
   scatterYDatasetId:   string | null;
   bivariateMode:       boolean;
   bivariateYDatasetId: string | null;
-  filterCriteria:      FilterCriterion[];
-  filterEnabled:       boolean;
+  /** Urval: the ranges the areas are narrowed by, and whether they apply. */
+  criteria:            Criterion[];
+  urvalOn:             boolean;
 }
 
 /**
  * Everything the page shows that comes from data: the dataset on screen, what is
  * fetched beside it (the selected area's parts, the second variable of the scatter
- * plot and of the two-variable map, the filter's datasets, a hierarchy, a time
+ * plot and of the two-variable map, the urval's datasets, a hierarchy, a time
  * series) and what is derived from them. State in, data out: nothing here changes
  * what the user has chosen.
  */
 export function usePageData({
   allDatasets, selectedLevel, selectionLevel, selectedFeature, selectedLan, selectedMuni,
   selectedDatasetId, selectedYear, activeParty, activeDescriptor, activeChartType, activeBreakdownId,
-  scatterYDatasetId, bivariateMode, bivariateYDatasetId, filterCriteria, filterEnabled,
+  scatterYDatasetId, bivariateMode, bivariateYDatasetId, criteria, urvalOn,
 }: Params) {
   const { datasetResult, colorScale, colorLegend, mapColorFn, loading } = useDatasetFetch(
     selectedDatasetId, selectedLevel, selectedYear, activeParty, allDatasets, activeBreakdownId,
@@ -93,17 +95,20 @@ export function usePageData({
   );
   const bivariateYScalar = bivariateYResult?.kind === 'scalar' ? bivariateYResult as ScalarDatasetResult : null;
 
-  const {
-    matchingAreas,
-    sortedValues: filterSortedValues,
-    loading: filterLoading,
-  } = useFilterMode(filterCriteria, selectedLevel, selectedYear, filterEnabled);
-  const filterMatchingCount = matchingAreas?.size ?? null;
+  // Urval: the areas inside every range. A single area (Nationell) has nothing to narrow.
+  const urval = useCriteria(criteria, selectedLevel, selectedYear, urvalOn && selectedLevel !== 'Country', allDatasets);
+  const matchingAreas = urval.matching?.areas ?? null;
+  // What the charts draw: the urval's areas only. (The map greys the others out and the
+  // table lists these; both keep the whole dataset, and so does the colour scale.)
+  const chartScalar = useMemo(
+    () => (scalarResult && matchingAreas ? narrowed(scalarResult, matchingAreas) : scalarResult),
+    [scalarResult, matchingAreas],
+  );
 
   // Once the dataset on screen has arrived, fetch what the user is likely to ask for
   // next, in the background: the five key figures of the selection panel (the first
   // five of DATASETS), this dataset at the levels next to this one, then the rest of
-  // what the filter and the scatter plot can pick at this level.
+  // what the urval and the scatter plot can pick at this level.
   const datasetReady = !loading && datasetResult !== null;
   useEffect(() => {
     if (!datasetReady) { return; }
@@ -149,7 +154,7 @@ export function usePageData({
   // ── Area filter + election derived data ──────────────────────────────────
   const areaFilter = useAreaFilterDerivedData({
     selectedLevel, activeChartType, activeDescriptor,
-    scalarResult, electionResult,
+    scalarResult: chartScalar, electionResult,
     selectedLan, selectedMuni, selectedFeature,
   });
 
@@ -171,10 +176,10 @@ export function usePageData({
 
   return {
     datasetResult, colorScale, colorLegend, mapColorFn, loading,
-    scalarResult, electionResult, categoricalResult, donutResult, resultLabels,
+    scalarResult, chartScalar, electionResult, categoricalResult, donutResult, resultLabels,
     subScalarResult,
     scatterYScalar, bivariateYScalar, bivariateFn,
-    matchingAreas, filterSortedValues, filterLoading, filterMatchingCount,
+    matchingAreas, urval,
     handleDatasetIntent,
     hierarchyData, hierarchyLoading,
     timeSeriesData, timeSeriesLoading,

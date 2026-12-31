@@ -112,7 +112,7 @@ export function MapStage({
       )}
       {!bivariateFn && !empty && election.legendData && (
         <div className={LEGEND_BOX}>
-          <MapLegend data={election.legendData} legend={data.colorLegend} level={level} year={year} />
+          <MapLegend data={election.legendData} legend={data.colorLegend} level={level} year={year} narrowed={data.matchingAreas !== null} />
         </div>
       )}
     </>

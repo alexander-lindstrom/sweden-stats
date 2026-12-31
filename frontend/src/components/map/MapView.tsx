@@ -243,7 +243,7 @@ export interface MapViewProps {
   /** Second selected area for comparison mode. Shift-click to set. */
   comparisonFeature?: { code: string; label: string; parentCode?: string } | null;
   onComparisonSelect?: (f: { code: string; label: string; parentCode?: string } | null) => void;
-  /** When set, switches map to binary filter mode: matching areas highlighted, rest greyed out. */
+  /** Urval: when set, only these areas are coloured and the rest are greyed out. */
   matchingAreas?: Set<string> | null;
   /** Increment to trigger an animated reset of the map view to the initial Sweden overview. */
   resetToken?: number;
@@ -565,8 +565,9 @@ const MapView: React.FC<MapViewProps> = (props) => {
     };
 
     if (matchingAreas) {
-      const hasData = !!choroplethData && !!colorScale;
-      paint(new Map([...matchingAreas].map(code => [code, hasData ? valueColor(code) : FILTER_MATCH])), FILTERED_OUT);
+      // The urval's areas keep the colour they would have had; the others are greyed out.
+      const colour = mapColorFn ?? (choroplethData && colorScale ? valueColor : () => FILTER_MATCH);
+      paint(new Map([...matchingAreas].map(code => [code, colour(code)])), FILTERED_OUT);
     } else if (mapColorFn) {
       // A category colour exists for any code, so the codes come from the extent table.
       // A failed load is tried again: without it the map would keep its old colours

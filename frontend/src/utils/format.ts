@@ -35,6 +35,16 @@ export function formatNumber(v: number, decimals: number = autoDecimals(v), fixe
   return nf({ minimumFractionDigits: fixed ? decimals : 0, maximumFractionDigits: decimals }).format(v);
 }
 
+/**
+ * A number as a reader types it, the sv-SE way or not: "16 306" · "18,5" · "−2.5".
+ * Null for an empty field, NaN for what is not a number.
+ */
+export function parseNumber(text: string): number | null {
+  const plain = text.replace(/[\s\u00a0\u202f]/g, '').replace('−', '-').replace(',', '.');
+  if (plain === '') { return null; }
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(plain) ? Number(plain) : NaN;
+}
+
 /** Compact number for axis ticks and legends: 2,5 mn · 350 tn · 34,5 */
 export function formatCompact(v: number): string {
   if (Math.abs(v) >= 10_000) {

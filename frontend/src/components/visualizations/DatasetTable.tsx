@@ -12,6 +12,7 @@ interface DatasetTableProps {
   onFeatureSelect?: (f: { code: string; label: string } | null) => void;
   comparisonFeature?: { code: string; label: string } | null;
   onComparisonSelect?: (f: { code: string; label: string } | null) => void;
+  /** Urval: when set, only these areas are listed. */
   matchingAreas?: Set<string> | null;
 }
 
@@ -45,25 +46,26 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
     return list;
   }, [data, hasParent]);
 
-  const summary = useMemo(() => {
-    const vals = rows.map(r => r.value).filter(Number.isFinite).sort((a, b) => a - b);
-    // One number of decimals for the column, so its figures align on the decimal sign.
-    const decimals = vals.reduce((d, v) => Math.max(d, autoDecimals(v)), 0);
-    return { count: vals.length, median: median(vals), decimals };
-  }, [rows]);
+  // An urval lists its areas only. Their rank stays the one among all areas.
+  const listed = useMemo(
+    () => (matchingAreas ? rows.filter(r => matchingAreas.has(r.code)) : rows),
+    [rows, matchingAreas],
+  );
 
-  const sorted = useMemo(() => [...rows].sort((a, b) => {
-    // When filter is active, matching rows float to the top.
-    if (matchingAreas) {
-      const aMatch = matchingAreas.has(a.code) ? 0 : 1;
-      const bMatch = matchingAreas.has(b.code) ? 0 : 1;
-      if (aMatch !== bMatch) { return aMatch - bMatch; }
-    }
+  const summary = useMemo(() => {
+    const finite = (list: typeof rows) => list.map(r => r.value).filter(Number.isFinite);
+    const vals   = finite(listed).sort((a, b) => a - b);
+    // One number of decimals for the column, so its figures align on the decimal sign.
+    const decimals = finite(rows).reduce((d, v) => Math.max(d, autoDecimals(v)), 0);
+    return { count: vals.length, total: finite(rows).length, median: median(vals), decimals };
+  }, [rows, listed]);
+
+  const sorted = useMemo(() => [...listed].sort((a, b) => {
     const dir = sortDir === 'asc' ? 1 : -1;
     if (sortKey === 'name')   { return dir * a.name.localeCompare(b.name, 'sv'); }
     if (sortKey === 'parent') { return dir * a.parent.localeCompare(b.parent, 'sv') || a.name.localeCompare(b.name, 'sv'); }
     return dir * (a.value - b.value);
-  }), [rows, sortKey, sortDir, matchingAreas]);
+  }), [listed, sortKey, sortDir]);
 
   const rowVirtualizer = useVirtualizer({
     count: sorted.length,
@@ -122,7 +124,6 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
             const row = sorted[virtualRow.index];
             const isSelected   = row.code === selectedFeature?.code;
             const isComparison = row.code === comparisonFeature?.code;
-            const isDimmed     = matchingAreas != null && !matchingAreas.has(row.code);
             return (
               <tr
                 key={row.code}
@@ -137,7 +138,6 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
                 className={[
                   tableRowClass(isSelected, !!(onFeatureSelect || onComparisonSelect)),
                   isComparison ? '!bg-compare-50' : '',
-                  isDimmed ? 'opacity-30' : '',
                 ].join(' ')}
               >
                 <td className="text-right pr-4 py-2 text-neutral-400 tabular-nums text-xs">{row.rank}</td>
@@ -154,7 +154,7 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
         <tfoot className="sticky bottom-0 bg-background z-10">
           <tr className="border-t border-neutral-200">
             <td colSpan={colCount} className="py-2 pr-4 text-right text-xs text-neutral-500 tabular-nums">
-              {formatNumber(summary.count)} områden
+              {matchingAreas ? `${formatNumber(summary.count)} av ${formatNumber(summary.total)} områden` : `${formatNumber(summary.count)} områden`}
               {summary.median !== null && (
                 <> · median <span className="text-neutral-700">{formatNumber(summary.median)}{data.unit ? ` ${data.unit}` : ''}</span></>
               )}

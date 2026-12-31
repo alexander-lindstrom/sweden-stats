@@ -3,6 +3,7 @@ import type { ChartType } from '@/datasets/types';
 import { Spinner } from '@/components/ui/Spinner';
 import { CHARTS, type ChartContext } from './charts';
 import { StageLoading } from './StageLoading';
+import { EmptyUrval } from './UrvalRow';
 
 /** The chart view: the active chart type's entry in the registry, in its frame. */
 export function ChartStage({ type, context }: { type: ChartType; context: ChartContext }) {
@@ -11,6 +12,8 @@ export function ChartStage({ type, context }: { type: ChartType; context: ChartC
   const { data, descriptor } = context;
   // Nothing to draw yet: the dataset itself, or what only this chart needs.
   const loading = !chart && ((data.loading && !data.datasetResult) || definition.loading?.(context));
+  // An urval no area is in: said, where the chart would be an empty frame.
+  if (definition.perArea && data.matchingAreas?.size === 0) { return <EmptyUrval />; }
 
   return (
     <Suspense fallback={<Spinner />}>

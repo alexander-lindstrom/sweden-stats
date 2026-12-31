@@ -153,15 +153,6 @@ export interface DatasetDescriptor {
   fetchTimeSeries?: (level: AdminLevel, featureCode?: string, breakdownId?: string) => Promise<TimeSeriesNode[]>;
 }
 
-export interface FilterCriterion {
-  datasetId: string;
-  /** Absolute threshold value. NaN = not yet set (criterion is inactive — no filtering). */
-  absoluteThreshold: number;
-  direction: 'above' | 'below';
-  /** Set on a fresh criterion; the panel fills in the median once values arrive, then clears it. */
-  defaultPending?: boolean;
-}
-
 /** Returns which views are available for a descriptor at a given level. */
 export function viewsForLevel(d: DatasetDescriptor, level: AdminLevel): ViewType[] {
   return d.supportedViewsByLevel?.[level] ?? d.supportedViews;

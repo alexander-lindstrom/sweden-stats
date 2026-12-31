@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as Accordion from '@radix-ui/react-accordion';
-import { ChevronDown, LibraryBig, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, LibraryBig } from 'lucide-react';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import * as Switch from '@radix-ui/react-switch';
 import type { BaseMapKey } from '@/components/map/BaseMaps';
 import { ADMIN_LEVELS, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { getDatasetsForLevel } from '@/datasets/registry';
-import type { AdminLevel, DatasetCategory, DatasetDescriptor, FilterCriterion } from '@/datasets/types';
+import type { AdminLevel, DatasetCategory, DatasetDescriptor } from '@/datasets/types';
 import { DATASET_CATEGORY_LABELS, DATASET_CATEGORY_ORDER } from '@/datasets/types';
 import { Button } from '@/components/ui/button';
 
@@ -23,14 +23,11 @@ interface MapSidebarProps {
   desktopOpen:        boolean;
   mobileOpen:         boolean;
   onMobileClose:      () => void;
-  filterEnabled:      boolean;
-  filterCriteria:     FilterCriterion[];
   fillOpacity:        number;
   onFillOpacityChange: (value: number) => void;
   /** Extra descriptors to merge into the nav (e.g. user-pinned Kolada KPIs). */
   extraDatasets?:     DatasetDescriptor[];
   onOpenKoladaBrowse: () => void;
-  onOpenFilterPanel:  () => void;
 }
 
 // ─── Shared accordion section ─────────────────────────────────────────────────
@@ -234,13 +231,10 @@ export function MapSidebar({
   desktopOpen,
   mobileOpen,
   onMobileClose,
-  filterEnabled,
-  filterCriteria,
   fillOpacity,
   onFillOpacityChange,
   extraDatasets,
   onOpenKoladaBrowse,
-  onOpenFilterPanel,
 }: MapSidebarProps) {
   const availableDatasets = useMemo(() => {
     const base = getDatasetsForLevel(selectedLevel);
@@ -276,12 +270,8 @@ export function MapSidebar({
     setOpenDatasets(prev => prev.includes(activeCategory) ? prev : [...prev, activeCategory]);
   }, [activeCategory]);
 
-  // Settings accordion state (filter + basemap) — both start closed
+  // Settings accordion state (basemap) — starts closed
   const [openSettings, setOpenSettings] = useState<string[]>([]);
-
-  // Only criteria with a threshold actually filter anything; the badge counts those.
-  const activeCriteriaCount = filterCriteria.filter(c => Number.isFinite(c.absoluteThreshold)).length;
-  const filterActive        = filterEnabled && activeCriteriaCount > 0;
 
   return (
     <aside className={[
@@ -363,37 +353,6 @@ export function MapSidebar({
 
       {/* ── Zone 3: Settings (fixed at bottom) ──────────────────────────────── */}
       <div className="flex-shrink-0 bg-neutral-50 border-t-2 border-neutral-200">
-        {/* Filter trigger */}
-        <div className="px-4 py-2.5 border-b border-neutral-100">
-          <button
-            onClick={onOpenFilterPanel}
-            className={[
-              'w-full flex items-center gap-2 text-xs transition-colors group',
-              filterActive
-                ? 'text-brand-600 hover:text-brand-700'
-                : 'text-neutral-400 hover:text-brand-600',
-            ].join(' ')}
-          >
-            <SlidersHorizontal className={[
-              'w-3.5 h-3.5 flex-shrink-0',
-              filterActive
-                ? 'text-brand-500'
-                : 'group-hover:text-brand-500',
-            ].join(' ')} />
-            <span>Filter</span>
-            {activeCriteriaCount > 0 && (
-              <span className={[
-                'ml-auto text-2xs font-semibold px-1.5 py-0.5 rounded-full tabular-nums',
-                filterEnabled
-                  ? 'bg-brand-100 text-brand-600'
-                  : 'bg-neutral-200 text-neutral-500',
-              ].join(' ')}>
-                {activeCriteriaCount}
-              </span>
-            )}
-          </button>
-        </div>
-
         <Accordion.Root
           type="multiple"
           value={openSettings}

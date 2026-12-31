@@ -107,7 +107,6 @@ interface RowLabel {
   /** Width of the name column (the label ends `LABEL_GAP` left of x = 0). */
   column:   number;
   mark?:    RowMark | null;
-  opacity?: number;
 }
 
 /**
@@ -117,7 +116,7 @@ interface RowLabel {
 export function drawRowLabel(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   g: d3.Selection<SVGGElement, any, any, any>,
-  { y, text, column, mark = null, opacity = 1 }: RowLabel,
+  { y, text, column, mark = null }: RowLabel,
 ): void {
   const weight = mark ? 600 : 400;
   const max    = column - LABEL_GAP - DOT_ROOM - 4;
@@ -126,7 +125,7 @@ export function drawRowLabel(
     .attr('x', -LABEL_GAP).attr('y', y).attr('dy', '0.35em')
     .attr('text-anchor', 'end')
     .attr('font-size', TEXT.label).attr('font-weight', weight)
-    .attr('fill', CT.labelText).attr('fill-opacity', opacity)
+    .attr('fill', CT.labelText)
     .attr('pointer-events', 'none')
     .text(shown);
   if (shown !== text) { label.append('title').text(text); }

@@ -3,6 +3,7 @@ import { DatasetTable } from '@/components/visualizations/DatasetTable';
 import { ElectionTable } from '@/components/visualizations/ElectionTable';
 import type { PageData } from '@/hooks/usePageData';
 import { StageLoading } from './StageLoading';
+import { EmptyUrval } from './UrvalRow';
 
 interface Props {
   data:              PageData;
@@ -19,7 +20,8 @@ export function TableStage({ data, descriptor, selectedFeature, comparisonFeatur
   const { scalarResult, electionResult, datasetResult, matchingAreas } = data;
   return (
     <>
-      {scalarResult && (
+      {scalarResult && matchingAreas?.size === 0 && <EmptyUrval />}
+      {scalarResult && matchingAreas?.size !== 0 && (
         <div className="w-full h-full p-6">
           <DatasetTable data={scalarResult} selectedFeature={selectedFeature} onFeatureSelect={onSelect} comparisonFeature={comparisonFeature} onComparisonSelect={onCompare} matchingAreas={matchingAreas} />
         </div>

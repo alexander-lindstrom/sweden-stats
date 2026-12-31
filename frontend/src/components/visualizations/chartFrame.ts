@@ -205,7 +205,6 @@ interface BarValue {
   /** Which side of the tip the figure is on: 1 right, -1 left. */
   side:     1 | -1;
   mark?:    RowMark | null;
-  opacity?: number;
   /** x of the vertical lines drawn across the rows (grid, reference). */
   lines?:   readonly number[];
 }
@@ -214,7 +213,7 @@ interface BarValue {
  * A bar's figure beside its tip, on the side away from the baseline. Where one of
  * `lines` would run through it, a patch of the ground behind it breaks the line.
  */
-export function drawBarValue(g: Group, { x, y, text, side, mark = null, opacity = 1, lines = [] }: BarValue): void {
+export function drawBarValue(g: Group, { x, y, text, side, mark = null, lines = [] }: BarValue): void {
   const near  = x + side * VALUE_GAP;
   const far   = near + side * textWidth(text, TEXT.tick);
   const [left, right] = [Math.min(near, far) - 3, Math.max(near, far) + 3];
@@ -229,7 +228,7 @@ export function drawBarValue(g: Group, { x, y, text, side, mark = null, opacity 
     .attr('x', near).attr('y', y).attr('dy', '0.35em')
     .attr('text-anchor', side === 1 ? 'start' : 'end')
     .attr('font-size', TEXT.tick)
-    .attr('fill', CT.labelText).attr('fill-opacity', opacity)
+    .attr('fill', CT.labelText)
     .attr('pointer-events', 'none')
     .style('font-variant-numeric', 'tabular-nums')
     .text(text);

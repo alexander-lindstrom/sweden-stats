@@ -5,6 +5,7 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import type { PageData } from '@/hooks/usePageData';
 import type { ViewState } from '@/hooks/useViewState';
+import { UrvalRow, type UrvalControls } from './UrvalRow';
 
 /** A row of controls on the given background. */
 const row = (background: string) => `flex items-center gap-3 px-4 py-2 border-b border-neutral-100 ${background} flex-shrink-0`;
@@ -16,6 +17,8 @@ interface Props {
   data:              PageData;
   activeBreakdownId: string | null;
   onBreakdownChange: (id: string) => void;
+  /** The urval's criteria, while the urval is on and the view has areas to narrow. */
+  urval:             UrvalControls | null;
   onSelectFeature:   (feature: SelectedFeature | null) => void;
   onLanChange:       (code: string | null) => void;
   onMuniChange:      (code: string | null) => void;
@@ -23,11 +26,12 @@ interface Props {
 
 /**
  * The rows of controls between the context strip and the view, each there only when
- * the view on screen has use for it: the chart type, which county's areas a chart
- * shows, and the second variable of the scatter plot and of the two-variable map.
+ * the view on screen has use for it: the urval (which areas, in every view), the
+ * chart type, which county's areas a chart shows, and the second variable of the
+ * scatter plot and of the two-variable map.
  */
 export function ViewControls({
-  level, descriptor, view, data, activeBreakdownId, onBreakdownChange,
+  level, descriptor, view, data, activeBreakdownId, onBreakdownChange, urval,
   onSelectFeature, onLanChange, onMuniChange,
 }: Props) {
   const {
@@ -47,6 +51,8 @@ export function ViewControls({
 
   return (
     <>
+      {urval && <UrvalRow {...urval} result={data.urval} />}
+
       {/* Chart type sub-selector, and how the dataset's figures are split (by consumer, by fuel) */}
       {activeView === 'chart' && (hasChartTypes || hasBreakdown) && (
         <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b border-neutral-100 flex-shrink-0">
