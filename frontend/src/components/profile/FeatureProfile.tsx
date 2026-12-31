@@ -193,21 +193,21 @@ function SeriesLegend({ primary, comparison }: { primary: string; comparison: st
   );
 }
 
-function PyramidCard({ role, label, tagged, pyramid, beside }: {
-  role:    AreaRole;
-  label:   string;
-  /** Show the colour dot; only meaningful when two pyramids sit side by side. */
-  tagged:  boolean;
-  pyramid: { rows: PyramidRows; loading: boolean };
-  /** The other area's rows, so that the two pyramids share one scale. */
-  beside?: PyramidRows;
+/** One pyramid: the selected area's bars, and over them the compared area's outline. */
+function PyramidCard({ label, pyramid, comparison }: {
+  label:       string;
+  pyramid:     { rows: PyramidRows; loading: boolean };
+  comparison?: { label: string; rows: PyramidRows; loading: boolean };
 }) {
   return (
-    <ProfileCard title={tagged ? <AreaTag role={role}>{label}</AreaTag> : label} subtitle={`${STAT_YEAR}`}>
-      {pyramid.loading
+    <ProfileCard
+      title={comparison ? `${label} och ${comparison.label}` : label}
+      subtitle={comparison ? `Andel av befolkningen, ${STAT_YEAR}` : `${STAT_YEAR}`}
+    >
+      {pyramid.loading || comparison?.loading
         ? <Spinner />
         : pyramid.rows.length > 0
-          ? <PopulationPyramid data={pyramid.rows} scaleWith={beside} />
+          ? <PopulationPyramid data={pyramid.rows} comparison={comparison?.rows} name={label} comparisonName={comparison?.label} />
           : <p className="text-sm text-neutral-400">Ingen pyramiddata tillgänglig.</p>}
     </ProfileCard>
   );
@@ -381,12 +381,11 @@ export function FeatureProfile({ selectedFeature, comparisonFeature = null, admi
 
       {PYRAMID_LEVELS.includes(adminLevel) && (
         <ProfileSection title="Ålderspyramid">
-          <div className={isComparing ? 'grid grid-cols-1 md:grid-cols-2 gap-4' : undefined}>
-            <PyramidCard role="primary" label={selectedFeature.label} tagged={isComparing} pyramid={pyramid} beside={isComparing ? compPyramid.rows : undefined} />
-            {isComparing && (
-              <PyramidCard role="comparison" label={comparisonFeature!.label} tagged pyramid={compPyramid} beside={pyramid.rows} />
-            )}
-          </div>
+          <PyramidCard
+            label={selectedFeature.label}
+            pyramid={pyramid}
+            comparison={comparisonFeature ? { label: comparisonFeature.label, ...compPyramid } : undefined}
+          />
         </ProfileSection>
       )}
     </div>
