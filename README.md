@@ -3,7 +3,7 @@
 Interactive explorer for official Swedish statistics (SCB, Kolada, Statskontoret) mapped to
 administrative boundaries: country, län, kommun, RegSO and DeSO. Pick a dataset,
 switch level, and the map, charts and tables update in place. Live at
-[datamedmera.se](https://datamedmera.se).
+[statistik.datamedmera.se](https://statistik.datamedmera.se).
 
 ## Layout
 

@@ -1,5 +1,5 @@
 # Plain HTTP inside the Docker network. The edge proxy (alexander-lindstrom/server) owns
-# ports 80/443, terminates TLS for datamedmera.se, compresses, and forwards here.
+# ports 80/443, terminates TLS for statistik.datamedmera.se, compresses, and forwards here.
 {
     servers {
         # Keep the edge's X-Forwarded-For/-Proto (the client's IP, https) instead of

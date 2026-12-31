@@ -12,7 +12,7 @@ The project is currently in a learning/exploratory phase (MapLibre, React patter
 
 ## Project Overview
 
-Rikskartan (repo: sweden-stats, live at datamedmera.se) — interactive visualizations of public Swedish data (SCB, Kolada, Statskontoret) using a React frontend and a FastAPI backend. Use the name "Rikskartan" in UI copy and docs.
+Rikskartan (repo: sweden-stats, live at statistik.datamedmera.se) — interactive visualizations of public Swedish data (SCB, Kolada, Statskontoret) using a React frontend and a FastAPI backend. Use the name "Rikskartan" in UI copy and docs.
 
 ## Development Commands
 
