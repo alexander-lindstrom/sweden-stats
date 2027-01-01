@@ -22,7 +22,6 @@ function saveConfigs(configs: KoladaDescriptorConfig[]) {
 export interface PinnedKoladaState {
   configs:      KoladaDescriptorConfig[];
   descriptors:  DatasetDescriptor[];
-  pinnedKpiIds: Set<string>;
   pin:          (cfg: KoladaDescriptorConfig) => void;
   unpin:        (kpiId: string) => void;
 }
@@ -67,7 +66,6 @@ export function usePinnedKolada(): PinnedKoladaState {
   }, [configs]);
 
   const descriptors = useMemo(() => configs.map(makeKoladaDescriptor), [configs]);
-  const pinnedKpiIds = useMemo(() => new Set(configs.map(c => c.kpiId)), [configs]);
 
-  return { configs, descriptors, pinnedKpiIds, pin, unpin };
+  return { configs, descriptors, pin, unpin };
 }

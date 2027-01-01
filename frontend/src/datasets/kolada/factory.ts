@@ -20,9 +20,12 @@ export function extractUnit(title: string): string {
   return UNIT_RE.test(candidate) ? candidate : '';
 }
 
-/** Strip the trailing unit parenthetical from the title (only when extractUnit returns non-empty). */
+/**
+ * Strip the trailing unit parenthetical from the title (only when extractUnit returns
+ * non-empty), and the comma some titles put before it: `… eller "Ofta", (%)`.
+ */
 export function stripUnit(title: string): string {
-  return extractUnit(title) ? title.replace(/\s*\([^)]+\)$/, '').trim() : title.trim();
+  return extractUnit(title) ? title.replace(/[\s,]*\([^)]+\)$/, '').trim() : title.trim();
 }
 
 // ── Level mapping ─────────────────────────────────────────────────────────────
@@ -107,7 +110,7 @@ export function makeKoladaDescriptor(cfg: KoladaDescriptorConfig): DatasetDescri
     id:              cfg.id,
     kpiId:           cfg.kpiId,
     label:           cfg.label,
-    category:        'kolada',
+    category:        'egna',
     source:          'Kolada',
     availableYears:  cfg.availableYears,
     yearsByLevel:    cfg.yearsByLevel,

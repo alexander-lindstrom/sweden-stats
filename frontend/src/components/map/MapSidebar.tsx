@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Accordion from '@radix-ui/react-accordion';
-import { ChevronDown, LibraryBig } from 'lucide-react';
+import { ChevronDown, Plus, X } from 'lucide-react';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import * as Switch from '@radix-ui/react-switch';
 import type { BaseMapKey } from '@/components/map/BaseMaps';
@@ -25,10 +25,18 @@ interface MapSidebarProps {
   onMobileClose:      () => void;
   fillOpacity:        number;
   onFillOpacityChange: (value: number) => void;
-  /** Extra descriptors to merge into the nav (e.g. user-pinned Kolada KPIs). */
-  extraDatasets?:     DatasetDescriptor[];
-  onOpenKoladaBrowse: () => void;
+  /** The datasets the reader has added (Kolada indicators), for the Egna section. */
+  ownDatasets:        DatasetDescriptor[];
+  /** Takes one away. Egna is where they are managed, whatever source they were added from. */
+  onRemoveOwn:        (dataset: DatasetDescriptor) => void;
+  /** Opens the catalogue to add one, or closes it. */
+  onAddOwn:           () => void;
+  addOwnOpen:         boolean;
 }
+
+const OWN_CATEGORY: DatasetCategory = 'egna';
+/** A little longer than the accordion takes to open (tailwind.config: accordion-down). */
+const SECTION_OPENS_MS = 250;
 
 // ─── Shared accordion section ─────────────────────────────────────────────────
 
@@ -217,6 +225,70 @@ function renderGroupEntry(
   );
 }
 
+// ─── Egna: what the reader has added ──────────────────────────────────────────
+
+/**
+ * The reader's own datasets that the level has, each with a way to take it away, and
+ * the way to add one: what is added is found, and managed, where it was added. The
+ * section is there at every level, also when empty.
+ */
+function OwnDatasets({ datasets, selectedDatasetId, onDatasetChange, onDatasetIntent, onRemove, onAdd, addOpen }: {
+  datasets:          DatasetDescriptor[];
+  selectedDatasetId: string | null;
+  onDatasetChange:   (id: string) => void;
+  onDatasetIntent?:  (id: string) => void;
+  onRemove:          (dataset: DatasetDescriptor) => void;
+  onAdd:             () => void;
+  addOpen:           boolean;
+}) {
+  // The section is last in a list that scrolls: the one on screen is brought into
+  // view, so an indicator just added is seen where it landed. After the section has
+  // opened, if it was closed.
+  const activeRow = useRef<HTMLLIElement>(null);
+  const activeId  = datasets.some(d => d.id === selectedDatasetId) ? selectedDatasetId : null;
+  useEffect(() => {
+    if (!activeId) { return; }
+    const timer = window.setTimeout(() => activeRow.current?.scrollIntoView({ block: 'nearest' }), SECTION_OPENS_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeId]);
+
+  return (
+    <>
+      <ul>
+        {datasets.map(ds => (
+          <li key={ds.id} ref={ds.id === activeId ? activeRow : undefined} className="group relative border-b border-neutral-100">
+            <NavItem
+              active={selectedDatasetId === ds.id}
+              onClick={() => onDatasetChange(ds.id)}
+              onIntent={onDatasetIntent && (() => onDatasetIntent(ds.id))}
+            >
+              {/* An indicator's name can be a whole survey question. */}
+              <span className="line-clamp-3 pr-4" title={ds.label}>{ds.label}</span>
+            </NavItem>
+            {/* Shown on the row the pointer or the focus is on, and on the one on screen (which a touch screen can pick). */}
+            <Button variant="ghost" size="icon-sm"
+              onClick={() => onRemove(ds)}
+              title="Ta bort"
+              aria-label={`Ta bort ${ds.label}`}
+              className={[
+                'absolute right-1 top-1.5 text-neutral-400 hover:text-danger-400 hover:bg-danger-50',
+                'group-hover:opacity-100 focus-visible:opacity-100',
+                ds.id === activeId ? 'opacity-100' : 'opacity-0',
+              ].join(' ')}
+            >
+              <X className="w-3.5 h-3.5" />
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <Button variant="ghost" size="sm" onClick={onAdd} active={addOpen} aria-expanded={addOpen} className="mx-2 my-1.5 hover:text-brand-600 hover:bg-brand-50">
+        <Plus className="w-3.5 h-3.5" />
+        Lägg till från Kolada
+      </Button>
+    </>
+  );
+}
+
 // ─── Main sidebar ─────────────────────────────────────────────────────────────
 
 export function MapSidebar({
@@ -233,14 +305,14 @@ export function MapSidebar({
   onMobileClose,
   fillOpacity,
   onFillOpacityChange,
-  extraDatasets,
-  onOpenKoladaBrowse,
+  ownDatasets,
+  onRemoveOwn,
+  onAddOwn,
+  addOwnOpen,
 }: MapSidebarProps) {
-  const availableDatasets = useMemo(() => {
-    const base = getDatasetsForLevel(selectedLevel);
-    const extra = (extraDatasets ?? []).filter(d => d.supportedLevels.includes(selectedLevel));
-    return [...base, ...extra];
-  }, [selectedLevel, extraDatasets]);
+  // The reader's own datasets have a section to themselves, below the topics.
+  const availableDatasets = useMemo(() => getDatasetsForLevel(selectedLevel), [selectedLevel]);
+  const ownHere = useMemo(() => ownDatasets.filter(d => d.supportedLevels.includes(selectedLevel)), [ownDatasets, selectedLevel]);
 
   const { byCategory, orderedCats } = useMemo(() => {
     const map = new Map<string, DatasetDescriptor[]>();
@@ -259,9 +331,11 @@ export function MapSidebar({
     return { byCategory: map, orderedCats: ordered };
   }, [availableDatasets]);
 
-  const activeCategory = availableDatasets.find(d => d.id === selectedDatasetId)?.category;
+  const activeCategory = ownHere.some(d => d.id === selectedDatasetId)
+    ? OWN_CATEGORY
+    : availableDatasets.find(d => d.id === selectedDatasetId)?.category;
 
-  // Dataset accordion state — auto-opens the active category
+  // Dataset accordion state — auto-opens the active category (Egna when an indicator is added)
   const [openDatasets, setOpenDatasets] = useState<string[]>(() =>
     activeCategory ? [activeCategory] : [],
   );
@@ -335,20 +409,18 @@ export function MapSidebar({
               </SidebarItem>
             );
           })}
+          <SidebarItem value={OWN_CATEGORY} label={DATASET_CATEGORY_LABELS[OWN_CATEGORY]}>
+            <OwnDatasets
+              datasets={ownHere}
+              selectedDatasetId={selectedDatasetId}
+              onDatasetChange={onDatasetChange}
+              onDatasetIntent={onDatasetIntent}
+              onRemove={onRemoveOwn}
+              onAdd={onAddOwn}
+              addOpen={addOwnOpen}
+            />
+          </SidebarItem>
         </Accordion.Root>
-
-        {/* Browse Kolada catalog — only meaningful at Region/Municipality level */}
-        {(selectedLevel === 'Region' || selectedLevel === 'Municipality') && (
-          <div className="px-4 py-3">
-            <button
-              onClick={onOpenKoladaBrowse}
-              className="w-full flex items-center gap-2 text-xs text-neutral-400 hover:text-brand-600 transition-colors group"
-            >
-              <LibraryBig className="w-3.5 h-3.5 flex-shrink-0 group-hover:text-brand-500" />
-              <span>Utforska Kolada-katalogen</span>
-            </button>
-          </div>
-        )}
       </div>
 
       {/* ── Zone 3: Settings (fixed at bottom) ──────────────────────────────── */}

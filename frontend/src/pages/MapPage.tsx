@@ -10,9 +10,10 @@ import type { AdminLevel, SelectedFeature } from '@/datasets/types';
 import { carryToLevel, criterionDatasets, placed, UPPER_HALF, type Criterion } from '@/datasets/criteria';
 import { showToast } from '@/components/ui/toast';
 import { DATASETS } from '@/datasets/registry';
-import { LEVEL_LABELS } from '@/datasets/adminLevels';
+import { ADMIN_LEVELS, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { PARTY_LABELS } from '@/datasets/parties';
 import { usePinnedKolada } from '@/hooks/usePinnedKolada';
+import type { KoladaDescriptorConfig } from '@/datasets/kolada/factory';
 import { useUrlState, type UrlInitialValues } from '@/hooks/useUrlState';
 import { useNavigationState } from '@/hooks/useNavigationState';
 import { useDatasetState } from '@/hooks/useDatasetState';
@@ -60,6 +61,7 @@ export default function MapPage() {
   const [desktopSidebarOpen,  setDesktopSidebarOpen]  = useState(true);
   const [mobileSidebarOpen,   setMobileSidebarOpen]   = useState(false);
   const [koladaBrowseOpen,    setKoladaBrowseOpen]    = useState(false);
+  const closeKoladaBrowse = useCallback(() => setKoladaBrowseOpen(false), []);
   const [mapResetToken,       setMapResetToken]       = useState(0);
   const [selectedBase,        setSelectedBase]        = useState<BaseMapKey>('None');
   const [fillOpacity,         setFillOpacity]         = useState(1.0);
@@ -215,6 +217,27 @@ export default function MapPage() {
     setComparisonFeature(null);
     userDismissedPanel.current = false;
     setMapResetToken(t => t + 1);
+  };
+
+  // Shows a dataset. If the level on screen does not have it, the page goes to the
+  // nearest level that does (from Län to Kommun for an indicator only municipalities have).
+  const showDataset = (id: string, levels?: AdminLevel[]) => {
+    levels ??= allDatasets.find(d => d.id === id)?.supportedLevels;
+    if (levels && levels.length > 0 && !levels.includes(selectedLevel)) {
+      const distance = (level: AdminLevel) => Math.abs(ADMIN_LEVELS.indexOf(level) - ADMIN_LEVELS.indexOf(selectedLevel));
+      setDrillStack([]);
+      goToLevel([...levels].sort((a, b) => distance(a) - distance(b))[0]);
+    }
+    // After goToLevel, which picks the level's first dataset when it does not know this one yet.
+    setSelectedDatasetId(id);
+  };
+
+  // An indicator added from the catalogue is shown at once, so the reader sees where
+  // it went: on the map, and selected in the sidebar's Egna, which opens, at a level
+  // it has. The catalogue stays open beside them for the next one.
+  const addKolada = (cfg: KoladaDescriptorConfig) => {
+    pinnedKolada.pin(cfg);
+    showDataset(cfg.id, cfg.supportedLevels);
   };
 
   const togglePanel = () => {
@@ -406,8 +429,22 @@ export default function MapPage() {
         onMobileClose={() => setMobileSidebarOpen(false)}
         fillOpacity={fillOpacity}
         onFillOpacityChange={setFillOpacity}
-        extraDatasets={pinnedKolada.descriptors}
-        onOpenKoladaBrowse={() => setKoladaBrowseOpen(true)}
+        ownDatasets={pinnedKolada.descriptors}
+        onRemoveOwn={(dataset) => { if (dataset.kpiId) { pinnedKolada.unpin(dataset.kpiId); } }}
+        onAddOwn={() => { setKoladaBrowseOpen(open => !open); setMobileSidebarOpen(false); }}
+        addOwnOpen={koladaBrowseOpen}
+      />
+
+      {/* The Kolada catalogue: a column beside the sidebar while it is open. */}
+      <KoladaBrowsePanel
+        open={koladaBrowseOpen}
+        onClose={closeKoladaBrowse}
+        pinnedConfigs={pinnedKolada.configs}
+        selectedLevel={selectedLevel}
+        selectedDatasetId={selectedDatasetId}
+        onPin={addKolada}
+        onUnpin={pinnedKolada.unpin}
+        onShow={showDataset}
       />
 
       {/* ── Centre panel ─────────────────────────────────────────────────── */}
@@ -523,14 +560,6 @@ export default function MapPage() {
         </div>
       </div>
 
-      <KoladaBrowsePanel
-        open={koladaBrowseOpen}
-        onClose={() => setKoladaBrowseOpen(false)}
-        pinnedKpiIds={pinnedKolada.pinnedKpiIds}
-        pinnedConfigs={pinnedKolada.configs}
-        onPin={pinnedKolada.pin}
-        onUnpin={pinnedKolada.unpin}
-      />
     </main>
   );
 }

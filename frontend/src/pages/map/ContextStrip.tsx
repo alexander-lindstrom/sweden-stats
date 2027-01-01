@@ -66,10 +66,10 @@ export function ContextStrip({
 
       <div className="flex items-center gap-3 flex-shrink-0">
         {descriptor && (
-          <span className="hidden sm:inline text-neutral-500 whitespace-nowrap">
-            <span className="text-neutral-700 font-medium">{descriptor.label}</span>
-            {' · '}{LEVEL_LABELS[level]}
-            {!showYearSlider && ` · ${displayYear}`}
+          <span className="hidden sm:flex items-baseline text-neutral-500 whitespace-nowrap">
+            {/* A Kolada indicator's name can be a whole question: it must not push the year off the strip. */}
+            <span className="text-neutral-700 font-medium max-w-[18rem] truncate" title={descriptor.label}>{descriptor.label}</span>
+            <span>&nbsp;·&nbsp;{LEVEL_LABELS[level]}{!showYearSlider && ` · ${displayYear}`}</span>
           </span>
         )}
         {showYearSlider && descriptor && (

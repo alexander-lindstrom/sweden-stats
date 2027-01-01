@@ -1,226 +1,335 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Bookmark, BookmarkCheck, Search } from 'lucide-react';
+import { Check, ChevronDown, Info, Plus, Search, X } from 'lucide-react';
 import { SectionLabel } from '@/components/ui/SectionLabel';
+import { Button } from '@/components/ui/button';
+import { LevelBadge } from '@/components/ui/LevelBadge';
+import { LEVEL_LABELS } from '@/datasets/adminLevels';
+import type { AdminLevel } from '@/datasets/types';
 import type { KoladaDescriptorConfig } from '@/datasets/kolada/factory';
-import { describeYears, extractUnit, stripUnit, makeKoladaDescriptorFromMeta } from '@/datasets/kolada/factory';
+import { describeYears, extractUnit, stripUnit, makeKoladaDescriptorFromMeta, municipalityTypeToLevels } from '@/datasets/kolada/factory';
 import { getKoladaKpiCatalog } from '@/datasets/kolada/catalogCache';
 import type { KoladaKpiMeta } from '@/datasets/kolada/api';
-import { getKoladaPresetIds } from '@/datasets/registry';
-import { Button } from '@/components/ui/button';
+import { getKoladaPresets } from '@/datasets/registry';
+import { formatNumber } from '@/utils/format';
 
-// Derived once from the static registry — stays in sync automatically when presets are added/removed.
-const PRESET_KPI_IDS = getKoladaPresetIds();
+/**
+ * The Kolada catalogue, as a column that opens beside the sidebar: the reader looks
+ * for an indicator by words, or goes into one of Kolada's subject areas, and adds it.
+ * It lists what the level on screen has; there is no filter to set. The map is
+ * not covered, so an indicator that is added is seen at once, on the map and in the
+ * sidebar's Egna, and the column stays for the next one. Below `xl` there is no room
+ * for a column beside the stage and it lies over the page instead.
+ */
 
-// ── Client-side search ────────────────────────────────────────────────────────
+// KPI id → the dataset that already shows it. Derived once from the static registry.
+const PRESETS = getKoladaPresets();
 
-function filterAndSort(catalog: KoladaKpiMeta[], query: string): KoladaKpiMeta[] {
-  const q = query.trim().toLowerCase();
-  if (!q) { return []; }
+/** How many results are listed at first, and how many more "Visa fler" adds. */
+const PAGE = 40;
 
-  const matches = catalog.filter(kpi =>
-    kpi.title.toLowerCase().includes(q) ||
-    kpi.id.toLowerCase().startsWith(q),
-  );
+// ── The catalogue, ready to search ────────────────────────────────────────────
 
-  // Titles that start with the query float to the top, then alphabetical (sv).
-  matches.sort((a, b) => {
-    const aStart = a.title.toLowerCase().startsWith(q) ? 0 : 1;
-    const bStart = b.title.toLowerCase().startsWith(q) ? 0 : 1;
-    return aStart - bStart || a.title.localeCompare(b.title, 'sv');
-  });
-
-  return matches.slice(0, 30);
+interface Indicator {
+  meta:        KoladaKpiMeta;
+  kpiId:       string;
+  title:       string;
+  unit:        string;
+  levels:      AdminLevel[];
+  area:        string;
+  description: string;
+  /** Lower case, for the search: the name, and everything that is searched. */
+  name:        string;
+  text:        string;
 }
 
-// ── Result row ────────────────────────────────────────────────────────────────
+const collator = new Intl.Collator('sv');
 
-function KpiRow({
-  kpi,
-  isPinned,
-  isPreset,
-  onPin,
-  onUnpin,
-}: {
-  kpi:      KoladaKpiMeta;
-  isPinned: boolean;
-  isPreset: boolean;
-  onPin:    (cfg: KoladaDescriptorConfig) => void;
-  onUnpin:  (kpiId: string) => void;
-}) {
-  return (
-    <div className="flex items-start gap-3 px-4 py-3 border-b border-neutral-100 last:border-0 hover:bg-neutral-50 transition-colors">
-      <div className="flex-1 min-w-0">
-        <div className="flex items-baseline gap-2 flex-wrap">
-          <span className="text-sm font-medium text-neutral-800 leading-snug">
-            {stripUnit(kpi.title)}
-          </span>
-          {extractUnit(kpi.title) && (
-            <span className="text-xs text-neutral-400 font-mono flex-shrink-0">
-              {extractUnit(kpi.title)}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2 mt-0.5">
-          <span className="text-2xs font-mono text-neutral-400">{kpi.id}</span>
-          {kpi.operating_area && (
-            <span className="text-2xs text-neutral-500 bg-neutral-100 px-1.5 py-0.5 rounded">
-              {kpi.operating_area}
-            </span>
-          )}
-        </div>
-      </div>
+let indicators: Promise<Indicator[]> | null = null;
 
-      <div className="flex-shrink-0 pt-0.5">
-        {isPreset ? (
-          <span className="text-2xs text-neutral-500 italic">ingår redan</span>
-        ) : isPinned ? (
-          <Button variant="ghost" size="xs"
-            onClick={() => onUnpin(kpi.id)}
-            title="Ta bort"
-            className="gap-1 -mr-1.5 text-brand-600 hover:text-danger-500 hover:bg-danger-50"
-          >
-            <BookmarkCheck className="w-3.5 h-3.5" />
-            Tillagd
-          </Button>
-        ) : (
-          <Button variant="ghost" size="xs"
-            onClick={() => onPin(makeKoladaDescriptorFromMeta(kpi))}
-            title="Lägg till"
-            className="gap-1 -mr-1.5 hover:text-brand-600 hover:bg-brand-50"
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-            Lägg till
-          </Button>
-        )}
-      </div>
-    </div>
-  );
+/** Every indicator in the catalogue, by name. Worked out once; a failed fetch is tried again next time. */
+function getIndicators(): Promise<Indicator[]> {
+  indicators ??= getKoladaKpiCatalog()
+    .then(catalog => catalog
+      .map((kpi): Indicator => {
+        const title = stripUnit(kpi.title);
+        return {
+          meta: kpi,
+          kpiId: kpi.id,
+          title,
+          unit:        extractUnit(kpi.title),
+          levels:      municipalityTypeToLevels(kpi.municipality_type),
+          area:        kpi.operating_area,
+          description: kpi.description,
+          name:        title.toLowerCase(),
+          text:        `${kpi.title} ${kpi.description} ${kpi.id}`.toLowerCase(),
+        };
+      })
+      .sort((a, b) => collator.compare(a.title, b.title)))
+    .catch(err => {
+      indicators = null;
+      throw err;
+    });
+  return indicators;
 }
 
-// ── Pinned KPI row (shown in the "your indicators" section) ───────────────────
+/**
+ * The indicators that have every word of the query in their name, description or id,
+ * in the area asked for. Those with the words in the name come first, and first of
+ * all those whose name begins with the query.
+ */
+function find(all: Indicator[], query: string, area: string | null): Indicator[] {
+  const q     = query.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const rank  = (i: Indicator) => i.name.startsWith(q) ? 0 : words.every(w => i.name.includes(w)) ? 1 : 2;
+  return all
+    .filter(i => (!area || i.area === area) && words.every(w => i.text.includes(w)))
+    .map(indicator => ({ indicator, rank: rank(indicator) }))
+    .sort((a, b) => a.rank - b.rank)   // stable: within a rank they stay by name
+    .map(r => r.indicator);
+}
 
-/** "Kommun, län · 2015–2026", or the years per level where they differ. Empty until Kolada has answered. */
-function coverage(cfg: KoladaDescriptorConfig): string {
+/** "2015–2026", or the years per level where they differ. Empty until Kolada has answered. */
+function years(cfg: KoladaDescriptorConfig): string {
   if (!cfg.yearsByLevel) { return ''; }
-  const name   = (level: string) => level === 'Region' ? 'län' : 'kommun';
   const levels = cfg.supportedLevels.map(level => ({ level, years: describeYears(cfg.yearsByLevel?.[level] ?? []) }));
-  if (levels.every(l => l.years === levels[0].years)) {
-    const names = levels.map(l => name(l.level)).join(', ');
-    return `${names.charAt(0).toUpperCase()}${names.slice(1)} · ${levels[0].years}`;
-  }
-  return levels.map(l => `${name(l.level)} ${l.years}`).join(' · ').replace(/^./, c => c.toUpperCase());
+  if (levels.every(l => l.years === levels[0].years)) { return levels[0].years; }
+  return levels.map(l => `${LEVEL_LABELS[l.level].toLowerCase()} ${l.years}`).join(' · ');
 }
 
-function PinnedRow({
-  cfg,
-  onUnpin,
-}: {
-  cfg:     KoladaDescriptorConfig;
-  onUnpin: (kpiId: string) => void;
-}) {
+// ── One indicator ─────────────────────────────────────────────────────────────
+
+interface IndicatorRowProps {
+  kpiId:        string;
+  title:        string;
+  unit:         string;
+  levels:       AdminLevel[];
+  /** Left out where the list is one area's. */
+  area?:        string;
+  years?:       string;
+  description:  string;
+  /** Not added, added by the reader, or one of the datasets the app comes with. */
+  state:        'none' | 'added' | 'preset';
+  /** It is the dataset on screen. */
+  shown:        boolean;
+  infoOpen:     boolean;
+  onToggleInfo: () => void;
+  /** The row was picked: show the indicator, adding it first if it is not there. */
+  onPick:       () => void;
+  onRemove:     () => void;
+}
+
+function IndicatorRow({
+  kpiId, title, unit, levels, area, years: span, description, state, shown, infoOpen, onToggleInfo, onPick, onRemove,
+}: IndicatorRowProps) {
   return (
-    <div className="flex items-center gap-3 px-4 py-2 border-b border-neutral-100 last:border-0 group">
-      <div className="flex-1 min-w-0">
-        <span className="text-sm text-neutral-700 truncate block">{cfg.label}</span>
-        <span className="text-2xs text-neutral-400">
-          <span className="font-mono">{cfg.kpiId}</span>
-          {coverage(cfg) && <span className="text-neutral-500"> · {coverage(cfg)}</span>}
+    <li className={`relative border-b border-neutral-100 transition-colors ${shown ? 'bg-brand-50' : 'hover:bg-neutral-50'}`}>
+      <button onClick={onPick} title={state === 'none' ? 'Lägg till och visa' : 'Visa'} className="w-full text-left pl-10 pr-10 py-2.5">
+        <span className={`block text-sm leading-snug ${shown ? 'text-brand-700 font-semibold' : 'text-neutral-800'}`}>{title}</span>
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-neutral-500">
+          {levels.map(level => <LevelBadge key={level} level={level} />)}
+          {unit && <span>{unit}</span>}
+          {span && <span className="tabular-nums">{span}</span>}
+          {area && <span className="text-neutral-400">{area}</span>}
+          {state === 'preset' && <span className="italic text-neutral-400">ingår redan</span>}
         </span>
-      </div>
+      </button>
+
+      {/* What a pick does, at the row's edge: add it, or (added) the way to take it away. */}
+      {state === 'added' ? (
+        <Button variant="ghost" size="icon-sm"
+          onClick={onRemove}
+          title="Ta bort"
+          aria-label={`Ta bort ${title}`}
+          className="group/remove absolute left-2 top-2 text-brand-600 hover:text-danger-500 hover:bg-danger-50"
+        >
+          <Check className="w-3.5 h-3.5 group-hover/remove:hidden" />
+          <X className="w-3.5 h-3.5 hidden group-hover/remove:block" />
+        </Button>
+      ) : (
+        <span className="absolute left-2 top-2 w-6 h-6 flex items-center justify-center pointer-events-none text-neutral-400" aria-hidden>
+          {state === 'none' ? <Plus className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+        </span>
+      )}
+
       <Button variant="ghost" size="icon-sm"
-        onClick={() => onUnpin(cfg.kpiId)}
-        title="Ta bort"
-        className="text-neutral-300 hover:text-danger-400 hover:bg-danger-50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-      >
-        <X className="w-3.5 h-3.5" />
+          onClick={onToggleInfo}
+          active={infoOpen}
+          aria-expanded={infoOpen}
+          title="Vad indikatorn mäter"
+          aria-label={`Vad ${title} mäter`}
+          className="absolute right-2 top-2 text-neutral-400"
+        >
+          <Info className="w-3.5 h-3.5" />
       </Button>
-    </div>
+      {infoOpen && (
+        <p className="pl-10 pr-4 pb-3 text-xs leading-relaxed text-neutral-500">
+          {description} <span className="font-mono text-2xs text-neutral-400">{kpiId}</span>
+        </p>
+      )}
+    </li>
   );
 }
 
-// ── Main panel ────────────────────────────────────────────────────────────────
+// ── The column ────────────────────────────────────────────────────────────────
+
+/** The levels Kolada has figures for, as the column's sentences name them. */
+const LEVEL_NOUN: Partial<Record<AdminLevel, string>> = { Region: 'länsnivå', Municipality: 'kommunnivå' };
 
 interface KoladaBrowsePanelProps {
-  open:          boolean;
-  onClose:       () => void;
-  pinnedKpiIds:  Set<string>;
-  pinnedConfigs: KoladaDescriptorConfig[];
-  onPin:         (cfg: KoladaDescriptorConfig) => void;
-  onUnpin:       (kpiId: string) => void;
+  open:              boolean;
+  onClose:           () => void;
+  pinnedConfigs:     KoladaDescriptorConfig[];
+  /** The level on screen: the catalogue lists the indicators it has. */
+  selectedLevel:     AdminLevel;
+  /** The dataset on screen, which picking an indicator changes. */
+  selectedDatasetId: string | null;
+  /** Adds an indicator and shows it. */
+  onPin:             (cfg: KoladaDescriptorConfig) => void;
+  onUnpin:           (kpiId: string) => void;
+  /** Shows a dataset that is already there. */
+  onShow:            (datasetId: string) => void;
 }
 
-export function KoladaBrowsePanel({
-  open,
-  onClose,
-  pinnedKpiIds,
-  pinnedConfigs,
-  onPin,
-  onUnpin,
+/** Mounted only while open, so that every opening starts from an empty search. */
+export function KoladaBrowsePanel(props: KoladaBrowsePanelProps) {
+  return props.open ? <Catalogue {...props} /> : null;
+}
+
+function Catalogue({
+  onClose, pinnedConfigs, selectedLevel, selectedDatasetId, onPin, onUnpin, onShow,
 }: KoladaBrowsePanelProps) {
-  const [catalog,      setCatalog]      = useState<KoladaKpiMeta[] | null>(null);
-  const [catalogError, setCatalogError] = useState(false);
-  const [query,        setQuery]        = useState('');
+  const [catalogue,   setCatalogue]   = useState<Indicator[] | null>(null);
+  const [failed,      setFailed]      = useState(false);
+  const [attempt,     setAttempt]     = useState(0);
+  const [query,       setQuery]       = useState('');
+  /** The area the reader has gone into: the list, and the search, are that area's. */
+  const [area,        setArea]        = useState<string | null>(null);
+  const [listed,      setListed]      = useState(PAGE);
+  /** The indicators only the other level has are listed too. */
+  const [otherOpen,   setOtherOpen]   = useState(false);
+  const [otherListed, setOtherListed] = useState(PAGE);
+  const [infoOpen,    setInfoOpen]    = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const bodyRef  = useRef<HTMLDivElement>(null);
 
-  // Trigger catalog load when panel first opens.
   useEffect(() => {
-    if (!open) { return; }
-    setTimeout(() => inputRef.current?.focus(), 50);
-    if (catalog) { return; } // already loaded
+    let current = true;
+    getIndicators()
+      .then(all => { if (current) { setCatalogue(all); } })
+      .catch(() => { if (current) { setFailed(true); } });
+    return () => { current = false; };
+  }, [attempt]);
 
-    setCatalogError(false);
-    getKoladaKpiCatalog()
-      .then(setCatalog)
-      .catch(() => setCatalogError(true));
-  }, [open, catalog]);
+  useEffect(() => { inputRef.current?.focus(); }, []);
 
-  // Clear search on close.
+  // Escape closes it and nothing else: the page's own Escape goes up a level.
   useEffect(() => {
-    if (!open) { setQuery(''); }
-  }, [open]);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') { return; }
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [onClose]);
 
-  // Client-side filter — instant, no network calls.
-  const results = useMemo(
-    () => (catalog ? filterAndSort(catalog, query) : []),
-    [catalog, query],
+  // Kolada has figures for counties and municipalities. At one of those levels the
+  // column lists what that level has, as the sidebar does, with nothing to set. What
+  // only the other level has is kept apart, after the list, for the reader who did
+  // not find it here. At any other level everything is listed.
+  const here  = selectedLevel === 'Region' || selectedLevel === 'Municipality' ? selectedLevel : null;
+  const other = here === 'Region' ? 'Municipality' : here === 'Municipality' ? 'Region' : null;
+
+  // A new search starts at the top, with the first page.
+  useEffect(() => {
+    setListed(PAGE);
+    setOtherListed(PAGE);
+    setOtherOpen(false);
+    bodyRef.current?.scrollTo(0, 0);
+  }, [query, area, here]);
+
+  const searching = query.trim().length > 0 || area !== null;
+  const { matches, elsewhere } = useMemo(() => {
+    if (!catalogue || !searching) { return { matches: [], elsewhere: [] }; }
+    const all = find(catalogue, query, area);
+    if (!here) { return { matches: all, elsewhere: [] }; }
+    return {
+      matches:   all.filter(i => i.levels.includes(here)),
+      elsewhere: all.filter(i => !i.levels.includes(here)),
+    };
+  }, [catalogue, searching, query, area, here]);
+  const nothing = searching && matches.length === 0 && elsewhere.length === 0;
+  // With nothing in this area: how many there are in all of them.
+  const inAllAreas = useMemo(
+    () => (catalogue && nothing && area ? find(catalogue, query, null).length : 0),
+    [catalogue, nothing, area, query],
   );
 
-  if (!open) { return null; }
+  const areas = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const i of catalogue ?? []) {
+      if (!here || i.levels.includes(here)) { counts.set(i.area, (counts.get(i.area) ?? 0) + 1); }
+    }
+    return [...counts].sort(([a], [b]) => collator.compare(a, b));
+  }, [catalogue, here]);
 
-  const catalogLoading = !catalog && !catalogError;
-  const showPinned     = !query.trim() && pinnedConfigs.length > 0;
-  const showResults    = !!catalog && query.trim().length > 0;
+  const pinned = useMemo(() => new Map(pinnedConfigs.map(c => [c.kpiId, c])), [pinnedConfigs]);
+
+  const toggleInfo = (kpiId: string) => setInfoOpen(open => (open === kpiId ? null : kpiId));
+
+  // One the reader has added is marked where it turns up, with its own levels and years.
+  // The list of what has been added, and taking one away, is the sidebar's Egna.
+  const resultRow = (i: Indicator) => {
+    const cfg    = pinned.get(i.kpiId);
+    const preset = PRESETS.get(i.kpiId);
+    const id     = preset ?? `kolada-${i.kpiId}`;
+    return (
+      <IndicatorRow
+        key={i.kpiId}
+        kpiId={i.kpiId}
+        title={i.title}
+        unit={i.unit}
+        levels={cfg?.supportedLevels ?? i.levels}
+        area={area ? undefined : i.area}
+        years={cfg && years(cfg)}
+        description={i.description}
+        state={preset ? 'preset' : cfg ? 'added' : 'none'}
+        shown={id === selectedDatasetId}
+        infoOpen={infoOpen === i.kpiId}
+        onToggleInfo={() => toggleInfo(i.kpiId)}
+        onPick={() => (preset || cfg ? onShow(id) : onPin(makeKoladaDescriptorFromMeta(i.meta)))}
+        onRemove={() => onUnpin(i.kpiId)}
+      />
+    );
+  };
+
+  const count = (listedNow: number, total: number) => (total > listedNow
+    ? `${formatNumber(listedNow)} av ${formatNumber(total)}`
+    : `${formatNumber(total)} ${total === 1 ? 'träff' : 'träffar'}`);
 
   return (
-    // Backdrop
-    <div
-      className="fixed inset-0 z-50 bg-black/30 flex items-start justify-center pt-16 px-4 pb-8"
-      onClick={onClose}
-    >
-      {/* Panel */}
-      <div
-        className="w-full max-w-xl bg-background rounded-xl shadow-2xl border border-neutral-200 flex flex-col overflow-hidden"
-        style={{ maxHeight: 'calc(100vh - 8rem)' }}
-        onClick={e => e.stopPropagation()}
+    <>
+      {/* Below xl the column lies over the page: the rest is dimmed, and a click there closes it. */}
+      <div className="xl:hidden fixed inset-0 z-40 bg-black/30" onClick={onClose} />
+
+      <aside
+        aria-label="Lägg till från Kolada"
+        className={[
+          'fixed inset-y-0 left-0 z-50 w-full sm:w-96 shadow-xl',
+          'xl:relative xl:inset-auto xl:z-auto xl:w-80 2xl:w-96 xl:flex-shrink-0 xl:[box-shadow:4px_0_12px_rgba(0,0,0,0.06)]',
+          'flex flex-col bg-background border-r border-neutral-200 animate-in fade-in duration-150',
+        ].join(' ')}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-200 flex-shrink-0">
-          <div>
-            <h2 className="text-sm font-semibold text-neutral-800">Kolada KPI-katalog</h2>
-            <p className="text-2xs text-neutral-400 mt-0.5">
-              {catalog ? `${catalog.length} indikatorer` : '~4 500 kommunala indikatorer'}
-            </p>
-          </div>
-          <Button variant="ghost" size="icon-sm"
-            onClick={onClose}
-            className="text-neutral-400"
-          >
+        <div className="h-11 flex items-center justify-between pl-4 pr-2 border-b border-neutral-200 flex-shrink-0">
+          <h2 className="text-sm font-semibold text-neutral-800">Lägg till från Kolada</h2>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Stäng" className="text-neutral-400">
             <X className="w-4 h-4" />
           </Button>
         </div>
 
-        {/* Search */}
-        <div className="px-4 py-3 border-b border-neutral-100 flex-shrink-0">
+        {/* Search, what is listed, and where in the areas the reader is */}
+        <div className="px-4 pt-3 pb-2.5 border-b border-neutral-100 flex-shrink-0">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-neutral-400 pointer-events-none" />
             <input
@@ -228,14 +337,15 @@ export function KoladaBrowsePanel({
               type="text"
               value={query}
               onChange={e => setQuery(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Escape') { onClose(); } }}
-              placeholder={catalogLoading ? 'Laddar katalog…' : 'Sök på indikatorns namn…'}
-              disabled={catalogLoading}
-              className="w-full pl-8 pr-8 py-2 text-sm border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 placeholder:text-neutral-400 disabled:bg-neutral-50 disabled:text-neutral-400"
+              placeholder={area
+                ? `Sök i ${area}…`
+                : catalogue ? `Sök bland ${formatNumber(catalogue.length)} indikatorer…` : 'Sök indikator…'}
+              className="w-full pl-8 pr-8 py-2 text-sm bg-background border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 placeholder:text-neutral-400"
             />
             {query && (
               <Button variant="ghost" size="icon-sm"
                 tabIndex={-1}
+                aria-label="Rensa sökningen"
                 onClick={() => { setQuery(''); inputRef.current?.focus(); }}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 text-neutral-400"
               >
@@ -243,73 +353,126 @@ export function KoladaBrowsePanel({
               </Button>
             )}
           </div>
+
+          <p className="mt-2.5 text-2xs leading-relaxed text-neutral-500">
+            {here
+              ? `Här visas indikatorer som finns på ${LEVEL_NOUN[here]}.`
+              : 'Kolada har siffror för län och kommuner. En indikator som läggs till visas på en av de nivåerna.'}
+          </p>
+
+          {/* Going into an area is a step down, with the way back: the page's breadcrumb, in small. */}
+          {area && (
+            <div className="mt-2 flex items-center gap-1 min-w-0 text-xs">
+              <button onClick={() => setArea(null)} className="text-brand-600 hover:text-brand-800 transition-colors whitespace-nowrap">
+                Områden
+              </button>
+              <span className="text-neutral-300 mx-0.5">›</span>
+              <span className="text-neutral-700 font-medium truncate" title={area}>{area}</span>
+            </div>
+          )}
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto min-h-0">
+        <div ref={bodyRef} className="flex-1 overflow-y-auto min-h-0">
 
-          {/* Catalog loading */}
-          {catalogLoading && (
-            <div className="px-4 py-10 text-center text-neutral-400 text-sm">
-              Laddar katalog…
+          {!catalogue && !failed && (
+            <p className="px-4 py-10 text-center text-sm text-neutral-400">Hämtar katalogen från Kolada…</p>
+          )}
+
+          {failed && !catalogue && (
+            <div className="px-4 py-10 text-center">
+              <p className="text-sm text-danger-400">Katalogen kunde inte hämtas.</p>
+              <Button size="sm" className="mt-3" onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>
+                Försök igen
+              </Button>
             </div>
           )}
 
-          {/* Catalog error */}
-          {catalogError && (
-            <div className="px-4 py-10 text-center text-danger-400 text-sm">
-              Katalogen kunde inte laddas. Kontrollera din anslutning och försök igen.
-            </div>
-          )}
-
-          {/* Pinned KPIs (shown when search is empty and catalog is ready) */}
-          {showPinned && (
-            <div>
+          {/* Nothing asked for yet: Kolada's areas to look in. */}
+          {catalogue && !searching && (
+            <section>
               <div className="px-4 pt-3 pb-1">
-                <SectionLabel className="font-bold text-neutral-500">Dina indikatorer</SectionLabel>
+                <SectionLabel className="font-bold">Områden</SectionLabel>
               </div>
-              {pinnedConfigs.map(cfg => (
-                <PinnedRow key={cfg.kpiId} cfg={cfg} onUnpin={onUnpin} />
-              ))}
+              <ul>
+                {areas.map(([name, total]) => (
+                  <li key={name} className="border-b border-neutral-100">
+                    <button
+                      onClick={() => setArea(name)}
+                      className="w-full flex items-baseline justify-between gap-3 px-4 py-1.5 text-left text-sm text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+                    >
+                      <span>{name}</span>
+                      <span className="text-2xs text-neutral-400 tabular-nums">{formatNumber(total)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {catalogue && nothing && (
+            <div className="px-4 py-8 text-center text-sm text-neutral-400">
+              <p>Inga indikatorer matchade{area ? ' i det här området' : ''}.</p>
+              {inAllAreas > 0 && (
+                <Button size="sm" className="mt-3" onClick={() => setArea(null)}>
+                  Sök i alla områden ({formatNumber(inAllAreas)})
+                </Button>
+              )}
             </div>
           )}
 
-          {/* Empty state (catalog ready, no query, no pinned) */}
-          {catalog && !query.trim() && pinnedConfigs.length === 0 && (
-            <div className="px-4 py-12 text-center text-neutral-400 text-sm">
-              Sök för att hitta indikatorer och lägga till dem i kartan.
-            </div>
-          )}
-
-          {/* No results */}
-          {showResults && results.length === 0 && (
-            <div className="px-4 py-8 text-center text-neutral-400 text-sm">
-              Inga indikatorer matchade "{query.trim()}".
-            </div>
-          )}
-
-          {/* Results */}
-          {showResults && results.length > 0 && (
-            <div>
-              <div className="px-4 pt-3 pb-1 flex items-center justify-between">
-                <SectionLabel className="font-bold text-neutral-500">Resultat</SectionLabel>
-                <span className="text-2xs text-neutral-500">{results.length} träffar</span>
+          {matches.length > 0 && (
+            <section>
+              <div className="px-4 pt-3 pb-1 flex items-baseline justify-between">
+                <SectionLabel className="font-bold">Indikatorer</SectionLabel>
+                <span className="text-2xs text-neutral-500 tabular-nums">{count(listed, matches.length)}</span>
               </div>
-              {results.map(kpi => (
-                <KpiRow
-                  key={kpi.id}
-                  kpi={kpi}
-                  isPinned={pinnedKpiIds.has(kpi.id)}
-                  isPreset={PRESET_KPI_IDS.has(kpi.id)}
-                  onPin={onPin}
-                  onUnpin={onUnpin}
-                />
-              ))}
-            </div>
+              <ul>{matches.slice(0, listed).map(resultRow)}</ul>
+              {matches.length > listed && (
+                <div className="px-4 py-3 text-center">
+                  <Button size="sm" onClick={() => setListed(n => n + PAGE)}>Visa fler</Button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* What only the other level has: after the list, and open at once when the list is empty. */}
+          {here && other && elsewhere.length > 0 && (
+            <section>
+              {matches.length === 0 && (
+                <p className="px-4 pt-6 pb-2 text-center text-sm text-neutral-400">Inget på {LEVEL_NOUN[here]}.</p>
+              )}
+              {matches.length > 0 && !otherOpen ? (
+                <Button variant="ghost" size="md"
+                  onClick={() => setOtherOpen(true)}
+                  aria-expanded={false}
+                  className="w-full justify-between rounded-none px-4"
+                >
+                  {formatNumber(elsewhere.length)} till finns bara på {LEVEL_NOUN[other]}
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </Button>
+              ) : (
+                <>
+                  <div className="px-4 pt-3 pb-1 flex items-baseline justify-between">
+                    <SectionLabel className="font-bold">Bara på {LEVEL_NOUN[other]}</SectionLabel>
+                    <span className="text-2xs text-neutral-500 tabular-nums">{count(otherListed, elsewhere.length)}</span>
+                  </div>
+                  <p className="px-4 pb-2 text-2xs text-neutral-500">
+                    Väljer du en av dem byter sidan till nivån {LEVEL_LABELS[other]}.
+                  </p>
+                  <ul>{elsewhere.slice(0, otherListed).map(resultRow)}</ul>
+                  {elsewhere.length > otherListed && (
+                    <div className="px-4 py-3 text-center">
+                      <Button size="sm" onClick={() => setOtherListed(n => n + PAGE)}>Visa fler</Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
           )}
 
         </div>
-      </div>
-    </div>
+      </aside>
+    </>
   );
 }

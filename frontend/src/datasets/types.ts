@@ -1,5 +1,5 @@
 export type AdminLevel = 'Country' | 'Region' | 'Municipality' | 'RegSO' | 'DeSO';
-export type DatasetCategory = 'befolkning' | 'utbildning' | 'val' | 'ekonomi' | 'energi' | 'valfard' | 'kolada';
+export type DatasetCategory = 'befolkning' | 'utbildning' | 'val' | 'ekonomi' | 'energi' | 'valfard' | 'egna';
 
 export const DATASET_CATEGORY_LABELS: Record<DatasetCategory, string> = {
   befolkning: 'Befolkning',
@@ -8,12 +8,12 @@ export const DATASET_CATEGORY_LABELS: Record<DatasetCategory, string> = {
   ekonomi:    'Ekonomi',
   energi:     'Energi',
   valfard:    'Välfärd',
-  /** Only user-pinned KPIs from the Kolada catalogue land here; presets are filed by topic. */
-  kolada:     'Egna (Kolada)',
+  /** What the reader has added (so far: indicators from the Kolada catalogue). Presets are filed by topic. */
+  egna:       'Egna',
 };
 
 export const DATASET_CATEGORY_ORDER: DatasetCategory[] = [
-  'befolkning', 'utbildning', 'val', 'ekonomi', 'energi', 'valfard', 'kolada',
+  'befolkning', 'utbildning', 'val', 'ekonomi', 'energi', 'valfard', 'egna',
 ];
 export type ViewType = 'map' | 'chart' | 'table' | 'profile';
 export type ChartType = 'bar' | 'histogram' | 'sunburst' | 'diverging' | 'multiline' | 'election-bar' | 'party-ranking' | 'scatter' | 'boxplot' | 'share-bar' | 'donut';
