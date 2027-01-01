@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeYears, makeKoladaDescriptor, withKoladaYears, type KoladaDescriptorConfig } from './factory';
+import { describeYears, extractUnit, makeKoladaDescriptor, stripUnit, withKoladaYears, type KoladaDescriptorConfig } from './factory';
 import { yearsAt } from '../years';
 
 const config = (levels: KoladaDescriptorConfig['supportedLevels']): KoladaDescriptorConfig => ({
@@ -35,6 +35,19 @@ describe('withKoladaYears', () => {
   it('leaves the config as it was when nothing was found, to be asked again', () => {
     const before = config(['Municipality']);
     expect(withKoladaYears(before, { Region: [], Municipality: [] })).toBe(before);
+  });
+});
+
+describe('stripUnit', () => {
+  it('takes a unit off the end of a title, with the comma before it', () => {
+    expect(extractUnit('Skattesats till kommun (%)')).toBe('%');
+    expect(stripUnit('Skattesats till kommun (%)')).toBe('Skattesats till kommun');
+    expect(stripUnit('Andel som svarat "Alltid" eller "Ofta", (%)')).toBe('Andel som svarat "Alltid" eller "Ofta"');
+  });
+
+  it('leaves a parenthesis that is not a unit', () => {
+    expect(extractUnit('Meritvärde (åk 9)')).toBe('');
+    expect(stripUnit('Meritvärde (åk 9)')).toBe('Meritvärde (åk 9)');
   });
 });
 

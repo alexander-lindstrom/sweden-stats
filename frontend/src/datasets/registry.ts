@@ -33,7 +33,7 @@ export function getDatasetsForLevel(level: AdminLevel): DatasetDescriptor[] {
   return DATASETS.filter((d) => d.supportedLevels.includes(level));
 }
 
-/** KPI IDs of the hard-coded Kolada presets. Derived from DATASETS so it stays in sync automatically. */
-export function getKoladaPresetIds(): Set<string> {
-  return new Set(DATASETS.filter(d => d.source === 'Kolada' && d.kpiId).map(d => d.kpiId!));
+/** The hard-coded Kolada presets: KPI id → the id of the dataset that shows it. Derived from DATASETS so it stays in sync automatically. */
+export function getKoladaPresets(): Map<string, string> {
+  return new Map(DATASETS.filter(d => d.source === 'Kolada' && d.kpiId).map(d => [d.kpiId!, d.id]));
 }
