@@ -43,7 +43,7 @@ export const kpi: DatasetDescriptor = {
   source:          'SCB',
   timeSeriesLabel: 'KPI per varu- och tjänstegrupp',
   timeSeriesUnit:  'index 2020 = 100',
-  availableYears:  [],         // no year slider — always fetches full time series
+  availableYears:  [],         // no year: the time series is every month there is
   supportedLevels: ['Country'],
   supportedViews:  ['chart'],
   chartTypes:      { Country: ['multiline'] },

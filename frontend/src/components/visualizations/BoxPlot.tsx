@@ -15,6 +15,8 @@ interface Area { code: string; label: string }
 
 interface Props {
   data: ScalarDatasetResult;
+  /** The year the figures are of, stated beside the title. */
+  year?: number | null;
   colorScale?: ((v: number) => string) | null;
   selectedFeature?: Area | null;
   comparisonFeature?: Area | null;
@@ -91,7 +93,7 @@ function buildBoxes(data: ScalarDatasetResult): Box[] {
 /** The count shown after the name of a county too small for a box. */
 const countNote = (box: Box): string => (box.members.length < MIN_FOR_BOX ? `(${formatNumber(box.members.length)})` : '');
 
-export const BoxPlot: React.FC<Props> = ({ data, colorScale, selectedFeature, comparisonFeature, onSelect, onCompare }) => {
+export const BoxPlot: React.FC<Props> = ({ data, year, colorScale, selectedFeature, comparisonFeature, onSelect, onCompare }) => {
   const { containerRef, svgRef, dimensions } = useChartBase();
   const [hovered, setHovered] = useState<Hovered | null>(null);
 
@@ -349,7 +351,7 @@ export const BoxPlot: React.FC<Props> = ({ data, colorScale, selectedFeature, co
 
   return (
     <div className="w-full">
-      <ChartHeader title={data.label} unit={`${format.unit ? `${format.unit} · ` : ''}${many} per län`} />
+      <ChartHeader title={data.label} year={year} unit={`${format.unit ? `${format.unit} · ` : ''}${many} per län`} />
       <p className="text-2xs text-neutral-500 pb-3">
         Låda: mittersta hälften · streck: median · linjer: övriga inom 1,5 lådlängder · punkter: avvikande {many}
       </p>

@@ -8,6 +8,8 @@ import { autoDecimals, formatNumber } from '@/utils/format';
 
 interface DatasetTableProps {
   data: ScalarDatasetResult;
+  /** The year the figures are of, stated in the value column's heading. */
+  year?: number | null;
   selectedFeature?: { code: string; label: string } | null;
   onFeatureSelect?: (f: { code: string; label: string } | null) => void;
   comparisonFeature?: { code: string; label: string } | null;
@@ -26,7 +28,7 @@ function median(sortedAsc: number[]): number | null {
   return n % 2 === 1 ? sortedAsc[(n - 1) / 2] : (sortedAsc[n / 2 - 1] + sortedAsc[n / 2]) / 2;
 }
 
-export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect, matchingAreas }) => {
+export const DatasetTable: React.FC<DatasetTableProps> = ({ data, year, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect, matchingAreas }) => {
   const { sortKey, sortDir, handleSort } = useTableSort<SortKey>('value', 'desc');
   const parentRef = useRef<HTMLDivElement>(null);
 
@@ -112,7 +114,7 @@ export const DatasetTable: React.FC<DatasetTableProps> = ({ data, selectedFeatur
               </th>
             )}
             <th className={`text-right pr-4 ${TH}`} onClick={() => handleSort('value')}>
-              {data.label}
+              {data.label}{typeof year === 'number' && ` ${year}`}
               {data.unit && <span className="normal-case tracking-normal text-neutral-400 ml-1">({data.unit})</span>}
               {' '}<SortIndicator active={sortKey === 'value'} dir={sortDir} />
             </th>

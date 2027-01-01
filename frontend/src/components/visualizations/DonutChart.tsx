@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import useResizeObserver from '@/hooks/useResizeObserver';
-import { formatCompact, formatNumber, formatPercent, formatWithUnit } from '@/utils/format';
+import { formatCompact, formatCount, formatNumber, formatPercent, formatWithUnit } from '@/utils/format';
+import { SectionLabel } from '@/components/ui/SectionLabel';
 import { ChartHeader } from './ChartHeader';
 import { ChartTooltip } from './ChartTooltip';
 
@@ -12,11 +13,30 @@ export interface DonutItem {
   color: string;
 }
 
+/** A part the source has no figure for in the year shown, though it has for other years. */
+export interface DonutGap {
+  code:  string;
+  label: string;
+  color: string;
+  /** The years in a row without a figure, the year shown among them. */
+  from:  number;
+  to:    number;
+}
+
 interface Props {
   /** The parts, drawn clockwise from twelve o'clock and listed in the order given. */
   items:         DonutItem[];
   /** What the parts are parts of, above the chart. */
   title?:        string;
+  /** The year the parts are of, after the title. */
+  year?:         number | null;
+  /**
+   * The parts that should have been here and are not. They are listed under the
+   * others with the years they lack, and the sum in the hole says how many it is
+   * without: a ring is always a full circle, so nothing else tells a reader that
+   * half of it is not there.
+   */
+  missing?:      DonutGap[];
   /** Unit of the values: in the hole under the total, over the value column, in the tooltip. */
   unit?:         string;
   /**
@@ -43,8 +63,11 @@ interface Props {
 
 const GROW      = 4;     // how far the part under the pointer stands out of the ring
 const BAR_MAX   = 120;   // the largest part's bar in the list
-const SIDE_MIN  = 520;   // narrower than this, the list goes under the ring
+const SIDE_MIN  = 840;   // narrower than this, the list goes under the ring: beside it the names would be cut to a letter
 const LIST_ROW  = 24;    // a row of the detailed list, for the room the ring is left under it
+const GAP_NOTE  = 64;    // the heading over the missing parts and the sentence under them
+
+const NONE_MISSING: DonutGap[] = [];
 
 /**
  * A ring of parts of a whole with its list. The ring gives the picture, the list the
@@ -55,6 +78,8 @@ const LIST_ROW  = 24;    // a row of the detailed list, for the room the ring is
 export function DonutChart({
   items,
   title,
+  year,
+  missing      = NONE_MISSING,
   unit         = '',
   size,
   holeRatio    = 0.62,
@@ -75,11 +100,12 @@ export function DonutChart({
   const visible = useMemo(() => items.filter(i => i.value > 0), [items]);
 
   const fills  = size === undefined;
+  const gapRoom = missing.length > 0 ? missing.length * LIST_ROW + GAP_NOTE : 0;
   const beside = fills && !!box && box.width >= SIDE_MIN;
   // Beside its list the ring has the box's height; over it, what the list leaves.
   const room   = !box ? 0 : beside
     ? Math.min(box.width * 0.22, (box.height - 80) / 2)
-    : Math.min(box.width * 0.38, (box.height - visible.length * LIST_ROW - 64) / 2);
+    : Math.min(box.width * 0.38, (box.height - visible.length * LIST_ROW - 64 - gapRoom) / 2);
   const radius = size ?? (box ? Math.round(Math.max(110, Math.min(room, 200))) : 0);
   const side = radius * 2 + GROW * 2 + 2;
   const total   = visible.reduce((s, i) => s + i.value, 0);
@@ -120,7 +146,7 @@ export function DonutChart({
     <div className="relative flex-shrink-0" style={{ width: side, height: side }}>
       <svg
         width={side} height={side} className="block"
-        role="img" aria-label={title ?? 'Fördelning'}
+        role="img" aria-label={title ? `${title}${typeof year === 'number' ? ` ${year}` : ''}` : 'Fördelning'}
         onMouseLeave={() => { setHovered(null); setPointer(null); }}
       >
         <g transform={`translate(${side / 2},${side / 2})`}>
@@ -145,6 +171,11 @@ export function DonutChart({
             {formatCompact(total)}
           </span>
           {unit && <span className="text-xs text-neutral-500 mt-1.5">{unit}</span>}
+          {missing.length > 0 && (
+            <span className="text-2xs font-semibold text-neutral-700 mt-1">
+              {formatCount(missing.length, 'del', 'delar')} saknas
+            </span>
+          )}
         </div>
       )}
     </div>
@@ -189,6 +220,31 @@ export function DonutChart({
           </div>
         );
       })}
+      {missing.length > 0 && (
+        <div data-missing-note className={`${span} grid grid-cols-subgrid items-center mt-2 border-t border-neutral-200 pt-2`}>
+          <SectionLabel className={`${span} px-2 pb-0.5`}>Uppgift saknas i källan</SectionLabel>
+          {missing.map(part => (
+            <div
+              key={part.code}
+              className={`${span} grid grid-cols-subgrid items-center rounded px-2 ${detailed ? 'py-1' : 'py-0.5'} ${hovered === part.code ? 'bg-neutral-100' : ''}`}
+              onMouseEnter={() => setHovered(part.code)}
+              onMouseLeave={() => setHovered(null)}
+            >
+              {/* Hollow: the part has a colour and no figure. */}
+              <span className="w-2 h-2 rounded-sm border" style={{ borderColor: part.color }} />
+              <span className="text-neutral-500 truncate min-w-0" title={part.label}>{part.label}</span>
+              <span className={`${detailed ? 'col-span-3' : ''} tabular-nums text-neutral-500 text-right whitespace-nowrap`}>
+                {part.from === part.to ? part.from : `${part.from}–${part.to}`}
+              </span>
+            </div>
+          ))}
+          {/* As wide as the list and no wider: without a width of its own the sentence would set the list's. */}
+          <p className={`${span} w-0 min-w-full px-2 pt-1 text-2xs leading-snug text-neutral-500`}>
+            {valueIsShare ? 'Andelarna' : 'Summan och andelarna'}
+            {typeof year === 'number' && ` för ${year}`} gäller bara de delar som har en uppgift.
+          </p>
+        </div>
+      )}
     </div>
   );
 
@@ -196,7 +252,7 @@ export function DonutChart({
 
   return (
     <div className={fills ? 'w-full h-full flex flex-col' : 'w-full'}>
-      {title && <ChartHeader title={title} />}
+      {title && <ChartHeader title={title} year={year} />}
       <div
         ref={boxRef}
         className={fills

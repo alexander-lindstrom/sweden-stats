@@ -24,6 +24,8 @@ interface Area { code: string; label: string }
 
 interface HistogramProps {
   data: ScalarDatasetResult;
+  /** The year the figures are of, stated beside the title. */
+  year?: number | null;
   colorScale?: ((v: number) => string) | null;
   /** The values where the map goes from one class to the next; none for a continuous scale. */
   classBreaks?: readonly number[] | null;
@@ -86,7 +88,7 @@ function spread(labels: readonly { x: number; w: number }[], width: number, gap 
   return at;
 }
 
-export const Histogram: React.FC<HistogramProps> = ({ data, colorScale, classBreaks, selectedFeature, comparisonFeature }) => {
+export const Histogram: React.FC<HistogramProps> = ({ data, year, colorScale, classBreaks, selectedFeature, comparisonFeature }) => {
   const { containerRef, svgRef, dimensions } = useChartBase();
   const [hovered, setHovered] = useState<Hovered | null>(null);
 
@@ -311,6 +313,7 @@ export const Histogram: React.FC<HistogramProps> = ({ data, colorScale, classBre
     <div className="flex flex-col w-full h-full">
       <ChartHeader
         title={data.label}
+        year={year}
         unit={`${format.unit ? `${format.unit} · ` : ''}antal ${many} per intervall`}
       />
       <div ref={containerRef} className="relative flex-1 min-h-0">

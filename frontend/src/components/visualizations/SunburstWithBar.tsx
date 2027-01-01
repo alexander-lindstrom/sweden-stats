@@ -38,6 +38,8 @@ const AXIS_ROOM  = 20;    // the x axis' tick labels, when it is drawn
 
 interface Props {
   root: GeoHierarchyNode;
+  /** The year the figures are of, stated after the name of what is in focus. */
+  year?: number | null;
   unit: string;
   onFeatureSelect?: (f: { code: string; label: string } | null) => void;
   onComparisonSelect?: (f: { code: string; label: string } | null) => void;
@@ -264,7 +266,7 @@ interface Tip {
 }
 
 export const SunburstWithBar: React.FC<Props> = ({
-  root, unit, onFeatureSelect, onComparisonSelect, depthToLevel, onSelectionLevelChange,
+  root, year, unit, onFeatureSelect, onComparisonSelect, depthToLevel, onSelectionLevelChange,
   initialCode, selectedCode, comparedCode,
 }) => {
   const containerRef               = useRef<HTMLDivElement>(null);
@@ -696,7 +698,7 @@ export const SunburstWithBar: React.FC<Props> = ({
             className="absolute flex flex-col items-center justify-center text-center pointer-events-none"
             style={{ left: frame.cx - hole / 2 + 14, top: frame.cy - hole / 2 + 14, width: hole - 28, height: hole - 28 }}
           >
-            {roomy && <div className="text-xs leading-tight text-neutral-500 line-clamp-2">{focus.name}</div>}
+            {roomy && <div className="text-xs leading-tight text-neutral-500 line-clamp-2">{focus.name}{typeof year === 'number' && ` ${year}`}</div>}
             <div className="flex flex-wrap items-baseline justify-center gap-x-1 leading-tight">
               <span className={`${hole >= HOLE_TIGHT ? 'text-xl' : 'text-sm'} font-semibold text-neutral-900 tabular-nums whitespace-nowrap`}>
                 {sum.tick(focus.value)}
@@ -713,7 +715,7 @@ export const SunburstWithBar: React.FC<Props> = ({
       </div>
       <div className={narrow ? 'pt-4' : 'flex-1 min-w-0 pl-6 overflow-y-auto'}>
         <div ref={listRef}>
-          <ChartHeader title={focus.name} unit={SHOW_VALUES ? undefined : figures.unit} sticky>
+          <ChartHeader title={focus.name} year={year} unit={SHOW_VALUES ? undefined : figures.unit} sticky>
             {SHOW_VALUES && <span className="text-neutral-500">{figures.unit ? `${figures.unit} · andel` : 'andel'}</span>}
           </ChartHeader>
           <svg ref={barRef} className="block" />

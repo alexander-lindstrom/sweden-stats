@@ -6,6 +6,7 @@ import { narrowed, type Criterion } from '@/datasets/criteria';
 import { DATASETS } from '@/datasets/registry';
 import { prefetch, warmInBackground } from '@/datasets/cache';
 import { ADMIN_LEVELS } from '@/datasets/adminLevels';
+import { yearInUse, yearsAt, yearsBeside } from '@/datasets/years';
 import { useDatasetFetch } from '@/hooks/useDatasetFetch';
 import { useHierarchyFetch } from '@/hooks/useHierarchyFetch';
 import { useTimeSeriesFetch } from '@/hooks/useTimeSeriesFetch';
@@ -32,6 +33,8 @@ interface Params {
   selectedMuni:        string | null;
   selectedDatasetId:   string | null;
   selectedYear:        number;
+  /** The year the reader asked for, null for none: what another dataset or level will be shown for. */
+  wishedYear:          number | null;
   activeParty:         string | null;
   activeDescriptor:    DatasetDescriptor | null;
   activeChartType:     ChartType;
@@ -53,10 +56,10 @@ interface Params {
  */
 export function usePageData({
   allDatasets, selectedLevel, selectionLevel, selectedFeature, selectedLan, selectedMuni,
-  selectedDatasetId, selectedYear, activeParty, activeDescriptor, activeChartType, activeBreakdownId,
+  selectedDatasetId, selectedYear, wishedYear, activeParty, activeDescriptor, activeChartType, activeBreakdownId,
   scatterYDatasetId, bivariateMode, bivariateYDatasetId, criteria, urvalOn,
 }: Params) {
-  const { datasetResult, colorScale, colorLegend, mapColorFn, loading } = useDatasetFetch(
+  const { datasetResult, resultYear: dataYear, colorScale, colorLegend, mapColorFn, loading } = useDatasetFetch(
     selectedDatasetId, selectedLevel, selectedYear, activeParty, allDatasets, activeBreakdownId,
   );
 
@@ -81,14 +84,14 @@ export function usePageData({
   const subScalarResult    = subDatasetResult?.kind === 'scalar'   ? subDatasetResult as ScalarDatasetResult : null;
   const subElectionResult  = subDatasetResult?.kind === 'election' ? subDatasetResult : null;
 
-  const { datasetResult: scatterYResult } = useDatasetFetch(
+  const { datasetResult: scatterYResult, resultYear: scatterYYear } = useDatasetFetch(
     scatterYDatasetId,
     selectedLevel,
     selectedYear,
   );
   const scatterYScalar = scatterYResult?.kind === 'scalar' ? scatterYResult as ScalarDatasetResult : null;
 
-  const { datasetResult: bivariateYResult } = useDatasetFetch(
+  const { datasetResult: bivariateYResult, resultYear: bivariateYYear } = useDatasetFetch(
     bivariateMode ? bivariateYDatasetId : null,
     selectedLevel,
     selectedYear,
@@ -106,34 +109,42 @@ export function usePageData({
   );
 
   // Once the dataset on screen has arrived, fetch what the user is likely to ask for
-  // next, in the background: the five key figures of the selection panel (the first
+  // next, in the background: this dataset's years on either side of the one shown (one
+  // step on the year control), the five key figures of the selection panel (the first
   // five of DATASETS), this dataset at the levels next to this one, then the rest of
-  // what the urval and the scatter plot can pick at this level.
+  // what the urval and the scatter plot can pick at this level. Another dataset or level
+  // is fetched for the year it would be shown for: the one asked for, or its latest.
   const datasetReady = !loading && datasetResult !== null;
   useEffect(() => {
     if (!datasetReady) { return; }
+    const yearAt = (descriptor: DatasetDescriptor, level: AdminLevel) => yearInUse(yearsAt(descriptor, level), wishedYear);
     const here = DATASETS
       .filter(d => d.group !== 'val' && d.id !== activeDescriptor?.id)
-      .map(descriptor => ({ descriptor, level: selectedLevel, year: selectedYear }));
+      .map(descriptor => ({ descriptor, level: selectedLevel, year: yearAt(descriptor, selectedLevel) }));
+    const breakdownId = activeBreakdownId ?? undefined;
     const idx        = ADMIN_LEVELS.indexOf(selectedLevel);
     const neighbours = activeDescriptor
       ? [ADMIN_LEVELS[idx - 1], ADMIN_LEVELS[idx + 1]]
         .filter((level): level is AdminLevel => level !== undefined)
-        .map(level => ({ descriptor: activeDescriptor, level, year: selectedYear, breakdownId: activeBreakdownId ?? undefined }))
+        .map(level => ({ descriptor: activeDescriptor, level, year: yearAt(activeDescriptor, level), breakdownId }))
+      : [];
+    const steps = activeDescriptor
+      ? yearsBeside(yearsAt(activeDescriptor, selectedLevel), selectedYear)
+        .map(year => ({ descriptor: activeDescriptor, level: selectedLevel, year, breakdownId }))
       : [];
     // The panel always shows its figures for AREA_STATS_YEAR, whatever year the map is on.
     const panel = here.slice(0, 5).map(task => ({ ...task, year: AREA_STATS_YEAR }));
-    warmInBackground([...panel, ...neighbours, ...here]);
-  }, [datasetReady, activeDescriptor, selectedLevel, selectedYear, activeBreakdownId]);
+    warmInBackground([...steps, ...panel, ...neighbours, ...here]);
+  }, [datasetReady, activeDescriptor, selectedLevel, selectedYear, wishedYear, activeBreakdownId]);
 
   // The pointer resting on a dataset in the sidebar: start fetching it, so the click
   // that usually follows finds it there or on its way.
   const handleDatasetIntent = useCallback((id: string) => {
     const descriptor = allDatasets.find(d => d.id === id);
-    if (descriptor) { prefetch({ descriptor, level: selectedLevel, year: selectedYear }); }
-  }, [allDatasets, selectedLevel, selectedYear]);
+    if (descriptor) { prefetch({ descriptor, level: selectedLevel, year: yearInUse(yearsAt(descriptor, selectedLevel), wishedYear) }); }
+  }, [allDatasets, selectedLevel, wishedYear]);
 
-  const { data: hierarchyData,  loading: hierarchyLoading  } = useHierarchyFetch(activeDescriptor, activeChartType, selectedYear);
+  const { data: hierarchyData, year: hierarchyYear, loading: hierarchyLoading } = useHierarchyFetch(activeDescriptor, activeChartType, selectedYear);
 
   const searchItems = useMemo(() => {
     if (selectionLevel === selectedLevel || !hierarchyData || !activeDescriptor?.sunburstDepthToLevel) {
@@ -176,6 +187,10 @@ export function usePageData({
 
   return {
     datasetResult, colorScale, colorLegend, mapColorFn, loading,
+    // The year each result on screen is of. A chart states these, not the year asked for:
+    // the old result stays up while a new year is fetched, and a second dataset may lack
+    // the page's year and be of its nearest one.
+    dataYear, scatterYYear, bivariateYYear, hierarchyYear,
     scalarResult, chartScalar, electionResult, categoricalResult, donutResult, resultLabels,
     subScalarResult,
     scatterYScalar, bivariateYScalar, bivariateFn,

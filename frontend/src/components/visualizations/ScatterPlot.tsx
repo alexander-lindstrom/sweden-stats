@@ -16,6 +16,12 @@ interface Area { code: string; label: string }
 interface Props {
   xData: ScalarDatasetResult;
   yData: ScalarDatasetResult;
+  /**
+   * The year each measure's figures are of. The second dataset may lack the first's
+   * year and be of its nearest one; the chart then says each measure's year with it.
+   */
+  xYear?: number | null;
+  yYear?: number | null;
   selectedFeature?: Area | null;
   onFeatureSelect?: (f: Area | null) => void;
   comparisonFeature?: Area | null;
@@ -113,9 +119,15 @@ function axisScale(min: number, max: number, range: [number, number], tickGap: n
   return { scale, ticks: scale.ticks(count), log: false };
 }
 
-export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect }) => {
+export const ScatterPlot: React.FC<Props> = ({ xData, yData, xYear = null, yYear = null, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect }) => {
   const { containerRef, svgRef, dimensions } = useChartBase();
   const [hovered, setHovered] = useState<Hovered | null>(null);
+
+  // One year for both measures is said once, after the title. Two different years
+  // (or a year for one measure only) belong to a measure each, wherever it is named.
+  const twoYears = xYear !== yYear;
+  const xName    = twoYears && xYear !== null ? `${xData.label} ${xYear}` : xData.label;
+  const yName    = twoYears && yYear !== null ? `${yData.label} ${yYear}` : yData.label;
 
   const onFeatureSelectRef    = useRef(onFeatureSelect);
   onFeatureSelectRef.current  = onFeatureSelect;
@@ -206,12 +218,12 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
     g.append('text')
       .attr('x', innerW / 2).attr('y', innerH + TITLE_Y)
       .attr('text-anchor', 'middle').attr('font-size', TEXT.tick).attr('fill', CT.axisLabel)
-      .text(title(xData.label, xFormat.unit, xAxis.log));
+      .text(title(xName, xFormat.unit, xAxis.log));
     g.append('text')
       .attr('transform', 'rotate(-90)')
       .attr('x', -innerH / 2).attr('y', -MARGIN.left + 12)
       .attr('text-anchor', 'middle').attr('font-size', TEXT.tick).attr('fill', CT.axisLabel)
-      .text(title(yData.label, yFormat.unit, yAxis.log));
+      .text(title(yName, yFormat.unit, yAxis.log));
 
     // The points. A ring in the stage's colour keeps neighbours apart; thousands get none.
     const r = dense ? 2 : points.length <= FEW_UP_TO ? 5 : 4;
@@ -306,7 +318,7 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
         if (event.shiftKey) { onComparisonSelectRef.current?.(area); } else { onFeatureSelectRef.current?.(area); }
       });
 
-  }, [points, dense, xData.label, yData.label, xFormat, yFormat, dimensions, selectedCode, comparedCode, svgRef]);
+  }, [points, dense, xName, yName, xFormat, yFormat, dimensions, selectedCode, comparedCode, svgRef]);
 
   // Where the hovered area lies: its county, and for a small area its municipality
   // first (once, where the two share a name).
@@ -317,7 +329,8 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
   return (
     <div className="w-full h-full flex flex-col">
       <ChartHeader
-        title={`${xData.label} och ${inSentence(yData.label)}`}
+        title={`${xName} och ${inSentence(yName)}`}
+        year={twoYears ? null : xYear}
         unit={formatCount(points.length, one, many)}
       >
         {/* Point colour = part of the country. */}
@@ -336,11 +349,11 @@ export const ScatterPlot: React.FC<Props> = ({ xData, yData, selectedFeature, on
               <div className="font-semibold">{hovered.point.label}</div>
               {within && <div className="text-tooltip-faint">{within}</div>}
               <div className="flex justify-between gap-3 mt-0.5">
-                <span className="text-tooltip-muted">{xData.label}</span>
+                <span className="text-tooltip-muted">{xName}</span>
                 <span className="tabular-nums whitespace-nowrap">{formatWithUnit(hovered.point.x, xData.unit)}</span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-tooltip-muted">{yData.label}</span>
+                <span className="text-tooltip-muted">{yName}</span>
                 <span className="tabular-nums whitespace-nowrap">{formatWithUnit(hovered.point.y, yData.unit)}</span>
               </div>
             </>

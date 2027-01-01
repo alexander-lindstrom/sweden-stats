@@ -28,8 +28,8 @@ async function fetchExpensesHierarchy(year: number): Promise<GeoHierarchyNode> {
     throw new Error(`Expenses API error: ${res.status} ${res.statusText}`);
   }
   const data: RawNode = await res.json();
-  // The file names the root "Total Budget <year>"; the UI is Swedish.
-  return { ...mapNode(data), name: `Statens utgifter ${year}` };
+  // The file names the root "Total Budget <year>"; the UI is Swedish, and the chart states the year.
+  return { ...mapNode(data), name: 'Statens utgifter' };
 }
 
 const EMPTY_RESULT: ScalarDatasetResult = { kind: 'scalar', values: {}, labels: {}, label: 'Statens utgifter', unit: 'mnkr' };

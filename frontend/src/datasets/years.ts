@@ -16,6 +16,24 @@ export function nearestYear(years: number[], year: number): number {
   return years.reduce((prev, curr) => Math.abs(curr - year) <= Math.abs(prev - year) ? curr : prev);
 }
 
+/**
+ * The year in use when the reader's wish is `wish`: the nearest year on offer, or the
+ * latest when there is no wish. A dataset with no years at all has no year in use; what
+ * comes back then (the wish, or this calendar year) is only something to hand to a fetch
+ * that does not read it.
+ */
+export function yearInUse(years: number[], wish: number | null): number {
+  if (years.length === 0) { return wish ?? new Date().getFullYear(); }
+  return wish === null ? years[years.length - 1] : nearestYear(years, wish);
+}
+
+/** The years on either side of `year` among those on offer: what one step on the year control asks for. */
+export function yearsBeside(years: number[], year: number): number[] {
+  const at = years.indexOf(year);
+  if (at < 0) { return []; }
+  return [years[at - 1], years[at + 1]].filter((y): y is number => y !== undefined);
+}
+
 /** The year a dataset is fetched for at a level when `year` is asked for. */
 export function yearFor(descriptor: DatasetDescriptor, level: AdminLevel, year: number): number {
   return nearestYear(yearsAt(descriptor, level), year);

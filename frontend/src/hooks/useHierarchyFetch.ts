@@ -6,6 +6,8 @@ import { showToast } from '@/components/ui/toast';
 
 interface HierarchyFetchResult {
   data:    GeoHierarchyNode | null;
+  /** The year `data` is of: behind the year asked for while a new one is on its way. */
+  year:    number | null;
   loading: boolean;
 }
 
@@ -15,12 +17,14 @@ export function useHierarchyFetch(
   selectedYear:     number,
 ): HierarchyFetchResult {
   const [hierarchyData, setHierarchyData] = useState<GeoHierarchyNode | null>(null);
+  const [hierarchyYear, setHierarchyYear] = useState<number | null>(null);
   const [loading,       setLoading]       = useState(false);
   const fetchGenRef = useRef(0);
 
   useEffect(() => {
     if (activeChartType !== 'sunburst' || !activeDescriptor?.fetchHierarchy) {
       setHierarchyData(null);
+      setHierarchyYear(null);
       setLoading(false);
       return;
     }
@@ -31,6 +35,7 @@ export function useHierarchyFetch(
       .then(result => {
         if (gen !== fetchGenRef.current) { return; }
         setHierarchyData(result);
+        setHierarchyYear(selectedYear);
         setLoading(false);
       })
       .catch(err => {
@@ -41,5 +46,5 @@ export function useHierarchyFetch(
       });
   }, [activeChartType, activeDescriptor, selectedYear]);
 
-  return { data: hierarchyData, loading };
+  return { data: hierarchyData, year: hierarchyYear, loading };
 }
