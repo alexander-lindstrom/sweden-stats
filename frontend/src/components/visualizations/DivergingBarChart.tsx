@@ -26,6 +26,8 @@ interface Hovered { name: string; value: number; x: number; y: number; }
 
 interface Props {
   data: ScalarDatasetResult;
+  /** The year the figures are of, stated beside the title. */
+  year?: number | null;
   /**
    * The value the bars go out from, where the dataset has one of its own (a
    * balance's 0, a ratio's 1, a share's 50): the one its map colours turn at.
@@ -38,7 +40,7 @@ interface Props {
   onComparisonSelect?: (f: { code: string; label: string } | null) => void;
 }
 
-export const DivergingBarChart: React.FC<Props> = ({ data, center: declared = null, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect }) => {
+export const DivergingBarChart: React.FC<Props> = ({ data, year, center: declared = null, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect }) => {
   const { containerRef, svgRef, dimensions } = useChartBase();
   const [hovered, setHovered] = useState<Hovered | null>(null);
 
@@ -211,7 +213,7 @@ export const DivergingBarChart: React.FC<Props> = ({ data, center: declared = nu
 
   return (
     <div ref={containerRef} className="w-full">
-      <ChartHeader title={data.label} unit={[figures.unit, note].filter(Boolean).join(' · ')} sticky />
+      <ChartHeader title={data.label} year={year} unit={[figures.unit, note].filter(Boolean).join(' · ')} sticky />
       <svg ref={svgRef} className="block" />
       {hovered && (
         <ChartTooltip x={hovered.x} y={hovered.y}>

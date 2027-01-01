@@ -70,7 +70,7 @@ interface Props {
   onHighlight?:    (id: string | null) => void;
   /** The page's year, marked on the time axis. */
   markYear?:       number;
-  /** A click in the plot, with the year it was on. */
+  /** A click in the plot, with the year it was on: the chart is then a way to choose the year. */
   onPickYear?:     (year: number) => void;
 }
 
@@ -177,9 +177,22 @@ function distanceToSegment(px: number, py: number, ax: number, ay: number, bx: n
 
 const isRest = (label: string) => /^övrig/i.test(label);
 
+/** The same series in the same colours, whether or not it is the same map. */
+function sameColors(a: Map<string, string> | undefined, b: Map<string, string> | undefined): boolean {
+  if (a === b) { return true; }
+  if (!a || !b || a.size !== b.size) { return false; }
+  return [...a].every(([id, color]) => b.get(id) === color);
+}
+
 export function MultiLineChart({
-  data, title, unit, colorOverrides, namedBeside = false, highlightId, onHighlight, markYear, onPickYear,
+  data, title, unit, colorOverrides: givenColors, namedBeside = false, highlightId, onHighlight, markYear, onPickYear,
 }: Props) {
+  // The page makes a new map of the same colours whenever its data changes (another
+  // year's result). The first one is kept while the colours are the same: a new map
+  // would draw the chart again, and take down the figures the pointer has up.
+  const [colorOverrides, setColorOverrides] = useState(givenColors);
+  if (!sameColors(colorOverrides, givenColors)) { setColorOverrides(givenColors); }
+
   const outerRef     = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef       = useRef<SVGSVGElement>(null);
@@ -190,6 +203,10 @@ export function MultiLineChart({
   const dims         = useResizeObserver(containerRef);
   /** Set by the drawing: picks out a line, or with null none. */
   const highlightRef = useRef<(id: string | null) => void>(() => {});
+  /** Set by the drawing: puts the mark at a year, or with undefined takes it away. */
+  const markRef      = useRef<(year: number | undefined) => void>(() => {});
+  /** The page's year, for a drawing that some other change has caused. */
+  const markYearRef  = useRef(markYear);
   /**
    * The series whose name is under the pointer or has the keyboard's focus. Kept
    * here because a click on the name draws the chart again, and the new drawing
@@ -200,7 +217,7 @@ export function MultiLineChart({
   // function from the page does not draw the chart again.
   const onHighlightRef = useRef(onHighlight);
   const onPickYearRef  = useRef(onPickYear);
-  useEffect(() => { onHighlightRef.current = onHighlight; onPickYearRef.current = onPickYear; });
+  useEffect(() => { onHighlightRef.current = onHighlight; onPickYearRef.current = onPickYear; markYearRef.current = markYear; });
   const pointAt      = useCallback((id: string | null) => {
     namedRef.current = id;
     highlightRef.current(id);
@@ -476,23 +493,31 @@ export function MultiLineChart({
 
     // ── Lines ────────────────────────────────────────────────────────────────
     // The page's year: a line the lines cross, with the year at its head. It is
-    // solid and stays; the pointer's crosshair is dashed and moves.
-    const marked = markYear === undefined ? undefined
-      : [...allDates].reverse().find(t => new Date(t).getFullYear() === markYear);
-    if (marked !== undefined) {
+    // solid and stays; the pointer's crosshair is dashed and moves. Another year
+    // moves the mark alone (`markRef`), so the year control can be dragged, and a
+    // year clicked here, without the chart being drawn again under the pointer.
+    const markG = g.append('g').attr('pointer-events', 'none');
+    let markedYear: number | undefined;
+    const drawMark = (year: number | undefined) => {
+      markedYear = year;
+      markG.selectAll('*').remove();
+      const marked = year === undefined ? undefined
+        : [...allDates].reverse().find(t => new Date(t).getFullYear() === year);
+      if (marked === undefined) { return; }
       const mx   = Math.round(xScale(marked)) + 0.5;
       const left = mx > plotW - 40;
-      g.append('line')
+      markG.append('line')
         .attr('x1', mx).attr('x2', mx).attr('y1', 0).attr('y2', plotH)
         .attr('stroke', theme.neutral[400]).attr('stroke-width', 1);
-      g.append('text')
+      markG.append('text')
         .attr('x', mx + (left ? -5 : 5)).attr('y', 0).attr('dy', '0.8em')
         .attr('text-anchor', left ? 'end' : 'start')
         .attr('font-size', TEXT.tick).attr('font-weight', 600)
         .attr('fill', CT.labelText)
         .attr('stroke', CT.surface).attr('stroke-width', 3).attr('paint-order', 'stroke')
-        .text(String(markYear));
-    }
+        .text(String(year));
+    };
+    drawMark(markYearRef.current);
 
     const linesG  = g.append('g');
     // One <g> per series (line, markers, end dot), so that dimming covers all of it.
@@ -609,6 +634,15 @@ export function MultiLineChart({
     /** The date and the line the tooltip is showing, so it is rebuilt only when they change. */
     let at: { t: number; near: string | null } | null = null;
 
+    // What a click does, said under the figures and by the cursor where it does
+    // something: on a year that is not the page's already.
+    const setPickHint = () => {
+      const pickable = !!onPickYearRef.current && at !== null && new Date(at.t).getFullYear() !== markedYear;
+      d3.select(tip).select('.pick-hint').style('display', pickable ? 'block' : 'none');
+      plot.style('cursor', pickable ? 'pointer' : 'default');
+    };
+    markRef.current = (year) => { drawMark(year); setPickHint(); };
+
     const nearestLine = (px: number, py: number): string | null => {
       let best: string | null = null;
       let bestDistance = NEAR;
@@ -683,6 +717,10 @@ export function MultiLineChart({
           list.append('span').attr('class', 'text-tooltip-muted').text(s.label);
           list.append('span').attr('class', 'text-right text-tooltip-faint').text('uppgift saknas');
         });
+        if (onPickYearRef.current) {
+          root.append('div').attr('class', 'pick-hint mt-1 text-2xs text-tooltip-faint').text('Klicka för att välja året');
+          setPickHint();
+        }
         tip.style.opacity = '1';
       }
       placeTooltip(tip, event.clientX, event.clientY);
@@ -703,7 +741,6 @@ export function MultiLineChart({
       .attr('fill', 'none')
       .style('pointer-events', 'all')
       .style('touch-action', 'pan-y')
-      .style('cursor', onPickYearRef.current ? 'pointer' : 'default')
       .on('pointerdown pointermove', move)
       // The year the crosshair stands on becomes the page's.
       .on('click', () => { if (at) { onPickYearRef.current?.(new Date(at.t).getFullYear()); } })
@@ -717,9 +754,13 @@ export function MultiLineChart({
     return () => {
       document.removeEventListener('pointerdown', touchElsewhere);
       highlightRef.current = () => {};
+      markRef.current = () => {};
       tip.style.opacity = '0';
     };
-  }, [series, visible, shown, colorOf, actionOf, toggle, pointAt, dims, layout, left, yDomain, axis, markYear]);
+  }, [series, visible, shown, colorOf, actionOf, toggle, pointAt, dims, layout, left, yDomain, axis]);
+
+  // After the drawing, which has already put the mark at the year it was drawn with.
+  useEffect(() => { markRef.current(markYear); }, [markYear]);
 
   const hiddenCount = series.length - shown.on.size;
 

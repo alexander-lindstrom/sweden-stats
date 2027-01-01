@@ -30,7 +30,8 @@ export interface UrlSyncState {
   selectedFeature:   { code: string; label: string } | null;
   comparisonFeature: { code: string; label: string } | null;
   selectedDatasetId: string | null;
-  selectedYear:      number;
+  /** The year a link carries (the year asked for, else the one shown); null for a dataset with no year. */
+  selectedYear:      number | null;
   activeParty:       string | null;
   activeView:        ViewType;
   activeChartType:   ChartType;
@@ -155,7 +156,7 @@ export function useUrlState(
 
     if (state.selectedDatasetId) {
       params.dataset = state.selectedDatasetId;
-      params.year    = String(state.selectedYear);
+      if (state.selectedYear !== null) { params.year = String(state.selectedYear); }
     }
 
     if (state.selectedFeature) {

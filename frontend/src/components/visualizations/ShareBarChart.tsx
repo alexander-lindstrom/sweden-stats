@@ -15,6 +15,8 @@ type Row = CategoricalShareResult['rows'][number];
 
 interface Props {
   data:          CategoricalShareResult;
+  /** The year the figures are of, stated beside the title. */
+  year?:         number | null;
   selectedCode?: string | null;
   comparedCode?: string | null;
   onSelect?:     (row: { code: string; label: string } | null) => void;
@@ -53,6 +55,7 @@ interface TooltipState {
  */
 export const ShareBarChart: React.FC<Props> = ({
   data,
+  year,
   selectedCode = null,
   comparedCode = null,
   onSelect,
@@ -173,7 +176,7 @@ export const ShareBarChart: React.FC<Props> = ({
 
   return (
     <div ref={containerRef} className="w-full">
-      <ChartHeader title={data.label} unit={[data.unit, note].filter(Boolean).join(' · ')} sticky>
+      <ChartHeader title={data.label} year={year} unit={[data.unit, note].filter(Boolean).join(' · ')} sticky>
         {categories.map(cat => (
           <span key={cat.code} className="inline-flex items-center gap-1 text-neutral-600">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: cat.color }} />

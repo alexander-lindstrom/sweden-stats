@@ -12,7 +12,8 @@ interface MapLegendProps {
   data:   DatasetResult | null;
   legend: ColorLegendSpec | null;
   level:  AdminLevel;
-  year?:  number;
+  /** The year the colours are of; none for a dataset without years. */
+  year?:  number | null;
   /** An urval is on: the areas outside it are greyed out, and the legend says so. */
   narrowed?: boolean;
 }
@@ -25,8 +26,8 @@ const STOPS           = 12;
 type Format = (value: number) => string;
 
 /** What the colours show, then what qualifies it (unit, year), each part once. */
-function LegendTitle({ label, detail }: { label: string; detail: (string | number | undefined)[] }) {
-  const parts = detail.filter(part => part !== undefined && part !== '');
+function LegendTitle({ label, detail }: { label: string; detail: (string | number | null | undefined)[] }) {
+  const parts = detail.filter(part => part !== undefined && part !== null && part !== '');
   return (
     <div className="flex flex-col">
       <SectionLabel className="leading-tight whitespace-normal">{label}</SectionLabel>

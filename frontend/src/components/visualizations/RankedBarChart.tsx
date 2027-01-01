@@ -29,6 +29,8 @@ interface Hovered { code: string; name: string; value: number; x: number; y: num
 
 interface RankedBarChartProps {
   data: ScalarDatasetResult;
+  /** The year the figures are of, stated beside the title. */
+  year?: number | null;
   colorScale?: ((value: number) => string) | null;
   /** Code-based color function — overrides colorScale when provided (e.g. winning-party colors). */
   colorFn?: ((code: string) => string) | null;
@@ -51,7 +53,7 @@ interface RankedBarChartProps {
   onComparisonSelect?: (f: { code: string; label: string } | null) => void;
 }
 
-export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale, colorFn, rowMeta, rowGroup, reference = null, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect }) => {
+export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, year, colorScale, colorFn, rowMeta, rowGroup, reference = null, selectedFeature, onFeatureSelect, comparisonFeature, onComparisonSelect }) => {
   const { containerRef, svgRef, dimensions } = useChartBase();
   const [hovered, setHovered] = useState<Hovered | null>(null);
 
@@ -235,7 +237,7 @@ export const RankedBarChart: React.FC<RankedBarChartProps> = ({ data, colorScale
 
   return (
     <div ref={containerRef} className="w-full">
-      <ChartHeader title={data.label} unit={axis.unit} sticky>
+      <ChartHeader title={data.label} year={year} unit={axis.unit} sticky>
         {legend.length > 0 && legend.map(item => (
           <span key={item.label} className="inline-flex items-center gap-1 text-neutral-600">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: item.color }} />

@@ -224,3 +224,8 @@ function warmNext(): void {
 export function isCached(datasetId: string, level: AdminLevel, year: number, breakdownId?: string): boolean {
   return resultCache.has(resultKey(datasetId, level, year, breakdownId));
 }
+
+/** True if the hierarchy of this dataset and year is already in cache. */
+export function isHierarchyCached(datasetId: string, year: number): boolean {
+  return hierarchyCache.has(hierarchyKey(datasetId, year));
+}

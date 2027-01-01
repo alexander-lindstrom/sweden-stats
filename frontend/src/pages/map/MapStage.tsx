@@ -9,6 +9,7 @@ import type { PageData } from '@/hooks/usePageData';
 import type { NavigationState } from '@/hooks/useNavigationState';
 import { loadingText, useLoadingPhase } from '@/hooks/useLoadingPhase';
 import { SectionLabel } from '@/components/ui/SectionLabel';
+import { statedYear } from './statedYear';
 
 const MapView = lazy(() => import('@/components/map/MapView'));
 
@@ -30,6 +31,7 @@ const LEGEND_BOX = 'absolute bottom-4 right-4 z-10 bg-background rounded-lg shad
 interface Props {
   data:                 PageData;
   level:                AdminLevel;
+  /** The year asked for. What the map states is the year of the result it is coloured by. */
   year:                 number;
   descriptor:           DatasetDescriptor | null;
   /** The second variable of the two-variable map, when that is on. */
@@ -60,6 +62,13 @@ export function MapStage({
   // An answer with no value in it (a year the source has nothing for at this level):
   // said in the legend's place, so the empty map is not taken for one still loading.
   const empty = !data.loading && !bivariateFn && scalarResult !== null && Object.keys(scalarResult.values).length === 0;
+  // The year of what is coloured: the old colours stay up while another year is fetched,
+  // and the second variable may lack the first's year and be of its nearest one.
+  const dataYear = statedYear(descriptor, data.dataYear ?? year);
+  const yYear    = statedYear(bivariateYDescriptor, data.bivariateYYear);
+  // "Medianinkomst 2020 (tkr)": each variable with its own year, so two that differ show.
+  const variable = (label: string, itsYear: number | null, unit?: string) =>
+    `${label}${itsYear === null ? '' : ` ${itsYear}`}${unit ? ` (${unit})` : ''}`;
 
   return (
     <>
@@ -92,8 +101,8 @@ export function MapStage({
       {bivariateFn && descriptor && bivariateYDescriptor && (
         <div className={LEGEND_BOX}>
           <BivariateMapLegend
-            xLabel={`${descriptor.label}${scalarResult?.unit ? ` (${scalarResult.unit})` : ''}`}
-            yLabel={`${bivariateYDescriptor.label}${bivariateYScalar?.unit ? ` (${bivariateYScalar.unit})` : ''}`}
+            xLabel={variable(descriptor.label, dataYear, scalarResult?.unit)}
+            yLabel={variable(bivariateYDescriptor.label, yYear, bivariateYScalar?.unit)}
           />
         </div>
       )}
@@ -106,13 +115,13 @@ export function MapStage({
       {empty && descriptor && (
         <div className={LEGEND_BOX}>
           <p className="text-xs text-neutral-600 max-w-[13rem]">
-            {descriptor.source} har inga värden för {descriptor.label} {year} på den här nivån.
+            {descriptor.source} har inga värden för {descriptor.label}{dataYear !== null && ` ${dataYear}`} på den här nivån.
           </p>
         </div>
       )}
       {!bivariateFn && !empty && election.legendData && (
         <div className={LEGEND_BOX}>
-          <MapLegend data={election.legendData} legend={data.colorLegend} level={level} year={year} narrowed={data.matchingAreas !== null} />
+          <MapLegend data={election.legendData} legend={data.colorLegend} level={level} year={dataYear} narrowed={data.matchingAreas !== null} />
         </div>
       )}
     </>

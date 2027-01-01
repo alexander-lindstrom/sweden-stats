@@ -3,6 +3,7 @@ import * as d3 from 'd3';
 import type { AdminLevel, DatasetDescriptor, DatasetResult } from '@/datasets/types';
 import { DATASETS } from '@/datasets/registry';
 import { fetchCached, isCached } from '@/datasets/cache';
+import { yearFor, yearsAt } from '@/datasets/years';
 import { PARTY_COLORS, PARTY_FALLBACK } from '@/datasets/parties';
 import { describeFetchError } from '@/datasets/fetchErrors';
 import { showToast } from '@/components/ui/toast';
@@ -15,7 +16,9 @@ export type ColorLegendSpec =
 
 interface DatasetFetchResult {
   datasetResult: DatasetResult | null;
-  colorScale:    ((value: number) => string) | null;
+  /** The year datasetResult is of; null while there is none. */
+  resultYear:    number | null;
+  colorScale:   ((value: number) => string) | null;
   colorLegend:   ColorLegendSpec | null;
   /** Non-null for election datasets in winner mode: maps geo code → winning party color. */
   mapColorFn:    ((code: string) => string) | null;
@@ -58,6 +61,8 @@ export function useDatasetFetch(
   activeBreakdownId?: string | null,
 ): DatasetFetchResult {
   const [datasetResult, setDatasetResult] = useState<DatasetResult | null>(null);
+  // The year datasetResult is of: behind selectedYear while a new year is on its way.
+  const [resultYear,    setResultYear]    = useState<number | null>(null);
   const [colorScale,    setColorScale]    = useState<((value: number) => string) | null>(null);
   const [colorLegend,   setColorLegend]   = useState<ColorLegendSpec | null>(null);
   const [mapColorFn,    setMapColorFn]    = useState<((code: string) => string) | null>(null);
@@ -79,6 +84,7 @@ export function useDatasetFetch(
   useEffect(() => {
     if (!isCached(selectedDatasetId ?? '', selectedLevel, selectedYearRef.current, activeBreakdownId ?? undefined)) {
       setDatasetResult(null);
+      setResultYear(null);
       setColorScale(null);
       setColorLegend(null);
       setMapColorFn(null);
@@ -101,6 +107,8 @@ export function useDatasetFetch(
         if (gen !== fetchGenRef.current) { return; }
 
         setDatasetResult(result);
+        // A dataset without years (KPI) is of no year: nothing downstream should state one.
+        setResultYear(yearsAt(descriptor, selectedLevel).length > 0 ? yearFor(descriptor, selectedLevel, selectedYear) : null);
 
         if (result.kind === 'election') {
           if (activeParty) {
@@ -172,5 +180,5 @@ export function useDatasetFetch(
       });
   }, [selectedDatasetId, selectedLevel, selectedYear, activeParty, allDatasets, activeBreakdownId, retryToken]);
 
-  return { datasetResult, colorScale, colorLegend, mapColorFn, loading };
+  return { datasetResult, resultYear, colorScale, colorLegend, mapColorFn, loading };
 }

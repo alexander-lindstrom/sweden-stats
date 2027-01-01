@@ -10,6 +10,7 @@ import type { AdminLevel, SelectedFeature } from '@/datasets/types';
 import { carryToLevel, criterionDatasets, placed, UPPER_HALF, type Criterion } from '@/datasets/criteria';
 import { showToast } from '@/components/ui/toast';
 import { DATASETS } from '@/datasets/registry';
+import { isCached, isHierarchyCached } from '@/datasets/cache';
 import { ADMIN_LEVELS, LEVEL_LABELS } from '@/datasets/adminLevels';
 import { PARTY_LABELS } from '@/datasets/parties';
 import { usePinnedKolada } from '@/hooks/usePinnedKolada';
@@ -30,6 +31,7 @@ import { TableStage } from './map/TableStage';
 import { CHARTS, isContentSized, type ChartContext } from './map/charts';
 
 const NO_CRITERIA: Criterion[] = [];
+const NO_YEARS: number[] = [];
 
 /**
  * The whole app: what the user has chosen (state, in the hooks below), what that
@@ -125,6 +127,12 @@ export default function MapPage() {
   }, [selectedFeature]);
 
   // ── Dataset (year, party, descriptor) ─────────────────────────────────
+  // Whether a year of the dataset on screen is here already, so that a picked year can
+  // be shown without a rest. Filled in further down, once the breakdown and the chart
+  // type exist.
+  const yearCachedRef = useRef<(year: number) => boolean>(() => false);
+  const isYearCached  = useCallback((year: number) => yearCachedRef.current(year), []);
+
   const ds = useDatasetState(
     {
       selectedDatasetId: initialValues.selectedDatasetId ?? undefined,
@@ -133,11 +141,12 @@ export default function MapPage() {
     },
     allDatasets,
     selectedLevel,
+    isYearCached,
   );
   const {
     selectedDatasetId, setSelectedDatasetId,
-    selectedYear, setYear,
-    displayYear,
+    years, selectedYear, setYear,
+    displayYear, snappedFrom, wishedYear, linkYear,
     handleYearChange,
     activeParty, setActiveParty,
     activeDescriptor,
@@ -177,10 +186,16 @@ export default function MapPage() {
   // ── Breakdown dimension (e.g. consumer category vs fuel type) ────────
   const [activeBreakdownId, setActiveBreakdownId] = useBreakdown(activeDescriptor, initialValues.activeBreakdownId ?? null);
 
+  // The sunburst is drawn from the hierarchy, which is fetched and kept apart from the result.
+  yearCachedRef.current = (year) =>
+    !!activeDescriptor
+    && isCached(activeDescriptor.id, selectedLevel, year, activeBreakdownId ?? undefined)
+    && (activeChartType !== 'sunburst' || !activeDescriptor.fetchHierarchy || isHierarchyCached(activeDescriptor.id, year));
+
   // ── Data: what all of the above fetches, and what is derived from it ──
   const data = usePageData({
     allDatasets, selectedLevel, selectionLevel, selectedFeature, selectedLan, selectedMuni,
-    selectedDatasetId, selectedYear, activeParty, activeDescriptor, activeChartType, activeBreakdownId,
+    selectedDatasetId, selectedYear, wishedYear, activeParty, activeDescriptor, activeChartType, activeBreakdownId,
     scatterYDatasetId:   view.scatterYDatasetId,
     bivariateMode:       view.bivariateMode,
     bivariateYDatasetId: view.bivariateYDatasetId,
@@ -207,6 +222,8 @@ export default function MapPage() {
     setIsPanelOpen(false);
     setMobileSidebarOpen(false);
     setActiveParty(null);
+    // No wish: every dataset is back at its latest year.
+    setYear(null);
     setMapResetToken(t => t + 1);
   };
 
@@ -339,23 +356,26 @@ export default function MapPage() {
 
   // Browser tab reflects what is on screen — useful in history and when several tabs are open.
   useEffect(() => {
-    const parts = [selectedFeature?.label, activeDescriptor?.label, LEVEL_LABELS[selectedLevel], String(selectedYear)]
+    // No year for a dataset that has none (KPI is every month there is).
+    const year  = years.length > 0 ? String(selectedYear) : null;
+    const parts = [selectedFeature?.label, activeDescriptor?.label, LEVEL_LABELS[selectedLevel], year]
       .filter((p): p is string => !!p);
     document.title = `${parts.join(' · ')} – Rikskartan`;
-  }, [selectedFeature, activeDescriptor, selectedLevel, selectedYear]);
+  }, [selectedFeature, activeDescriptor, selectedLevel, selectedYear, years]);
 
   // Sync settled state → URL after every relevant state change.
   useEffect(() => {
     syncUrl({
       selectedLevel, selectedFeature, comparisonFeature,
-      selectedDatasetId, selectedYear, activeParty,
+      // The year asked for, so that the link opens on it at a level or dataset that has it.
+      selectedDatasetId, selectedYear: linkYear, activeParty,
       activeView, activeChartType, activeBreakdownId,
       criteria: urvalOn ? urlCriteria : NO_CRITERIA,
     });
   }, [
     syncUrl,
     selectedLevel, selectedFeature, comparisonFeature,
-    selectedDatasetId, selectedYear, activeParty,
+    selectedDatasetId, linkYear, activeParty,
     activeView, activeChartType, activeBreakdownId,
     urvalOn, urlCriteria,
   ]);
@@ -474,7 +494,9 @@ export default function MapPage() {
           onGoto={handleBreadcrumbGoto}
           descriptor={activeDescriptor}
           level={selectedLevel}
+          years={activeView === 'profile' ? NO_YEARS : years}
           displayYear={displayYear}
+          snappedFrom={snappedFrom}
           onYearChange={handleYearChange}
         />
 
