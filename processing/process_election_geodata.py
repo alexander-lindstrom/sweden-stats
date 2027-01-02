@@ -110,7 +110,7 @@ LOCAL_PARTY_THRESHOLD = 0.5
 
 # ── SCB: adults per DeSO ──────────────────────────────────────────────────────
 
-SCB_TABLE = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB6574/data?outputFormat=json-stat2'
+SCB_TABLE = 'https://statistikdatabasen.scb.se/api/v2/tables/TAB6574/data?outputFormat=json-stat2'
 # The right to vote starts at 18; the table has five-year bands, so two fifths
 # of the 15-19 band stand in for the 18- and 19-year-olds.
 AGE_BANDS = ['15-19', '20-24', '25-29', '30-34', '35-39', '40-44', '45-49',

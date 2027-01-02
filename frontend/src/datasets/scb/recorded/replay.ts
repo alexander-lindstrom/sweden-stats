@@ -23,7 +23,7 @@ import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { vi } from 'vitest';
-import type { JsonStat2Response } from '@/util/scb';
+import { SCB_TABLES, type JsonStat2Response } from '@/util/scb';
 import { buildStrides } from '@/util/jsonstat';
 
 const MAX_CELLS = 3000;
@@ -49,7 +49,7 @@ export function replayScb(): void {
     const request = init?.body ? `${init.method ?? 'POST'} ${url} ${String(init.body)}` : `GET ${url}`;
 
     if (!recorded.has(request)) {
-      if (!recording || !url.startsWith('https://api.scb.se/')) {
+      if (!recording || !url.startsWith(SCB_TABLES)) {
         throw new Error(`No recorded answer for: ${request.slice(0, 300)}\n(see src/datasets/scb/recorded/replay.ts)`);
       }
       const response = await send(url, init);

@@ -1,3 +1,10 @@
+/**
+ * The tables of SCB's Statistikdatabasen, PxWebApi v2: `<table>/data` for figures,
+ * `<table>/metadata` for a table's variables. At most 30 requests per 10 s and
+ * 150,000 cells per answer (`/api/v2/config`).
+ */
+export const SCB_TABLES = 'https://statistikdatabasen.scb.se/api/v2/tables';
+
 /** SCB's answers are JSON-stat 2.0: the cells in one flat array, row-major over the dimensions in `id`. */
 
 export interface JsonStatCategory {

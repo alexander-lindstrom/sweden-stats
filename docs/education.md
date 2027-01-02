@@ -1,6 +1,6 @@
 # Education Datasets — Roadmap
 
-Ideas for integrating Swedish education statistics, with a focus on the gender dimension. Data sources are primarily SCB (v2beta API) and UHR.
+Ideas for integrating Swedish education statistics, with a focus on the gender dimension. Data sources are primarily SCB (PxWebApi v2) and UHR.
 
 ---
 
@@ -8,7 +8,7 @@ Ideas for integrating Swedish education statistics, with a focus on the gender d
 
 **What:** Percentage of the population with post-secondary / university education, shown as a choropleth on the map.
 
-**Granularity:** Municipality level now; RegSO if SCB exposes it via v2beta.
+**Granularity:** Municipality level now; RegSO if SCB exposes it via its API.
 
 **Gender angle:** Toggle or split between men / women / gap (diverging scale). The geographic + gender variation is striking — some DeSO-level areas have 60%+ women with university degrees vs 30% men.
 
@@ -32,7 +32,7 @@ Ideas for integrating Swedish education statistics, with a focus on the gender d
 
 **Implementation:** Done. Uses `fetchTimeSeries`, returns two `TimeSeriesNode`s (Pojkar / Flickor). `timeSeriesUnit: 'poäng'` drives the y-axis label and tooltip in `MultiLineChart`.
 
-**Regional limitation:** No county/municipality breakdown exists in SCB v2beta for actual grade points with gender. TAB6425 has region + gender but measures *continuation to higher education* (not the grades themselves) — a different question, potentially a future separate dataset.
+**Regional limitation:** No county/municipality breakdown exists in SCB's API for actual grade points with gender. TAB6425 has region + gender but measures *continuation to higher education* (not the grades themselves) — a different question, potentially a future separate dataset.
 
 **Priority:** Done.
 
@@ -74,9 +74,9 @@ Ideas for integrating Swedish education statistics, with a focus on the gender d
 
 | # | Item | Effort | Data confidence |
 |---|------|--------|-----------------|
-| 1 | Educational attainment choropleth | Small | High (SCB v2beta) |
-| 3 | University program choice by gender | Medium | High (SCB v2beta) |
-| 2 | Gymnasiebetyg gender gap | Medium | High (SCB v2beta) |
+| 1 | Educational attainment choropleth | Small | High (SCB) |
+| 3 | University program choice by gender | Medium | High (SCB) |
+| 2 | Gymnasiebetyg gender gap | Medium | High (SCB) |
 | 4 | Högskoleprovet distributions | Medium | Low (UHR, verify first) |
 
 Start with 1 (map value, existing pattern), then 3 (best visual payoff + pending refactor), then 2 and 4.
