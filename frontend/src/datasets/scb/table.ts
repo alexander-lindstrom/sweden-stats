@@ -6,7 +6,7 @@
  * figures up per area, or per area and one more variable. They are here once.
  */
 
-import type { JsonStat2Response } from '@/util/scb';
+import { SCB_TABLES, type JsonStat2Response } from '@/util/scb';
 import { buildStrides, parseScbValue, postScbQuery } from '@/util/jsonstat';
 import { stripCodePrefix } from '@/utils/labelFormatting';
 import type { AdminLevel, ScalarDatasetResult } from '../types';
@@ -17,7 +17,7 @@ import { ALL_DESO, ALL_MUNICIPALITIES, ALL_REGSO, COUNTY_CODES, getMunicipalityN
 export type Selection = Record<string, string[]>;
 
 export function tableUrl(table: string): string {
-  return `https://api.scb.se/OV0104/v2beta/api/v2/tables/${table}/data?outputFormat=json-stat2`;
+  return `${SCB_TABLES}/${table}/data?outputFormat=json-stat2`;
 }
 
 /** Asks a table (`TAB637`) for the cells a selection picks out. */

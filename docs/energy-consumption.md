@@ -9,8 +9,8 @@ Research notes on adding energy consumption data alongside the existing electric
 **Table:** TAB3654 — "Slutanvändning (MWh), efter län och kommun, förbrukarkategori samt bränsletyp"
 **Source:** Energimyndigheten (Swedish Energy Agency) via SCB
 **API endpoints:**
-- Data: `https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB3654/data?outputFormat=json-stat2`
-- Metadata: `https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB3654/metadata`
+- Data: `https://statistikdatabasen.scb.se/api/v2/tables/TAB3654/data?outputFormat=json-stat2`
+- Metadata: `https://statistikdatabasen.scb.se/api/v2/tables/TAB3654/metadata`
 
 ---
 

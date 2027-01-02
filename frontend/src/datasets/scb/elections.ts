@@ -1,4 +1,4 @@
-import { JsonStat2Response } from '@/util/scb';
+import { SCB_TABLES, type JsonStat2Response } from '@/util/scb';
 import { MetadataResponse } from '@/util/jsonstat';
 import {
   AdminLevel, DatasetDescriptor, ElectionDatasetResult, TimeSeriesNode,
@@ -8,8 +8,8 @@ import { COUNTY_NAMES } from '../adminLevels';
 import { COUNTY_CODES } from './areas';
 import { codesOf, forEachCell, queryTable } from './table';
 
-// ── SCB v2beta table IDs ──────────────────────────────────────────────────────
-// All fetched directly from the browser — v2beta has CORS enabled, no proxy needed.
+// ── SCB table IDs ─────────────────────────────────────────────────────────────
+// All fetched directly from the browser — SCB's API has CORS enabled, no proxy needed.
 // TAB2706 = riksdag, TAB2697 = regionval, TAB2685 = kommunval
 const RIKSDAG_TABLE = 'TAB2706';
 const REGION_TABLE  = 'TAB2697';
@@ -31,10 +31,10 @@ function nearestElectionYear(year: number): number {
   );
 }
 
-// ── v2beta fetch helpers ──────────────────────────────────────────────────────
+// ── Fetch helpers ─────────────────────────────────────────────────────────────
 
 function metaUrl(tableId: string): string {
-  return `https://api.scb.se/OV0104/v2beta/api/v2/tables/${tableId}/metadata`;
+  return `${SCB_TABLES}/${tableId}/metadata`;
 }
 
 /** Votes per municipality and party in a table, for the election years given. */

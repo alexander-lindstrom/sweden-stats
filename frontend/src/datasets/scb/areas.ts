@@ -8,6 +8,7 @@
  */
 
 import { MetadataResponse } from '@/util/jsonstat';
+import { SCB_TABLES } from '@/util/scb';
 
 /** The 21 counties. Listed, because `??` would also match 00, the whole country. */
 export const COUNTY_CODES = [
@@ -43,7 +44,7 @@ export function scbAreaCode(level: 'RegSO' | 'DeSO', code: string): string {
 }
 
 // TAB637 (medelålder) has the smallest metadata of the tables that list municipalities.
-const MUNICIPALITY_NAMES_URL = 'https://api.scb.se/OV0104/v2beta/api/v2/tables/TAB637/metadata';
+const MUNICIPALITY_NAMES_URL = `${SCB_TABLES}/TAB637/metadata`;
 
 let municipalityNames: Promise<Record<string, string>> | null = null;
 
